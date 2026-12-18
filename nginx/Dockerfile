@@ -2,7 +2,7 @@ FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-COPY frontend/package*.json frontend/.npmrc* ./
+COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ .

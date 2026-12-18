@@ -15,7 +15,6 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 | Backend API | NestJS 12 (ESM), TypeScript 6, Node.js 24 |
 | Database | PostgreSQL 16 with Prisma 7 (`@prisma/adapter-pg`) |
 | Frontend | React 19, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS 4 |
-| UI components | `@moa-eth/moa-design-library` (to be added; see below) |
 | Tests | Vitest (backend and frontend), Testing Library |
 | API docs | Swagger at `/api/docs` |
 | Runtime | Docker Compose: `db`, `backend`, `nginx` (serves the app, proxies `/api`, HTTPS) |
@@ -68,23 +67,6 @@ npm run dev                   # http://localhost:3010 (proxies /api to the backe
 | frontend | `npm test` | Component tests |
 | frontend | `npm run build` | Production build |
 | root | `npm run docker:local` | Build and run all containers locally |
-
-## Adding the MoA design library
-
-The library is published to GitHub Packages, which needs a token with `read:packages` even to install.
-
-1. Create a GitHub personal access token with `read:packages` and set it as `NODE_AUTH_TOKEN`.
-2. Add `frontend/.npmrc`:
-
-   ```ini
-   @moa-eth:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
-   ```
-
-3. `npm install @moa-eth/moa-design-library` in `frontend/`, then import
-   `@moa-eth/moa-design-library/styles.css` in `src/main.tsx`.
-4. In CI, pass `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` (or a package-read token) to `npm ci`,
-   and give the build a token for the Docker image.
 
 ## Known dependency advisories
 
