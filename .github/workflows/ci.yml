@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded runs on branches and PRs, but let every commit on main finish its checks.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -37,8 +38,8 @@ jobs:
       - run: npm test
       - run: npm run test:e2e
       - run: npm run build
-      - name: Audit production dependencies (critical only)
-        run: npm audit --omit=dev --audit-level=critical
+      - name: Audit production dependencies (high and critical)
+        run: npm audit --omit=dev --audit-level=high
 
   frontend:
     name: Frontend
@@ -60,8 +61,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Audit production dependencies (critical only)
-        run: npm audit --omit=dev --audit-level=critical
+      - name: Audit production dependencies (high and critical)
+        run: npm audit --omit=dev --audit-level=high
 
   stack:
     name: Docker stack smoke test
@@ -86,6 +87,11 @@ jobs:
           echo "$headers" | grep -qi '^content-security-policy:'
           echo "$headers" | grep -qi '^x-content-type-options: nosniff'
           if echo "$headers" | grep -qi '^server: nginx/'; then echo "Nginx version is exposed"; exit 1; fi
+          api_headers=$(curl -fsSI http://localhost:3010/api/health/live)
+          for h in referrer-policy x-frame-options x-content-type-options; do
+            count=$(echo "$api_headers" | grep -ci "^$h:" || true)
+            if [ "$count" -ne 1 ]; then echo "API sends $h $count times, expected once"; exit 1; fi
+          done
       - name: Show logs on failure
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.local.yml logs --tail 200

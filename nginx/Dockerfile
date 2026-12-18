@@ -1,4 +1,4 @@
-FROM node:25-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ ARG APP_VERSION=0.1.0
 ARG APP_COMMIT=dev
 RUN VITE_APP_VERSION=$APP_VERSION VITE_APP_COMMIT=$APP_COMMIT npm run build
 
-FROM nginx:1.31-alpine
+FROM nginx:1.30-alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx/snippets/ /etc/nginx/snippets/

@@ -12,7 +12,7 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 
 | Part | Technology |
 |---|---|
-| Backend API | NestJS 12 (ESM), TypeScript 6, Node.js 24 |
+| Backend API | NestJS 12 (ESM), TypeScript 6, Node.js 26 LTS |
 | Database | PostgreSQL 18 with Prisma 7 (`@prisma/adapter-pg`), versioned migrations |
 | Frontend | React 19, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS 4 |
 | Tests | Vitest (backend unit + e2e with Supertest; frontend with Testing Library) |
@@ -35,7 +35,7 @@ ssl/        Certificates on the server (never committed)
 
 ## Run locally
 
-Requires Node.js 24 and Docker.
+Requires Node.js 26 (LTS, see `.nvmrc`) and Docker.
 
 **Everything in Docker:**
 

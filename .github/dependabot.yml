@@ -1,5 +1,9 @@
 # Weekly dependency updates, grouped so each ecosystem opens at most one pull request for
-# minor and patch releases. Major releases arrive as separate pull requests.
+# minor and patch releases. Major releases arrive as separate pull requests, except for the
+# runtime and toolchain pins ignored below. Those are upgraded by hand, across the whole repo at
+# once: Node moves only between LTS releases (.nvmrc, Dockerfiles, @types/node, engines,
+# README), and TypeScript moves in backend and frontend together, and only once @nestjs/cli
+# supports the new major.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,6 +13,11 @@ updates:
     groups:
       backend-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: /frontend
@@ -17,10 +26,22 @@ updates:
     groups:
       frontend-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: docker
     directories: [/backend, /nginx]
     schedule: { interval: weekly, day: monday }
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # Stay on the nginx stable branch (even minor, e.g. 1.30). Odd minors are mainline.
+      # Move to the next stable branch by hand when nginx releases it each spring.
+      - dependency-name: nginx
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   - package-ecosystem: docker-compose
     directory: /
