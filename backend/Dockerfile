@@ -1,5 +1,5 @@
 # Stage 1: build
-FROM node:25-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache openssl
 
@@ -12,7 +12,7 @@ COPY src ./src/
 RUN npm run build
 
 # Stage 2: runtime
-FROM node:25-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=5010
