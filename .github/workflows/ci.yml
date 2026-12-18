@@ -15,14 +15,15 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (typecheck, test, build)
+    name: Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -30,35 +31,64 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx prisma validate
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:e2e
       - run: npm run build
+      - name: Audit production dependencies (critical only)
+        run: npm audit --omit=dev --audit-level=critical
 
   frontend:
-    name: Frontend (typecheck, test, build)
+    name: Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Audit production dependencies (critical only)
+        run: npm audit --omit=dev --audit-level=critical
 
-  docker:
-    name: Docker images build
+  stack:
+    name: Docker stack smoke test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [backend, frontend]
-    env:
-      POSTGRES_PASSWORD: ci-build-only
-      JWT_SECRET: ci-build-only-secret-at-least-32-characters
     steps:
-      - uses: actions/checkout@v4
-      - run: docker compose build
+      - uses: actions/checkout@v7
+      - name: Create CI environment file
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+          } > .env
+      - name: Build and start the stack
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build --wait --wait-timeout 180
+      - name: Check the web app, API and database through Nginx
+        run: |
+          curl -fsS http://localhost:3010/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:3010/api/health | grep -q '"database":"connected"'
+          headers=$(curl -fsSI http://localhost:3010/)
+          echo "$headers" | grep -qi '^content-security-policy:'
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          if echo "$headers" | grep -qi '^server: nginx/'; then echo "Nginx version is exposed"; exit 1; fi
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml logs --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml down -v

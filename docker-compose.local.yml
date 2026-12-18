@@ -12,7 +12,6 @@ services:
   backend:
     environment:
       APP_ENV: dev
-      NODE_ENV: development
     ports: !override
       - "5010:5010"
 

@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { HealthController } from './health.controller.js';
 
 describe('HealthController', () => {
-  const prisma = { $queryRaw: vi.fn() };
+  const prisma = { $queryRaw: vi.fn<() => Promise<unknown>>() };
   let controller: HealthController;
 
   beforeEach(async () => {
@@ -22,7 +22,10 @@ describe('HealthController', () => {
 
   it('reports healthy when the database answers', async () => {
     prisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-    await expect(controller.health()).resolves.toMatchObject({ status: 'healthy', database: 'connected' });
+    await expect(controller.health()).resolves.toMatchObject({
+      status: 'healthy',
+      database: 'connected',
+    });
   });
 
   it('returns 503 when the database is unreachable', async () => {

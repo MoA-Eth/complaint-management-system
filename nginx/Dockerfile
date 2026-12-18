@@ -10,9 +10,10 @@ ARG APP_VERSION=0.1.0
 ARG APP_COMMIT=dev
 RUN VITE_APP_VERSION=$APP_VERSION VITE_APP_COMMIT=$APP_COMMIT npm run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx/snippets/ /etc/nginx/snippets/
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80 443

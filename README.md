@@ -13,12 +13,15 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 | Part | Technology |
 |---|---|
 | Backend API | NestJS 12 (ESM), TypeScript 6, Node.js 24 |
-| Database | PostgreSQL 16 with Prisma 7 (`@prisma/adapter-pg`) |
+| Database | PostgreSQL 18 with Prisma 7 (`@prisma/adapter-pg`), versioned migrations |
 | Frontend | React 19, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS 4 |
-| Tests | Vitest (backend and frontend), Testing Library |
-| API docs | Swagger at `/api/docs` |
+| Tests | Vitest (backend unit + e2e with Supertest; frontend with Testing Library) |
+| Code quality | oxlint (type-aware), Prettier, TypeScript strict mode |
+| Logging | Structured JSON logs (pino) with a request id on every request |
+| API docs | Swagger at `/api/docs` (off in production) |
 | Runtime | Docker Compose: `db`, `backend`, `nginx` (serves the app, proxies `/api`, HTTPS) |
-| CI | GitHub Actions: typecheck, test and build both apps, build Docker images |
+| CI | GitHub Actions: format, lint, typecheck, tests, build, audit, full Docker stack smoke test |
+| Dependencies | Dependabot: weekly grouped updates for npm, Docker images and Actions |
 
 ## Layout
 
@@ -59,14 +62,35 @@ npm run dev                   # http://localhost:3010 (proxies /api to the backe
 
 ## Common commands
 
-| Where | Command | Does |
-|---|---|---|
-| backend | `npm test` | Unit tests |
-| backend | `npm run typecheck` | Type check |
-| backend | `npm run prisma:migrate` | Create and apply a migration in development |
-| frontend | `npm test` | Component tests |
-| frontend | `npm run build` | Production build |
-| root | `npm run docker:local` | Build and run all containers locally |
+Run in `backend/` or `frontend/`:
+
+| Command | Does |
+|---|---|
+| `npm run lint` / `npm run lint:fix` | Lint (fails on any warning) / fix what can be fixed |
+| `npm run format` / `npm run format:check` | Format with Prettier / check formatting |
+| `npm run typecheck` | Type check |
+| `npm test` | Unit and component tests |
+| `npm run test:e2e` | Backend only: API tests through the full Nest app |
+| `npm run build` | Production build |
+| `npm run prisma:migrate` | Backend only: create and apply a migration in development |
+
+From the root: `npm run docker:local` builds and runs all containers.
+
+CI runs all of these on every push and pull request; keep them green before merging.
+
+## Engineering standards
+
+- **Configuration** is validated at startup ([backend/src/config/env.ts](backend/src/config/env.ts)).
+  The API refuses to start and lists every missing or invalid variable.
+- **Security:** helmet headers, rate limiting (100 requests/minute per IP by default), request
+  validation that rejects unknown fields, 1 MB JSON body limit, Nginx with HTTPS, HSTS, a Content
+  Security Policy for the web app and no version disclosure, containers with `no-new-privileges`,
+  and the API running as a non-root user.
+- **Tracing:** every response carries `X-Request-Id`; the same id is in the API's log line, so a
+  user's error report can be matched to the logs.
+- **Database changes** are Prisma migrations, committed with the code and applied automatically when
+  the API container starts (`prisma migrate deploy`). Never edit the database by hand.
+- **Secrets** live only in `.env` files on machines and servers, never in Git.
 
 ## Known dependency advisories
 

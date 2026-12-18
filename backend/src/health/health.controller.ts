@@ -1,16 +1,18 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @ApiTags('Health')
-@Controller('api/health')
+@SkipThrottle()
+@Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get('live')
   @ApiOperation({ summary: 'Liveness probe: the process is running' })
   live() {
-    return { status: 'alive', uptime: process.uptime(), timestamp: new Date().toISOString() };
+    return { status: 'alive', timestamp: new Date().toISOString() };
   }
 
   @Get()
@@ -24,9 +26,7 @@ export class HealthController {
     return {
       status: 'healthy',
       database: 'connected',
-      environment: process.env.APP_ENV ?? 'dev',
       version: process.env.APP_VERSION ?? '0.1.0',
-      commit: process.env.APP_COMMIT ?? 'dev',
       timestamp: new Date().toISOString(),
     };
   }
