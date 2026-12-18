@@ -1,0 +1,11 @@
+// Complaint Management System: Prisma schema.
+// Models are added per module in separate *.prisma files in this folder.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

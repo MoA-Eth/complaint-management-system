@@ -1,0 +1,83 @@
+# Complaint Management System: PostgreSQL, NestJS API and Nginx (SPA + HTTPS).
+#
+# Production:
+#   cp .env.example .env      # set POSTGRES_PASSWORD and JWT_SECRET
+#   # put certificates in ./ssl/fullchain.pem and ./ssl/privkey.pem
+#   docker compose up -d --build
+#
+# Local (no certificates): npm run docker:local, then open http://localhost:3010
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cms-db
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - cms_db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cms_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cms_db}
+      TZ: ${TZ:-Africa/Addis_Ababa}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cms_user} -d ${POSTGRES_DB:-cms_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+        APP_COMMIT: ${APP_COMMIT:-dev}
+    image: cms-backend:latest
+    container_name: cms-backend
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 5010
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cms_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cms_db}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-8h}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      TZ: ${TZ:-Africa/Addis_Ababa}
+      APP_ENV: ${APP_ENV:-prod}
+    volumes:
+      - cms_uploads:/app/uploads
+    expose:
+      - "5010"
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+        APP_COMMIT: ${APP_COMMIT:-dev}
+    image: cms-nginx:latest
+    container_name: cms-nginx
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ssl:/etc/nginx/ssl:ro
+
+volumes:
+  cms_db_data:
+  cms_uploads:

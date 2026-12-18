@@ -1,0 +1,23 @@
+{
+  "name": "complaint-management-system",
+  "version": "0.1.0",
+  "description": "Complaint Collection, Routing and Tracking System (SMS and Web channels)",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "docker:local": "docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build",
+    "docker:local:down": "docker compose -f docker-compose.yml -f docker-compose.local.yml down",
+    "docker:local:logs": "docker compose -f docker-compose.yml -f docker-compose.local.yml logs -f",
+    "docker:prod": "docker compose up -d --build",
+    "docker:prod:down": "docker compose down",
+    "docker:prod:logs": "docker compose logs -f"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "author": "Ministry of Agriculture - ICT Directorate",
+  "license": "UNLICENSED"
+}

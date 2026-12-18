@@ -1,0 +1,31 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Generated Prisma client
+backend/generated/
+
+# Uploaded attachments (stored on a Docker volume in production)
+backend/uploads/
+
+# SSL certificates and keys must never be committed
+ssl/*.pem
+ssl/*.key
+ssl/*.crt
+ssl/*.p12
+
+# Database backups
+backups/
+*.dump
+*.sql.gz
