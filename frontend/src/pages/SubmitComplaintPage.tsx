@@ -38,7 +38,7 @@ const YES_NO = ['yes', 'no'] as const;
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-rule mt-10 border-t-2 pt-8 first:mt-0 first:border-t-0 first:pt-0">
-      <h2 className="heading-l mb-6">{title}</h2>
+      <h2 className="heading-m mb-5">{title}</h2>
       {children}
     </section>
   );
@@ -124,7 +124,7 @@ export function SubmitComplaintPage() {
         ‹ {t('common.back')}
       </Link>
       <ErrorSummary errors={summary} message={formMessage} />
-      <h1 className="heading-xl mb-4">{t('submit.title')}</h1>
+      <h1 className="heading-l mb-4">{t('submit.title')}</h1>
       <p className="mb-8 text-lg">{t('submit.lead')}</p>
 
       {!ready && !failed && <p className="mb-8">{t('common.loading')}</p>}
@@ -150,6 +150,7 @@ export function SubmitComplaintPage() {
             <CheckboxGroup
               id="tipTypeIds"
               label={t('submit.tipTypes')}
+              labelSize="normal"
               hint={t('submit.tipTypesHint')}
               options={[
                 ...categories.data.map((c) => ({ value: c.id, label: localized(c.name, lang) })),
