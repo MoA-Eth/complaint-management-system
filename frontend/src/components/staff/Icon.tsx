@@ -19,6 +19,7 @@ const paths = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 } as const;
 
 export type IconName = keyof typeof paths;

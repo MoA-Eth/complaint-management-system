@@ -220,6 +220,46 @@ describe('complaints inbox', () => {
   });
 });
 
+describe('top bar', () => {
+  it('searches complaints from any page and links to the public site', async () => {
+    mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/public/categories': ok(categoriesFixture),
+      'GET /api/staff/work-units': ok(adminWorkUnits),
+      'GET /api/staff/complaints': ok(pageOf([complaint])),
+    });
+    const { user, router } = renderRoute('/app/settings/work-units');
+
+    const publicSite = await screen.findByRole('link', { name: /Public site/ });
+    expect(publicSite).toHaveAttribute('href', '/');
+    expect(publicSite).toHaveAttribute('target', '_blank');
+    expect(publicSite).toHaveAccessibleName('Public site (opens in a new tab)');
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search complaints' }),
+      'CMP-2026-00000042{Enter}',
+    );
+    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(router.state.location.search).toBe('?q=CMP-2026-00000042');
+
+    // On the inbox, the top bar search is the list's search and shows what was searched.
+    expect(await screen.findByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
+    const topSearch = screen.getByRole('searchbox', { name: 'Search complaints' });
+    expect(topSearch).toHaveValue('CMP-2026-00000042');
+
+    // A new search there keeps the filters and goes back to page 1.
+    await router.navigate('/app/complaints?status=SUBMITTED&q=CMP-2026-00000042&page=2');
+    await user.clear(topSearch);
+    await user.type(topSearch, 'fertilizer{Enter}');
+    expect(router.state.location.search).toBe('?status=SUBMITTED&q=fertilizer');
+
+    // An empty search clears it, filters still kept.
+    await user.clear(topSearch);
+    await user.type(topSearch, '{Enter}');
+    expect(router.state.location.search).toBe('?status=SUBMITTED');
+  });
+});
+
 describe('users and roles', () => {
   const users = [
     {

@@ -79,9 +79,10 @@ export function ComplaintsPage() {
       <search>
         <form
           onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+          {/* Phones only: on wider screens the search in the top bar is this list's search. */}
+          <div className="flex items-end gap-2 sm:hidden">
             <div className="min-w-0 flex-1">
               <SearchInput
                 label={t('complaints.search')}

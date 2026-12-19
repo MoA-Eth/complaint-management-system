@@ -230,7 +230,11 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "workUnits": "Work units",
-    "details": "Details"
+    "details": "Details",
+    "quickSearch": "Search complaints",
+    "quickSearchPlaceholder": "Search complaints by reference number or words",
+    "publicSite": "Public site",
+    "opensInNewTab": "(opens in a new tab)"
   },
   "roles": {
     "OFFICER": "Complaints officer",
