@@ -19,6 +19,7 @@ import {
   tableClass,
   tdClass,
   thClass,
+  rowClass,
 } from '@/components/staff/controls';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
@@ -150,7 +151,7 @@ function Row({
   const toggle = useToggleCategory();
   const hiddenByParent = parent !== null && !parent.isActive;
   return (
-    <tr className={category.isActive && !hiddenByParent ? '' : 'text-ink-muted'}>
+    <tr className={`${rowClass} ${category.isActive && !hiddenByParent ? '' : 'text-ink-muted'}`}>
       <td className={`${tdClass} ${parent ? 'pl-8' : 'font-semibold'}`}>
         <span className="block">{category.name.en}</span>
         <span className="text-ink-muted block text-sm font-normal" lang="am">
@@ -235,14 +236,14 @@ export function CategoriesPage() {
           </SmallButton>
         }
       />
-      <p className="border-rule mb-6 max-w-3xl border-l-4 pl-3 text-base">
+      <p className="bg-surface-muted text-ink-muted mb-6 max-w-3xl rounded-[var(--radius-control)] px-4 py-3 text-base">
         {t('categories.howItWorks')}
       </p>
 
       <search>
         <form
           onSubmit={(event) => event.preventDefault()}
-          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         >
           <SearchInput
             label={t('categories.search')}

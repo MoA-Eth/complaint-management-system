@@ -12,7 +12,10 @@ export function QueryError({ error, onRetry }: { error: unknown; onRetry?: () =>
   else if (error instanceof ApiError && error.status === 404) message = t('staffErrors.notFound');
 
   return (
-    <div role="alert" className="border-error border-l-8 bg-[#fbeae8] px-4 py-3">
+    <div
+      role="alert"
+      className="border-error rounded-[var(--radius-control)] border-l-4 bg-[#fbeae8] px-4 py-3"
+    >
       <p>{message}</p>
       {onRetry && (
         <SmallButton className="mt-3" onPress={onRetry}>

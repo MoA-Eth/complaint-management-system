@@ -43,21 +43,26 @@ export function Select({ id, label, placeholder, options, value, onChange, error
           {error}
         </FieldError>
         <Button
-          className={`${inputClass(invalid)} data-[focus-visible]:outline-focus flex items-center justify-between gap-2 text-left data-[focus-visible]:shadow-[inset_0_0_0_2px_var(--color-ink)] data-[focus-visible]:outline-3 sm:max-w-sm`}
+          className={`${inputClass(invalid)} data-[pressed]:border-focus-ring flex items-center justify-between gap-2 text-left sm:max-w-sm`}
         >
           <SelectValue className="data-[placeholder]:text-ink-muted truncate" />
-          <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0" fill="currentColor">
+          <svg
+            aria-hidden
+            viewBox="0 0 16 16"
+            className="text-ink-muted size-4 shrink-0"
+            fill="currentColor"
+          >
             <path d="M2 5h12L8 12z" />
           </svg>
         </Button>
-        <Popover className="border-ink bg-surface w-(--trigger-width) border-2 shadow-[0_4px_0_rgba(0,0,0,0.15)]">
+        <Popover className="border-line bg-surface w-(--trigger-width) rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]">
           <ListBox className="max-h-80 overflow-auto outline-none">
             {options.map((option) => (
               <ListBoxItem
                 key={option.value}
                 id={option.value}
                 textValue={option.label}
-                className="data-[focused]:bg-link cursor-default px-3 py-2 outline-none data-[focused]:text-white data-[selected]:font-bold"
+                className="data-[focused]:bg-ghost-hover data-[selected]:text-brand cursor-default px-3 py-2 outline-none data-[selected]:font-semibold"
               >
                 {option.label}
               </ListBoxItem>

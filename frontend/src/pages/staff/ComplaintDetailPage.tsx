@@ -222,7 +222,7 @@ export function ComplaintDetailPage() {
         </div>
 
         <div className="min-w-0 space-y-8">
-          <section className="bg-surface-muted p-4">
+          <section className="bg-surface-muted rounded-[var(--radius-control)] p-4">
             <h2 className="mb-2 text-lg font-bold">{t('caseView.complainant')}</h2>
             {c.complainant ? (
               <dl className="space-y-2">

@@ -7,7 +7,7 @@ import {
   RadioGroup as AriaRadioGroup,
   Text,
 } from 'react-aria-components';
-import { errorClass, fieldGroup, hintClass, legendClass } from './fieldStyles';
+import { errorClass, fieldGroup, hintClass, legendClass, choiceBoxClass } from './fieldStyles';
 
 export interface RadioOption {
   value: string;
@@ -71,17 +71,16 @@ export function RadioGroup({
               aria-describedby={option.hint ? `${baseId}-${option.value}-hint` : undefined}
               className="group flex cursor-default items-start gap-3 py-1 outline-none"
             >
-              {({ isSelected, isFocusVisible }) => (
+              {({ isSelected, isFocusVisible, isHovered }) => (
                 <>
                   <span
                     aria-hidden
                     className={
-                      'bg-surface mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border-2 ' +
-                      (invalid ? 'border-error ' : 'border-ink ') +
-                      (isFocusVisible ? 'ring-focus ring-4' : '')
+                      choiceBoxClass({ invalid, isFocusVisible, isHovered, round: true }) +
+                      (isSelected ? ' !border-brand' : '')
                     }
                   >
-                    {isSelected && <span className="bg-ink size-4 rounded-full" />}
+                    {isSelected && <span className="bg-brand size-3.5 rounded-full" />}
                   </span>
                   <span className="pt-1">
                     <span className="block">{option.label}</span>
@@ -102,7 +101,7 @@ export function RadioGroup({
         </div>
       </AriaRadioGroup>
       {/* Outside the radio group, so arrow keys in a follow-up text box stay in the text box. */}
-      {revealed && <div className="border-rule mt-4 ml-4 border-l-4 pt-1 pl-7">{revealed}</div>}
+      {revealed && <div className="border-line mt-4 ml-3.5 border-l-2 pt-1 pl-7">{revealed}</div>}
     </div>
   );
 }

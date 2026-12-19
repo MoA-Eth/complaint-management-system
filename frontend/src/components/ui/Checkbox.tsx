@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Checkbox as AriaCheckbox } from 'react-aria-components';
-import { errorClass, fieldGroup } from './fieldStyles';
+import { errorClass, fieldGroup, choiceBoxClass } from './fieldStyles';
 
 export interface CheckboxProps {
   id: string;
@@ -27,25 +27,24 @@ export function Checkbox({ id, label, checked, onChange, error }: CheckboxProps)
         isInvalid={invalid}
         className="flex cursor-default items-start gap-3 outline-none"
       >
-        {({ isSelected, isFocusVisible }) => (
+        {({ isSelected, isFocusVisible, isHovered }) => (
           <>
             <span
               aria-hidden
               className={
-                'bg-surface flex size-8 shrink-0 items-center justify-center border-2 ' +
-                (invalid ? 'border-error ' : 'border-ink ') +
-                (isFocusVisible ? 'ring-focus ring-4' : '')
+                choiceBoxClass({ invalid, isFocusVisible, isHovered }) +
+                (isSelected ? ' !border-brand bg-brand text-white' : '')
               }
             >
               {isSelected && (
                 <svg
                   viewBox="0 0 24 24"
-                  className="size-6"
+                  className="size-5"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="3.5"
                 >
-                  <path d="M4 12.5l5 5L20 6.5" strokeLinecap="square" />
+                  <path d="M4 12.5l5 5L20 6.5" strokeLinecap="round" />
                 </svg>
               )}
             </span>

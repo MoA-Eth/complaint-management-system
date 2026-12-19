@@ -12,6 +12,7 @@
     "errorSummaryTitle": "There is a problem",
     "notSetYet": "Not set yet",
     "cancel": "Cancel",
+    "close": "Close",
     "errorPrefix": "Error: "
   },
   "language": {
@@ -214,6 +215,7 @@
   },
   "staffNav": {
     "label": "Staff menu",
+    "breadcrumb": "Breadcrumb",
     "workspace": "Staff",
     "dashboard": "Dashboard",
     "complaints": "Complaints",
@@ -227,7 +229,8 @@
     "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "workUnits": "Work units"
+    "workUnits": "Work units",
+    "details": "Details"
   },
   "roles": {
     "OFFICER": "Complaints officer",

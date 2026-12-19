@@ -83,9 +83,11 @@ export function FileUpload({
         onChange={(event) => add(event.currentTarget.files)}
         className={
           'mt-2 block w-full max-w-full text-base sm:text-lg ' +
-          'file:border-ink file:bg-surface file:mr-4 file:min-h-11 file:cursor-pointer file:border-2 ' +
-          'file:text-ink file:px-4 file:py-2 file:font-semibold ' +
-          'focus-visible:outline-focus focus-visible:outline-3 disabled:opacity-60'
+          'file:border-line file:bg-surface file:mr-4 file:min-h-11 file:cursor-pointer file:border ' +
+          'file:text-brand file:rounded-[var(--radius-control)] file:px-4 file:py-2 file:font-semibold ' +
+          'hover:file:border-brand file:transition-colors ' +
+          'focus-visible:outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+          'disabled:opacity-60'
         }
       />
       {files.length > 0 && (

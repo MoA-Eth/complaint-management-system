@@ -23,6 +23,7 @@ import {
   tableClass,
   tdClass,
   thClass,
+  rowClass,
 } from '@/components/staff/controls';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
@@ -191,7 +192,9 @@ function EditUserForm({
         error={errors[0]?.message}
       />
       {isSelf ? (
-        <p className="border-rule mb-6 border-l-4 pl-3">{t('users.ownAccess')}</p>
+        <p className="bg-surface-muted text-ink-muted mb-6 rounded-[var(--radius-control)] px-4 py-3">
+          {t('users.ownAccess')}
+        </p>
       ) : (
         <>
           <RadioGroup
@@ -292,7 +295,7 @@ export function UsersPage() {
       <search>
         <form
           onSubmit={list.onSearch}
-          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
         >
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
             <div className="min-w-0 flex-1">
@@ -358,7 +361,10 @@ export function UsersPage() {
               {users.data.items.map((user) => {
                 const isSelf = user.id === me.data?.user.id;
                 return (
-                  <tr key={user.id} className={user.isActive ? '' : 'text-ink-muted'}>
+                  <tr
+                    key={user.id}
+                    className={`${rowClass} ${user.isActive ? '' : 'text-ink-muted'}`}
+                  >
                     <td className={tdClass}>
                       <span className="block font-semibold">
                         {user.fullName}{' '}
