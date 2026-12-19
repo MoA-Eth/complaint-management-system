@@ -29,26 +29,44 @@ function isFieldErrors(value: unknown): value is Record<string, string[]> {
   );
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+type Method = 'GET' | 'POST' | 'PATCH';
+export type Query = Record<string, string | number | undefined | null>;
+
+/** "/staff/complaints" + { q: 'x', page: 2 } -> "/staff/complaints?q=x&page=2" (empty values left out). */
+export function withQuery(path: string, query?: Query): string {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
+  }
+  const search = params.toString();
+  return search ? `${path}?${search}` : path;
+}
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Proves the request comes from this app (see CSRF_HEADER in the API). Harmless on GET.
+  if (method !== 'GET') headers['X-CMS-CSRF'] = '1';
+
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers:
-        body === undefined
-          ? { Accept: 'application/json' }
-          : {
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-            },
+      headers,
+      credentials: 'same-origin',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new NetworkError();
   }
 
+  if (res.status === 204) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callers of 204 routes use void
+    return undefined as T;
+  }
   const data: unknown = await res.json().catch(() => undefined);
-  // Our own API's documented contract; the shared types live in ./complaints.ts.
+  // Our own API's documented contract; the shared types live next to each hook.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   if (res.ok) return data as T;
 
@@ -60,6 +78,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  get: <T>(path: string, query?: Query) => request<T>('GET', withQuery(path, query)),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
 };

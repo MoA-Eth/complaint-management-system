@@ -1,14 +1,12 @@
 import type { RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { StaffLayout } from '@/layouts/StaffLayout';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PageLoading } from '@/pages/PageLoading';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
-import { StaffHomePage } from '@/pages/StaffHomePage';
 
-// Public portal at "/", staff workspace under "/app". The complaint pages (and the form
-// components they use) load on demand, so the start page stays small on slow mobile connections.
+// Public portal at "/", staff workspace under "/app". Pages load on demand: the public start page
+// stays small on slow mobile connections, and complainants never download the staff workspace.
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -41,8 +39,87 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/app',
-    element: <StaffLayout />,
     errorElement: <RouteErrorPage />,
-    children: [{ index: true, element: <StaffHomePage /> }],
+    HydrateFallback: PageLoading,
+    children: [
+      {
+        // Sign-in and first password: no menu.
+        lazy: async () => ({
+          Component: (await import('@/layouts/StaffAuthLayout')).StaffAuthLayout,
+        }),
+        children: [
+          {
+            path: 'login',
+            lazy: async () => ({ Component: (await import('@/pages/staff/LoginPage')).LoginPage }),
+          },
+          {
+            path: 'change-password',
+            lazy: async () => ({
+              Component: (await import('@/pages/staff/ChangePasswordPage')).ChangePasswordPage,
+            }),
+          },
+        ],
+      },
+      {
+        // Everything else needs a signed-in officer or administrator.
+        lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).StaffLayout }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('@/pages/staff/DashboardPage')).DashboardPage,
+            }),
+          },
+          {
+            path: 'complaints',
+            lazy: async () => ({
+              Component: (await import('@/pages/staff/ComplaintsPage')).ComplaintsPage,
+            }),
+          },
+          {
+            path: 'complaints/:id',
+            lazy: async () => ({
+              Component: (await import('@/pages/staff/ComplaintDetailPage')).ComplaintDetailPage,
+            }),
+          },
+          {
+            // Administrators only. The API enforces this too; this just explains it.
+            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).AdminOnly }),
+            children: [
+              {
+                path: 'audit',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/AuditLogPage')).AuditLogPage,
+                }),
+              },
+              {
+                path: 'settings',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/SettingsPage')).SettingsPage,
+                }),
+              },
+              {
+                path: 'settings/users',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/UsersPage')).UsersPage,
+                }),
+              },
+              {
+                path: 'settings/categories',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/CategoriesPage')).CategoriesPage,
+                }),
+              },
+            ],
+          },
+          {
+            path: '*',
+            lazy: async () => ({
+              Component: (await import('@/pages/staff/StaffNotFoundPage')).StaffNotFoundPage,
+            }),
+          },
+        ],
+      },
+    ],
   },
 ];

@@ -11,6 +11,10 @@
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",
     "no-console": "error",
+    "no-underscore-dangle": [
+      "warn",
+      { "allow": ["_count", "_all", "_sum", "_avg", "_min", "_max"] }
+    ],
     "typescript/no-extraneous-class": [
       "warn",
       {

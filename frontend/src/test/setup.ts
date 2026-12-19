@@ -8,6 +8,18 @@ await Promise.all([
   import('@/pages/SubmitComplaintPage'),
   import('@/pages/ComplaintSubmittedPage'),
   import('@/pages/TrackComplaintPage'),
+  import('@/layouts/StaffLayout'),
+  import('@/layouts/StaffAuthLayout'),
+  import('@/pages/staff/LoginPage'),
+  import('@/pages/staff/ChangePasswordPage'),
+  import('@/pages/staff/DashboardPage'),
+  import('@/pages/staff/ComplaintsPage'),
+  import('@/pages/staff/ComplaintDetailPage'),
+  import('@/pages/staff/AuditLogPage'),
+  import('@/pages/staff/SettingsPage'),
+  import('@/pages/staff/UsersPage'),
+  import('@/pages/staff/CategoriesPage'),
+  import('@/pages/staff/StaffNotFoundPage'),
 ]);
 
 configure({ asyncUtilTimeout: 3000 });

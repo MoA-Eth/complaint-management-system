@@ -24,7 +24,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
-    "test:int": "vitest run --config vitest.config.int.ts"
+    "test:int": "vitest run --config vitest.config.int.ts",
+    "user:create-admin": "node dist/cli/create-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.3",

@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { SESSION_COOKIE } from './auth/session-token.js';
 import { createValidationPipe } from './common/validation.js';
 import type { Env } from './config/env.js';
 
@@ -23,7 +24,7 @@ export function configureApp(app: NestExpressApplication): void {
       .setTitle('Complaint Management System API')
       .setDescription('Complaint collection, routing and tracking (SMS and Web channels)')
       .setVersion(config.get('APP_VERSION'))
-      .addBearerAuth()
+      .addCookieAuth(SESSION_COOKIE)
       .build();
     SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, document));
   }

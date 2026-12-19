@@ -1,0 +1,368 @@
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { STAFF_ROLES, useMe, type StaffRole } from '@/api/auth';
+import { ApiError } from '@/api/client';
+import {
+  useCreateUser,
+  useResetPassword,
+  useUpdateUser,
+  useUsers,
+  type UserListItem,
+  type UserWithTemporaryPassword,
+} from '@/api/staff';
+import { Dialog } from '@/components/staff/Dialog';
+import { QueryError } from '@/components/staff/QueryError';
+import {
+  PageHeader,
+  SmallButton,
+  Tag,
+  tableClass,
+  tdClass,
+  thClass,
+} from '@/components/staff/controls';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
+import { RadioGroup } from '@/components/ui/RadioGroup';
+import { TextField } from '@/components/ui/TextField';
+import { TemporaryPassword } from '@/features/users/TemporaryPassword';
+import { formatDateTime } from '@/lib/format';
+import { isOneOf } from '@/lib/guards';
+
+type Mode =
+  | { kind: 'create' }
+  | { kind: 'edit'; user: UserListItem }
+  | { kind: 'reset'; user: UserListItem }
+  | { kind: 'issued'; result: UserWithTemporaryPassword };
+
+function UserStatus({ user }: { user: UserListItem }) {
+  const { t } = useTranslation();
+  if (!user.isActive) return <Tag>{t('users.disabled')}</Tag>;
+  return (
+    <span className="flex flex-wrap gap-1">
+      <Tag tone="success">{t('users.active')}</Tag>
+      {user.lockedUntil && <Tag tone="danger">{t('users.locked')}</Tag>}
+      {user.mustChangePassword && <Tag tone="warning">{t('users.awaitingPassword')}</Tag>}
+    </span>
+  );
+}
+
+/** The message for an API error that is not about one field. */
+function useFormFailure(error: unknown): string | undefined {
+  const { t } = useTranslation();
+  if (!error) return undefined;
+  if (error instanceof ApiError) {
+    if (error.code === 'VALIDATION_FAILED') return undefined;
+    if (error.code === 'LAST_ADMIN') return t('users.lastAdmin');
+    if (error.code === 'CANNOT_CHANGE_OWN_ACCESS') return t('users.ownAccess');
+  }
+  return t('common.serverError');
+}
+
+function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPassword) => void }) {
+  const { t } = useTranslation();
+  const create = useCreateUser();
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState<StaffRole | null>(null);
+  const [errors, setErrors] = useState<SummaryError[]>([]);
+  const failure = useFormFailure(create.error);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const found: SummaryError[] = [];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      found.push({ id: 'user-email', message: t('users.emailError') });
+    }
+    if (fullName.trim().length < 2) found.push({ id: 'user-name', message: t('users.nameError') });
+    if (!role) found.push({ id: 'user-role', message: t('users.roleError') });
+    setErrors(found);
+    if (found.length > 0 || !role) return;
+
+    create.mutate(
+      { email: email.trim(), fullName: fullName.trim(), role },
+      {
+        onSuccess: onCreated,
+        onError: (error) => {
+          if (error instanceof ApiError && error.fieldErrors.email) {
+            setErrors([{ id: 'user-email', message: error.fieldErrors.email[0] ?? '' }]);
+          }
+        },
+      },
+    );
+  };
+
+  const fieldError = (id: string) => errors.find((e) => e.id === id)?.message;
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
+      <TextField
+        id="user-name"
+        label={t('users.fullName')}
+        value={fullName}
+        onChange={setFullName}
+        autoComplete="off"
+        error={fieldError('user-name')}
+      />
+      <TextField
+        id="user-email"
+        label={t('users.email')}
+        hint={t('users.emailHint')}
+        value={email}
+        onChange={setEmail}
+        type="email"
+        autoComplete="off"
+        spellCheck={false}
+        error={fieldError('user-email')}
+      />
+      <RadioGroup
+        id="user-role"
+        label={t('users.role')}
+        labelSize="normal"
+        value={role}
+        onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
+        error={fieldError('user-role')}
+        options={STAFF_ROLES.map((value) => ({
+          value,
+          label: t(`roles.${value}`),
+          hint: t(`roleHints.${value}`),
+        }))}
+      />
+      <SmallButton type="submit" variant="primary" isDisabled={create.isPending}>
+        {create.isPending ? t('users.creating') : t('users.create')}
+      </SmallButton>
+    </form>
+  );
+}
+
+function EditUserForm({
+  user,
+  isSelf,
+  onSaved,
+}: {
+  user: UserListItem;
+  isSelf: boolean;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const update = useUpdateUser();
+  const [fullName, setFullName] = useState(user.fullName);
+  const [role, setRole] = useState<StaffRole>(user.role);
+  const [isActive, setIsActive] = useState(user.isActive);
+  const [errors, setErrors] = useState<SummaryError[]>([]);
+  const failure = useFormFailure(update.error);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (fullName.trim().length < 2) {
+      setErrors([{ id: 'edit-name', message: t('users.nameError') }]);
+      return;
+    }
+    setErrors([]);
+    update.mutate(
+      { id: user.id, fullName: fullName.trim(), role, isActive },
+      { onSuccess: onSaved },
+    );
+  };
+
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
+      <p className="text-ink-muted mb-4 break-all">{user.email}</p>
+      <TextField
+        id="edit-name"
+        label={t('users.fullName')}
+        value={fullName}
+        onChange={setFullName}
+        autoComplete="off"
+        error={errors[0]?.message}
+      />
+      {isSelf ? (
+        <p className="border-rule mb-6 border-l-4 pl-3">{t('users.ownAccess')}</p>
+      ) : (
+        <>
+          <RadioGroup
+            id="edit-role"
+            label={t('users.role')}
+            labelSize="normal"
+            value={role}
+            onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
+            options={STAFF_ROLES.map((value) => ({
+              value,
+              label: t(`roles.${value}`),
+              hint: t(`roleHints.${value}`),
+            }))}
+          />
+          <Checkbox
+            id="edit-active"
+            label={t('users.canSignIn')}
+            checked={isActive}
+            onChange={setIsActive}
+          />
+          {user.isActive && !isActive && (
+            <p className="-mt-4 mb-6 text-base">{t('users.disableNote')}</p>
+          )}
+        </>
+      )}
+      <SmallButton type="submit" variant="primary" isDisabled={update.isPending}>
+        {t('users.save')}
+      </SmallButton>
+    </form>
+  );
+}
+
+function ResetConfirm({
+  user,
+  onIssued,
+}: {
+  user: UserListItem;
+  onIssued: (r: UserWithTemporaryPassword) => void;
+}) {
+  const { t } = useTranslation();
+  const reset = useResetPassword();
+  return (
+    <>
+      <p>{t('users.resetBody', { name: user.fullName })}</p>
+      <ul className="my-4 list-disc space-y-1 pl-5">
+        <li>{t('users.resetEffect1')}</li>
+        <li>{t('users.resetEffect2')}</li>
+      </ul>
+      {reset.isError && (
+        <p role="alert" className="text-error mb-4 font-bold">
+          {t('common.serverError')}
+        </p>
+      )}
+      <SmallButton
+        variant="danger"
+        isDisabled={reset.isPending}
+        onPress={() => reset.mutate(user.id, { onSuccess: onIssued })}
+      >
+        {t('users.resetConfirm')}
+      </SmallButton>
+    </>
+  );
+}
+
+export function UsersPage() {
+  const { t, i18n } = useTranslation();
+  const me = useMe();
+  const users = useUsers();
+  const [mode, setMode] = useState<Mode | null>(null);
+  const close = () => setMode(null);
+
+  const titles: Record<Mode['kind'], string> = {
+    create: t('users.addTitle'),
+    edit: t('users.editTitle'),
+    reset: t('users.resetTitle'),
+    issued: t('users.tempTitle'),
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={t('users.title')}
+        description={t('users.lead')}
+        actions={
+          <SmallButton variant="primary" icon="plus" onPress={() => setMode({ kind: 'create' })}>
+            {t('users.add')}
+          </SmallButton>
+        }
+      />
+
+      {users.isPending && <p>{t('common.loading')}</p>}
+      {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
+      {users.data && (
+        <div className="relative overflow-x-auto">
+          <table className={`${tableClass} min-w-[44rem]`}>
+            <thead>
+              <tr>
+                <th className={thClass}>{t('users.name')}</th>
+                <th className={thClass}>{t('users.role')}</th>
+                <th className={thClass}>{t('users.status')}</th>
+                <th className={thClass}>{t('users.lastSignIn')}</th>
+                <th className={thClass}>
+                  <span className="sr-only">{t('users.actions')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.data.map((user) => {
+                const isSelf = user.id === me.data?.user.id;
+                return (
+                  <tr key={user.id} className={user.isActive ? '' : 'text-ink-muted'}>
+                    <td className={tdClass}>
+                      <span className="block font-semibold">
+                        {user.fullName}{' '}
+                        {isSelf && <span className="font-normal">({t('users.you')})</span>}
+                      </span>
+                      <span className="text-ink-muted block text-sm break-all">{user.email}</span>
+                    </td>
+                    <td className={tdClass}>{t(`roles.${user.role}`)}</td>
+                    <td className={tdClass}>
+                      <UserStatus user={user} />
+                    </td>
+                    <td className={`${tdClass} text-sm whitespace-nowrap`}>
+                      {user.lastLoginAt
+                        ? formatDateTime(user.lastLoginAt, i18n.language)
+                        : t('users.never')}
+                    </td>
+                    <td className={`${tdClass} text-right whitespace-nowrap`}>
+                      <SmallButton
+                        variant="quiet"
+                        aria-label={`${t('users.edit')} ${user.fullName}`}
+                        onPress={() => setMode({ kind: 'edit', user })}
+                      >
+                        {t('users.edit')}
+                      </SmallButton>
+                      {!isSelf && (
+                        <SmallButton
+                          variant="quiet"
+                          aria-label={`${t('users.reset')} ${user.fullName}`}
+                          onPress={() => setMode({ kind: 'reset', user })}
+                        >
+                          {t('users.reset')}
+                        </SmallButton>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Dialog
+        title={mode ? titles[mode.kind] : ''}
+        isOpen={mode !== null}
+        onOpenChange={(open) => !open && close()}
+        // A temporary password on screen must not vanish with a stray click or Escape.
+        isDismissable={mode?.kind !== 'issued'}
+        role={mode?.kind === 'reset' ? 'alertdialog' : 'dialog'}
+      >
+        {mode?.kind === 'create' && (
+          <CreateUserForm onCreated={(result) => setMode({ kind: 'issued', result })} />
+        )}
+        {mode?.kind === 'edit' && (
+          <EditUserForm
+            user={mode.user}
+            isSelf={mode.user.id === me.data?.user.id}
+            onSaved={close}
+          />
+        )}
+        {mode?.kind === 'reset' && (
+          <ResetConfirm
+            user={mode.user}
+            onIssued={(result) => setMode({ kind: 'issued', result })}
+          />
+        )}
+        {mode?.kind === 'issued' && (
+          <TemporaryPassword
+            email={mode.result.user.email}
+            password={mode.result.temporaryPassword}
+            onDone={close}
+          />
+        )}
+      </Dialog>
+    </>
+  );
+}

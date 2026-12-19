@@ -25,5 +25,7 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([occurredAt])
+  @@index([actorId])
+  @@index([action])
   @@map("audit_log")
 }

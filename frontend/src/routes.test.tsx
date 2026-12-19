@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
-import { renderRoute } from '@/test/render';
+import { mockApi, renderRoute, signedOut } from '@/test/render';
 
 describe('routes', () => {
   it('shows the public start page at /', () => {
@@ -22,9 +22,14 @@ describe('routes', () => {
     );
   });
 
-  it('shows the staff workspace at /app', () => {
-    renderRoute('/app');
-    expect(screen.getByRole('heading', { name: 'Staff workspace' })).toBeInTheDocument();
+  it('asks for sign-in at /app when nobody is signed in', async () => {
+    mockApi({ 'GET /api/auth/me': signedOut });
+    const { router } = renderRoute('/app/complaints?status=SUBMITTED');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/login');
+    expect(router.state.location.search).toBe(
+      `?next=${encodeURIComponent('/app/complaints?status=SUBMITTED')}`,
+    );
   });
 
   it('shows not found, inside the portal layout, for unknown paths', () => {

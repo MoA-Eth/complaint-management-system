@@ -6,8 +6,13 @@ audit trail until it is resolved and closed.
 
 Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx).
 
-> Status: first feature done: the public web portal to submit a complaint, receive a reference
-> number and tracking code, and track it (FR-001, FR-003, FR-004, BR-07, BR-09).
+> Status:
+>
+> - Public web portal: submit a complaint, get a reference number and tracking code, track it
+>   (FR-001, FR-003, FR-004, BR-07, BR-09).
+> - Staff workspace at `/app`: sign-in with local accounts, a side menu, dashboard, complaints
+>   inbox and case page, audit log, and Settings (users and roles, complaint categories)
+>   (FR-017, FR-019 basic search, FR-020, FR-021 roles).
 
 ## Tech stack
 
@@ -60,6 +65,39 @@ cd ../frontend
 npm install
 npm run dev                   # http://localhost:3010 (proxies /api to the backend)
 ```
+
+## Staff accounts
+
+There are three kinds of user:
+
+| Who                  | Account   | Can                                                                        |
+| -------------------- | --------- | -------------------------------------------------------------------------- |
+| Member of the public | None      | Submit complaints and track them with the reference number and code        |
+| Complaints officer   | `OFFICER` | Dashboard, complaints list and case pages                                  |
+| Administrator        | `ADMIN`   | Everything an officer can, plus Settings (users, categories) and audit log |
+
+Create the first administrator once per installation. The command prints a temporary password,
+which must be changed at first sign-in:
+
+```bash
+docker exec -it cms-backend node dist/cli/create-admin.js --email admin@example.gov.et --name "Full Name"
+# outside Docker: cd backend && npm run build && npm run user:create-admin -- --email ... --name "..."
+```
+
+After that, administrators add and manage everyone else in **Settings > Users and roles**.
+
+Security in short:
+
+- Passwords: argon2id, at least 12 characters, no character-class rules.
+- Five wrong passwords lock the account for 15 minutes; an administrator's reset unlocks it.
+- Sessions are server-side: an httpOnly, SameSite=Strict cookie that holds a random token, and
+  only its hash is stored.
+- Sessions end after 30 minutes without activity or 12 hours in total (`SESSION_IDLE_MINUTES`,
+  `SESSION_MAX_HOURS`).
+- Every API route needs a signed-in user unless it is marked public. Requests that change data
+  must carry the app's `X-CMS-CSRF` header.
+- Sign-ins, password changes, user and category changes, and every opened case are written to
+  the audit log.
 
 ## Common commands
 

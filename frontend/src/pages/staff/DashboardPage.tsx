@@ -1,0 +1,112 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { useMe } from '@/api/auth';
+import { useDashboard } from '@/api/staff';
+import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
+import { PageHeader } from '@/components/staff/controls';
+import { QueryError } from '@/components/staff/QueryError';
+import { formatTime, localized } from '@/lib/format';
+
+export function DashboardPage() {
+  const { t, i18n } = useTranslation();
+  const me = useMe();
+  const dashboard = useDashboard();
+  const firstName = me.data?.user.fullName.split(/\s+/)[0] ?? '';
+
+  return (
+    <>
+      <PageHeader
+        title={t('dashboard.title')}
+        description={
+          dashboard.data
+            ? t('dashboard.updatedAt', {
+                name: firstName,
+                time: formatTime(dashboard.data.generatedAt, i18n.language),
+              })
+            : undefined
+        }
+      />
+
+      {dashboard.isPending && <p>{t('common.loading')}</p>}
+      {dashboard.isError && (
+        <QueryError error={dashboard.error} onRetry={() => void dashboard.refetch()} />
+      )}
+
+      {dashboard.data && (
+        <div className="space-y-6">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
+            <HeroFigure label={t('dashboard.open')} value={dashboard.data.totals.open}>
+              <Link to="/app/complaints">{t('dashboard.openLink')}</Link>
+            </HeroFigure>
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />
+              <StatTile
+                label={t('dashboard.last7')}
+                value={dashboard.data.totals.receivedLast7Days}
+              />
+              <StatTile label={t('dashboard.all')} value={dashboard.data.totals.all} />
+              <StatTile
+                label={t('dashboard.anonymous')}
+                value={dashboard.data.totals.anonymous}
+                note={
+                  dashboard.data.totals.all > 0
+                    ? t('dashboard.percentOfAll', {
+                        percent: Math.round(
+                          (dashboard.data.totals.anonymous / dashboard.data.totals.all) * 100,
+                        ),
+                      })
+                    : undefined
+                }
+              />
+            </div>
+          </div>
+
+          <DailyColumns title={t('dashboard.trendTitle')} data={dashboard.data.receivedPerDay} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <MeterList
+              title={t('dashboard.byStatus')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byStatus.map((row) => ({
+                key: row.status,
+                label: t(`status.${row.status}`),
+                count: row.count,
+                to: `/app/complaints?status=${row.status}`,
+              }))}
+            />
+            <MeterList
+              title={t('dashboard.byCategory')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byCategory.map((row) => ({
+                key: row.categoryId,
+                label: localized(row.name, i18n.language),
+                count: row.count,
+                to: `/app/complaints?categoryId=${row.categoryId}`,
+              }))}
+            />
+            <MeterList
+              title={t('dashboard.byRegion')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byRegion.map((row) => ({
+                key: row.region,
+                label: t(`regions.${row.region}`),
+                count: row.count,
+                to: `/app/complaints?region=${row.region}`,
+              }))}
+            />
+            <MeterList
+              title={t('dashboard.byChannel')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byChannel.map((row) => ({
+                key: row.channel,
+                label: t(`channels.${row.channel}`),
+                count: row.count,
+                to: `/app/complaints?channel=${row.channel}`,
+              }))}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

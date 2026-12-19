@@ -1,15 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createQueryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
 
-/** Renders the real routes at a path, with a fresh query cache and no retries. */
+/**
+ * Renders the real routes at a path ("/app/complaints?q=x" works), with a fresh query cache that
+ * behaves like the app's (session-end handling) but never retries.
+ */
 export function renderRoute(path: string, state?: unknown) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  const queryClient = createQueryClient({
+    queries: { retry: false },
+    mutations: { retry: false },
   });
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path, state }] });
+  const [pathname = '/', search = ''] = path.split('?');
+  const router = createMemoryRouter(routes, {
+    initialEntries: [{ pathname, search: search ? `?${search}` : '', state }],
+  });
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={queryClient}>
@@ -22,14 +30,15 @@ export function renderRoute(path: string, state?: unknown) {
 type Handler = (body: unknown) => { status: number; body: unknown };
 
 /**
- * Replaces fetch with fixed API responses, keyed by "METHOD /api/path".
- * Returns the mock so tests can inspect the requests that were sent.
+ * Replaces fetch with fixed API responses, keyed by "METHOD /api/path" (with or without the
+ * query string). Returns the mock so tests can inspect the requests that were sent.
  */
 export function mockApi(handlers: Record<string, Handler>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const key = `${init?.method ?? 'GET'} ${url}`;
-    const handler = handlers[key];
+    const method = init?.method ?? 'GET';
+    const key = `${method} ${url}`;
+    const handler = handlers[key] ?? handlers[`${method} ${url.split('?')[0]}`];
     if (!handler) throw new Error(`Unexpected request: ${key}`);
     const requestBody: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     const { status, body } = handler(requestBody);
@@ -41,6 +50,47 @@ export function mockApi(handlers: Record<string, Handler>) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+
+/** The URLs requested so far, e.g. ["/api/auth/me", "/api/staff/complaints?q=x"]. */
+export function requestedUrls(fetchMock: ReturnType<typeof mockApi>): string[] {
+  return fetchMock.mock.calls.map(([input]) =>
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+  );
+}
+
+/** The headers sent with the request to a URL (first match). */
+export function sentHeaders(fetchMock: ReturnType<typeof mockApi>, url: string) {
+  const call = fetchMock.mock.calls.find(([input]) => input === url);
+  return new Headers(call?.[1]?.headers);
+}
+
+export const officer = {
+  user: {
+    id: 'u-officer',
+    email: 'officer@moa.test',
+    fullName: 'Hanna Bekele',
+    role: 'OFFICER',
+    mustChangePassword: false,
+  },
+  sessionExpiresAt: '2026-12-19T18:00:00.000Z',
+};
+
+export const admin = {
+  user: {
+    ...officer.user,
+    id: 'u-admin',
+    email: 'admin@moa.test',
+    fullName: 'Dawit Alemu',
+    role: 'ADMIN',
+  },
+  sessionExpiresAt: officer.sessionExpiresAt,
+};
+
+export const ok = (body: unknown) => () => ({ status: 200, body });
+export const signedOut = () => ({
+  status: 401,
+  body: { statusCode: 401, code: 'UNAUTHENTICATED', message: 'Sign in to continue.' },
+});
 
 /** The JSON body of the nth call to the fetch mock. */
 export function sentBody(fetchMock: ReturnType<typeof mockApi>, call = 0): unknown {
