@@ -8,7 +8,8 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 
 > Status:
 >
-> - Public web portal: submit a complaint, get a reference number and tracking code, track it
+> - Public web portal: one start page to submit a complaint or track it, with a "Staff sign-in"
+>   link for Ministry staff. Complaints get a reference number and tracking code
 >   (FR-001, FR-003, FR-004, BR-07, BR-09).
 > - Staff workspace at `/app`: sign-in with local accounts, a side menu, dashboard, complaints
 >   inbox and case page, audit log, and Settings (users and roles, complaint categories)
@@ -84,7 +85,8 @@ docker exec -it cms-backend node dist/cli/create-admin.js --email admin@example.
 # outside Docker: cd backend && npm run build && npm run user:create-admin -- --email ... --name "..."
 ```
 
-After that, administrators add and manage everyone else in **Settings > Users and roles**.
+Staff sign in from the "Staff sign-in" link on the start page (or open `/app` directly). After
+that, administrators add and manage everyone else in **Settings > Users and roles**.
 
 Security in short:
 

@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -9,11 +9,17 @@ import { routes } from '@/routes';
  * Renders the real routes at a path ("/app/complaints?q=x" works), with a fresh query cache that
  * behaves like the app's (session-end handling) but never retries.
  */
-export function renderRoute(path: string, state?: unknown) {
+/** Renders the app at a path. seed runs before the first render, e.g. to put data in the cache. */
+export function renderRoute(
+  path: string,
+  state?: unknown,
+  seed?: (queryClient: QueryClient) => void,
+) {
   const queryClient = createQueryClient({
     queries: { retry: false },
     mutations: { retry: false },
   });
+  seed?.(queryClient);
   const [pathname = '/', search = ''] = path.split('?');
   const router = createMemoryRouter(routes, {
     initialEntries: [{ pathname, search: search ? `?${search}` : '', state }],
@@ -24,7 +30,7 @@ export function renderRoute(path: string, state?: unknown) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { ...view, router, user };
+  return { ...view, router, user, queryClient };
 }
 
 type Handler = (body: unknown) => { status: number; body: unknown };

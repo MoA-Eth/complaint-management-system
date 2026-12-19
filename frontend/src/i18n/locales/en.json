@@ -18,19 +18,14 @@
     "privacy": "We only use your details to handle your complaint."
   },
   "home": {
-    "title": "Make a complaint to the Ministry of Agriculture",
-    "lead": "Tell us about a problem with a service, an office, a member of staff or a project of the Ministry.",
-    "useThisServiceTo": "Use this service to:",
-    "useFor1": "report a delayed, refused or poor service",
-    "useFor2": "report the conduct of a member of staff",
-    "useFor3": "report suspected fraud, corruption or misuse of resources",
+    "title": "Make a complaint",
+    "lead": "Report a problem with a Ministry service, office, staff member or project.",
     "start": "Start a complaint",
-    "beforeYouStart": "Before you start",
-    "before1": "It takes about 5 minutes.",
-    "before2": "You can complain without giving your name.",
-    "before3": "At the end you get a reference number and a tracking code. Keep both: you need them to check your complaint.",
-    "alreadyTitle": "Already made a complaint?",
-    "alreadyLink": "Check the status of a complaint"
+    "alreadyLink": "Check the status of a complaint",
+    "howTitle": "How it works",
+    "step1": "Fill in a short form. It takes about 5 minutes, and you can stay anonymous.",
+    "step2": "Get a reference number and tracking code. Keep both.",
+    "step3": "Use them to check your complaint at any time."
   },
   "submit": {
     "title": "Make a complaint",
@@ -488,5 +483,9 @@
         "body": "Which unit or officer receives a complaint, by category, region or workload."
       }
     }
+  },
+  "header": {
+    "staffSignIn": "Staff sign-in",
+    "staffWorkspace": "Staff workspace"
   }
 }

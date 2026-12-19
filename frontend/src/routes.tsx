@@ -15,7 +15,8 @@ export const routes: RouteObject[] = [
     // Shown for a moment when the first page opened is a lazy-loaded one.
     HydrateFallback: PageLoading,
     children: [
-      { index: true, element: <HomePage /> },
+      // The start page draws its own full-width bands, so the layout leaves its width alone.
+      { index: true, element: <HomePage />, handle: { fullBleed: true } },
       {
         path: 'complaints/new',
         lazy: async () => ({
