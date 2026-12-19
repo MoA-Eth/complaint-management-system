@@ -23,7 +23,8 @@
     "lint:fix": "oxlint --type-aware --fix src test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "vitest run --config vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "test:int": "vitest run --config vitest.config.int.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.3",

@@ -1,12 +1,15 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 export function NotFoundPage() {
+  const { t } = useTranslation();
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
-      <h1 className="text-2xl font-bold">Page not found</h1>
-      <Link to="/" className="mt-4 inline-block text-emerald-700 underline">
-        Go to the home page
-      </Link>
-    </main>
+    <div className="max-w-2xl">
+      <h1 className="heading-xl">{t('notFound.title')}</h1>
+      <p className="mt-5">{t('notFound.body')}</p>
+      <p className="mt-5">
+        <Link to="/">{t('notFound.home')}</Link>
+      </p>
+    </div>
   );
 }

@@ -1,0 +1,76 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+export interface LocalizedName {
+  en: string;
+  am: string | null;
+}
+
+export interface PublicCategory {
+  id: string;
+  code: string;
+  name: LocalizedName;
+  /** Active subcategories. Empty when complainants pick this category directly. */
+  children: PublicCategory[];
+}
+
+/** A category a complaint can be filed against, with its parent when it is a subcategory. */
+export interface FilingCategory {
+  id: string;
+  code: string;
+  isSensitive: boolean;
+  name: LocalizedName;
+  parent: { id: string; code: string; name: LocalizedName } | null;
+}
+
+@Injectable()
+export class CategoriesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Active categories and their active subcategories, in display order (FR-004). */
+  async listPublic(): Promise<PublicCategory[]> {
+    const order = [{ sortOrder: 'asc' as const }, { nameEn: 'asc' as const }];
+    const roots = await this.prisma.category.findMany({
+      where: { parentId: null, isActive: true },
+      orderBy: order,
+      include: { children: { where: { isActive: true }, orderBy: order } },
+    });
+    return roots.map((root) => ({
+      id: root.id,
+      code: root.code,
+      name: { en: root.nameEn, am: root.nameAm },
+      children: root.children.map((child) => ({
+        id: child.id,
+        code: child.code,
+        name: { en: child.nameEn, am: child.nameAm },
+        children: [],
+      })),
+    }));
+  }
+
+  /**
+   * The category if a complaint can be filed against it: it and its parent are active, and it has
+   * no active subcategories (BR-03: the most specific category is required). Otherwise null.
+   */
+  async findFilingCategory(id: string): Promise<FilingCategory | null> {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+      include: { parent: true, children: { where: { isActive: true }, select: { id: true } } },
+    });
+    if (!category?.isActive || category.children.length > 0) return null;
+    if (category.parent && !category.parent.isActive) return null;
+    return {
+      id: category.id,
+      code: category.code,
+      isSensitive: category.isSensitive || (category.parent?.isSensitive ?? false),
+      name: { en: category.nameEn, am: category.nameAm },
+      parent: category.parent
+        ? {
+            id: category.parent.id,
+            code: category.parent.code,
+            name: { en: category.parent.nameEn, am: category.parent.nameAm },
+          }
+        : null,
+    };
+  }
+}

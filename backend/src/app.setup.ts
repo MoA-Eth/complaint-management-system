@@ -1,8 +1,8 @@
-import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { createValidationPipe } from './common/validation.js';
 import type { Env } from './config/env.js';
 
 /** Shared by main.ts and the e2e tests so both run the same configuration. */
@@ -15,13 +15,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.useBodyParser('json', { limit: '1mb' });
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
 
   const swaggerEnabled = config.get('SWAGGER_ENABLED') ?? config.get('APP_ENV') !== 'prod';
   if (swaggerEnabled) {

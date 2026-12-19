@@ -17,6 +17,8 @@ export const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   /** Swagger UI at /api/docs. Defaults to on everywhere except APP_ENV=prod. */
   SWAGGER_ENABLED: booleanString,
+  /** Per-IP rate limits. Only the database integration tests turn this off. */
+  RATE_LIMIT_ENABLED: booleanString.default(true),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });
