@@ -17,6 +17,7 @@ import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { formatDateTime, localized } from '@/lib/format';
+import { isOneOf } from '@/lib/guards';
 
 /** Steps that need a reason; the API refuses them without one too. */
 const NOTE_REQUIRED = ['reject', 'mark_duplicate', 'await_info', 'return', 'reopen'] as const;
@@ -26,7 +27,8 @@ const needsNote = (action: CaseAction): action is NoteAction =>
 /** Steps that end a case early; shown in a quieter style. */
 const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
 
-type Field = 'note' | 'workUnitId' | 'assigneeId' | 'summary' | 'response';
+const FIELDS = ['note', 'workUnitId', 'assigneeId', 'summary', 'response'] as const;
+type Field = (typeof FIELDS)[number];
 
 function ActionForm({
   complaint,
@@ -86,9 +88,7 @@ function ActionForm({
           if (error instanceof ApiError) {
             const fields: Partial<Record<Field, string>> = {};
             for (const [key, messages] of Object.entries(error.fieldErrors)) {
-              if (['note', 'workUnitId', 'assigneeId', 'summary', 'response'].includes(key)) {
-                fields[key as Field] = messages[0];
-              }
+              if (isOneOf(FIELDS, key)) fields[key] = messages[0];
             }
             setErrors(fields);
           }
