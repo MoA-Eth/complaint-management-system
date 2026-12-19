@@ -12,12 +12,12 @@ export function HomePage() {
   return (
     <>
       <section aria-labelledby="home-title" className="bg-brand text-white">
-        <div className="page-width py-10 sm:py-14">
-          <h1 id="home-title" className="heading-xl max-w-2xl sm:text-5xl">
+        <div className="page-width py-8 sm:py-10">
+          <h1 id="home-title" className="heading-xl sm:text-4xl">
             {t('home.title')}
           </h1>
-          <p className="lead mt-5 max-w-2xl">{t('home.lead')}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
+          <p className="lead mt-3 max-w-2xl">{t('home.lead')}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-5">
             <Link
               to="/complaints/new"
               className="!text-brand-darker hover:bg-surface-muted focus-visible:!bg-focus inline-flex min-h-12 items-center gap-3 bg-white px-5 py-2 text-lg font-bold no-underline shadow-[0_2px_0_var(--color-brand-darker)] sm:text-2xl"
