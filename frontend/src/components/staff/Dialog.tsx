@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog as AriaDialog,
   Heading,
@@ -6,10 +7,12 @@ import {
   ModalOverlay,
   type ModalOverlayProps,
 } from 'react-aria-components';
+import { IconButton } from './controls';
 
 /**
  * A modal dialog: traps focus, closes with Escape, and returns focus to whatever opened it.
- * `isDismissable` is off for dialogs that show a one-time secret, so a stray click cannot lose it.
+ * `isDismissable` is off for dialogs that show a one-time secret, so a stray click cannot lose it;
+ * those also have no close (✕) button, only the dialog's own actions.
  */
 export function Dialog({
   title,
@@ -26,22 +29,30 @@ export function Dialog({
   isDismissable?: ModalOverlayProps['isDismissable'];
   role?: 'dialog' | 'alertdialog';
 }) {
+  const { t } = useTranslation();
   return (
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       isDismissable={isDismissable}
       isKeyboardDismissDisabled={!isDismissable}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(11,12,12,0.55)] p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(25,33,43,0.5)] p-4 sm:items-center"
     >
-      <Modal className="bg-surface border-ink w-full max-w-lg border-2 shadow-[0_6px_0_rgba(0,0,0,0.2)]">
-        <AriaDialog role={role} className="p-5 outline-none sm:p-6">
+      <Modal className="bg-surface w-full max-w-lg rounded-[var(--radius-card)] shadow-[0_12px_40px_rgba(25,33,43,0.28)]">
+        <AriaDialog role={role} className="outline-none">
           {({ close }) => (
             <>
-              <Heading slot="title" className="mb-4 text-xl font-bold">
-                {title}
-              </Heading>
-              {typeof children === 'function' ? children(close) : children}
+              <div className="border-rule flex items-center justify-between gap-3 border-b py-3 pr-3 pl-5 sm:pl-6">
+                <Heading slot="title" className="text-xl font-bold">
+                  {title}
+                </Heading>
+                {isDismissable && (
+                  <IconButton icon="close" label={t('common.close')} onPress={close} />
+                )}
+              </div>
+              <div className="p-5 sm:p-6">
+                {typeof children === 'function' ? children(close) : children}
+              </div>
             </>
           )}
         </AriaDialog>

@@ -11,18 +11,19 @@ import {
   SelectValue,
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
+import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from './Icon';
 
 /**
  * Compact controls for the staff workspace, where people scan and filter many records a day.
- * Same visual language as the public forms (square, thick borders, yellow focus), smaller.
+ * Same states as the public fields (slate edge, navy on hover, 2px blue edge when focused), in a
+ * denser size. Labels are small and slate, like a form's column headings.
  */
 const control =
-  'block h-10 w-full border-2 border-rule-strong bg-surface px-2 text-base text-ink outline-none ' +
-  'data-[focused]:outline-3 data-[focused]:outline-focus data-[focused]:shadow-[inset_0_0_0_2px_var(--color-ink)] ' +
-  'focus-visible:outline-3 focus-visible:outline-focus';
+  `block h-10 w-full px-3 text-base ${fieldStates(false)} hover:border-field-hover ` +
+  'focus:border-focus-ring focus:shadow-[inset_0_0_0_1px_var(--color-focus-ring)]';
 
-export const compactLabel = 'mb-1 block text-sm font-semibold';
+export const compactLabel = 'mb-1 block text-xs font-semibold text-ink-muted';
 
 export function SearchInput({
   label,
@@ -43,11 +44,11 @@ export function SearchInput({
       <div className="relative">
         <Icon
           name="search"
-          className="text-ink-muted pointer-events-none absolute top-2.5 left-2 size-5"
+          className="text-ink-muted pointer-events-none absolute top-2.5 left-3 size-5"
         />
         <Input
           placeholder={placeholder}
-          className={`${control} pl-9 [&::-webkit-search-cancel-button]:hidden`}
+          className={`${control} pl-10 [&::-webkit-search-cancel-button]:hidden`}
         />
       </div>
     </SearchField>
@@ -82,21 +83,26 @@ export function FilterSelect({
     >
       <Label className={compactLabel}>{label}</Label>
       <AriaButton
-        className={`${control} data-[focus-visible]:outline-focus flex items-center justify-between gap-2 text-left data-[focus-visible]:outline-3`}
+        className={`${control} data-[pressed]:border-focus-ring flex items-center justify-between gap-2 text-left`}
       >
         <SelectValue className="truncate" />
-        <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="currentColor">
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="text-ink-muted size-3.5 shrink-0"
+          fill="currentColor"
+        >
           <path d="M2 5h12L8 12z" />
         </svg>
       </AriaButton>
-      <Popover className="border-ink bg-surface min-w-(--trigger-width) border-2 shadow-[0_4px_0_rgba(0,0,0,0.15)]">
+      <Popover className="border-line bg-surface min-w-(--trigger-width) rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]">
         <ListBox className="max-h-80 overflow-auto outline-none">
           {items.map((item) => (
             <ListBoxItem
               key={item.value || '__all'}
               id={item.value || '__all'}
               textValue={item.label}
-              className="data-[focused]:bg-link cursor-default px-3 py-1.5 text-base outline-none data-[focused]:text-white data-[selected]:font-bold"
+              className="data-[focused]:bg-ghost-hover data-[selected]:text-brand cursor-default px-3 py-2 text-base outline-none data-[selected]:font-semibold"
             >
               {item.label}
             </ListBoxItem>
@@ -135,19 +141,31 @@ export function DateInput({
   );
 }
 
-const smallBase =
-  'inline-flex h-10 items-center justify-center gap-2 px-3 text-base font-semibold cursor-default select-none ' +
-  'outline-none data-[disabled]:opacity-50 data-[focus-visible]:bg-focus data-[focus-visible]:text-ink ' +
-  'data-[focus-visible]:shadow-[0_2px_0_var(--color-ink)]';
+const focusRing =
+  'outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ' +
+  'data-[focus-visible]:outline-focus-ring';
 
+const smallBase =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border px-4 ' +
+  'text-base font-semibold whitespace-nowrap cursor-default select-none transition-colors ' +
+  `data-[disabled]:opacity-50 ${focusRing}`;
+
+/**
+ * primary: solid blue, the page's main action. secondary: white with blue text, edge turns blue
+ * on hover. neutral: white with slate text, darkens when pressed. danger: solid red. quiet: a
+ * link-like text button.
+ */
 const smallVariants = {
   primary:
-    'bg-brand text-white shadow-[0_2px_0_var(--color-brand-darker)] data-[hovered]:bg-brand-dark data-[pressed]:translate-y-0.5 data-[pressed]:shadow-none',
+    'border-brand bg-brand text-white data-[hovered]:border-brand-dark data-[hovered]:bg-brand-dark data-[pressed]:border-brand-darker data-[pressed]:bg-brand-darker',
   secondary:
-    'bg-surface-muted text-ink shadow-[0_2px_0_#858686] data-[hovered]:bg-[#dbdad9] data-[pressed]:translate-y-0.5 data-[pressed]:shadow-none',
+    'border-line bg-surface text-brand data-[hovered]:border-brand data-[pressed]:bg-ghost-active',
+  neutral:
+    'border-line bg-surface text-ink-muted data-[hovered]:border-ink-muted data-[pressed]:border-ink data-[pressed]:bg-ink data-[pressed]:text-white',
   danger:
-    'bg-error text-white shadow-[0_2px_0_#55150e] data-[hovered]:bg-[#a0201a] data-[pressed]:translate-y-0.5 data-[pressed]:shadow-none',
-  quiet: 'text-link underline underline-offset-2 data-[hovered]:text-link-hover px-1',
+    'border-error bg-error text-white data-[hovered]:border-[#a0201a] data-[hovered]:bg-[#a0201a] data-[pressed]:bg-[#7d1912]',
+  quiet:
+    'border-transparent px-1 text-link data-[hovered]:text-link-hover data-[hovered]:underline',
 } as const;
 
 export function SmallButton({
@@ -170,6 +188,35 @@ export function SmallButton({
   );
 }
 
+/**
+ * A square button with just an icon, e.g. close (✕) or a menu (⋮): no edge, a light grey square
+ * on hover and when pressed. `label` is its accessible name and tooltip.
+ */
+export function IconButton({
+  icon,
+  label,
+  className = '',
+  ...props
+}: Omit<AriaButtonProps, 'className' | 'children' | 'aria-label'> & {
+  icon: IconName;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <AriaButton
+      {...props}
+      aria-label={label}
+      className={
+        'text-ink inline-flex size-10 shrink-0 cursor-default items-center justify-center rounded-[var(--radius-control)] ' +
+        'data-[hovered]:bg-ghost-hover data-[pressed]:bg-ghost-active transition-colors data-[disabled]:opacity-50 ' +
+        `${focusRing} ${className}`
+      }
+    >
+      <Icon name={icon} className="size-5" />
+    </AriaButton>
+  );
+}
+
 /** Title row of a staff page, with optional actions on the right. */
 export function PageHeader({
   title,
@@ -181,9 +228,9 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="border-rule -mx-5 mb-6 flex flex-wrap items-center justify-between gap-4 border-b px-5 pb-4 sm:-mx-6 sm:px-6">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl leading-tight font-bold">{title}</h1>
         {description && <p className="text-ink-muted mt-1 text-base">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -208,14 +255,19 @@ export function Tag({
   };
   return (
     <span
-      className={`inline-block px-1.5 py-0.5 text-xs font-bold tracking-wide whitespace-nowrap uppercase ${tones[tone]}`}
+      className={`inline-block rounded-[var(--radius-control)] px-1.5 py-0.5 text-xs font-semibold tracking-wide whitespace-nowrap uppercase ${tones[tone]}`}
     >
       {children}
     </span>
   );
 }
 
+/**
+ * Tables: a grey-blue header row in small slate text, thin dividers, a faint highlight on hover
+ * (rows add `rowClass`).
+ */
 export const tableClass = 'w-full border-collapse text-left text-base';
 export const thClass =
-  'border-b-2 border-ink px-3 py-2 text-sm font-semibold whitespace-nowrap align-bottom';
-export const tdClass = 'border-b border-rule px-3 py-2.5 align-top';
+  'bg-table-head border-b border-line-soft h-10 px-3 py-2 text-sm font-medium text-ink-muted whitespace-nowrap align-middle';
+export const tdClass = 'border-b border-line-soft px-3 py-3 align-top';
+export const rowClass = 'transition-colors hover:bg-row-hover';

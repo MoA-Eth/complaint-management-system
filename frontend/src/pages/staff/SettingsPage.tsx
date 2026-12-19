@@ -21,7 +21,10 @@ export function SettingsPage() {
       <PageHeader title={t('settings.title')} description={t('settings.lead')} />
       <ul className="grid gap-4 md:grid-cols-2">
         {AVAILABLE.map((section) => (
-          <li key={section.key} className="border-rule border-t-brand border border-t-4 p-4 sm:p-5">
+          <li
+            key={section.key}
+            className="border-line hover:border-brand rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5"
+          >
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <Icon name={section.icon} />
               <Link to={section.to}>{t(`settings.${section.key}.title`)}</Link>

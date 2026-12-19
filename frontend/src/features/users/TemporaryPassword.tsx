@@ -27,7 +27,7 @@ export function TemporaryPassword({
   return (
     <div>
       <p>{t('users.tempIntro', { email })}</p>
-      <div className="border-ink bg-surface-muted my-4 border-2 p-4">
+      <div className="border-line bg-surface-muted my-4 rounded-[var(--radius-control)] border p-4">
         <p className="text-ink-muted text-sm font-semibold">{t('users.tempLabel')}</p>
         <p
           data-testid="temporary-password"

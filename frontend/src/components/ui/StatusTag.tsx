@@ -15,7 +15,7 @@ export function StatusTag({ status }: { status: ComplaintStatus }) {
   const { t } = useTranslation();
   return (
     <strong
-      className={`inline-block px-2 py-0.5 font-bold ${tone[status] ?? 'bg-[#d2e2f1] text-[#0c2d4a]'}`}
+      className={`inline-block rounded-[var(--radius-control)] px-2 py-0.5 font-semibold ${tone[status] ?? 'bg-[#d2e2f1] text-[#0c2d4a]'}`}
     >
       {t(`status.${status}`)}
     </strong>

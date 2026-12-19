@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
+import { IconButton, SmallButton } from '@/components/staff/controls';
 import { Icon, type IconName } from '@/components/staff/Icon';
 import { isRecord } from '@/lib/guards';
 import { PageLoading } from '@/pages/PageLoading';
@@ -42,17 +43,29 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   };
 }
 
+/** Links on the dark menu: the current page is a pale pill; the rest brighten on hover. */
+const navFocus = 'focus-visible:!outline-white focus-visible:!outline-offset-0';
+
 const itemClass = ({ isActive }: { isActive: boolean }) =>
-  `mx-3 flex items-center gap-3 rounded-lg px-3 py-2 text-base no-underline hover:bg-nav-hover focus-visible:!text-ink ${
-    isActive ? 'bg-nav-active !text-nav-active-text font-bold' : '!text-nav-text'
+  `mx-3 flex h-10 items-center gap-3 rounded-[5px] px-3 text-base !no-underline transition-colors ${navFocus} ${
+    isActive
+      ? 'bg-nav-active !text-nav-active-text font-semibold'
+      : '!text-nav-text hover:bg-nav-hover hover:!text-white'
   }`;
 
+/** Sub-pages hang off a thin line; the current one is white and bold, with a white marker. */
 const subItemClass = ({ isActive }: { isActive: boolean }) =>
-  `mx-3 mt-0.5 block rounded-lg py-1.5 pr-3 pl-11 text-base no-underline hover:bg-nav-hover focus-visible:!text-ink ${
-    isActive ? 'bg-nav-active !text-nav-active-text font-bold' : '!text-nav-text'
+  `-ml-px block border-l-2 py-2 pr-3 pl-4 text-base !no-underline transition-colors ${navFocus} ${
+    isActive
+      ? 'border-white font-semibold !text-white'
+      : 'border-transparent !text-nav-text hover:!text-white'
   }`;
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const { pathname } = useLocation();
+  // On a sub-page the section keeps its pill too, so the menu shows both levels.
+  const inSection = (item: NavItem) =>
+    item.children?.some((c) => pathname === c.to || pathname.startsWith(`${c.to}/`)) ?? false;
   return (
     <ul className="space-y-1">
       {items.map((item) => (
@@ -60,14 +73,14 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
           <NavLink
             to={item.to}
             end={item.end ?? Boolean(item.children)}
-            className={itemClass}
+            className={({ isActive }) => itemClass({ isActive: isActive || inSection(item) })}
             onClick={onNavigate}
           >
             <Icon name={item.icon} />
             {item.label}
           </NavLink>
           {item.children && (
-            <ul>
+            <ul className="border-nav-rule mt-1 mr-3 ml-[2.375rem] border-l">
               {item.children.map((child) => (
                 <li key={child.to}>
                   <NavLink to={child.to} className={subItemClass} onClick={onNavigate}>
@@ -95,7 +108,7 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
         <NavList items={work} onNavigate={onNavigate} />
         {admin.length > 0 && (
           <>
-            <p className="text-nav-muted mt-6 mb-1 px-6 text-xs font-bold tracking-wider uppercase">
+            <p className="text-nav-muted mt-6 mb-2 px-6 text-xs font-semibold tracking-wider uppercase">
               {t('staffNav.administration')}
             </p>
             <NavList items={admin} onNavigate={onNavigate} />
@@ -103,14 +116,26 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
         )}
       </nav>
       <div className="border-nav-rule border-t px-4 py-4">
-        <p className="leading-tight font-bold break-words">{user.fullName}</p>
-        <p className="text-nav-muted text-sm break-all">{user.email}</p>
-        <p className="text-nav-muted text-sm">{t(`roles.${user.role}`)}</p>
-        <div className="mt-3 flex flex-col items-start gap-1 text-base">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden
+            className="bg-nav-hover inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+          >
+            {initials(user.fullName)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm leading-tight font-semibold break-words text-white">
+              {user.fullName}
+            </p>
+            <p className="text-nav-muted text-xs break-all">{user.email}</p>
+            <p className="text-nav-muted text-xs">{t(`roles.${user.role}`)}</p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-col items-start gap-1.5 text-sm">
           <Link
             to="/app/change-password"
             onClick={onNavigate}
-            className="!text-nav-text hover:!text-nav-text focus-visible:!text-ink inline-flex items-center gap-2"
+            className={`!text-nav-text inline-flex items-center gap-2 rounded-[3px] hover:!text-white ${navFocus}`}
           >
             <Icon name="key" className="size-4" />
             {t('staffNav.changePassword')}
@@ -122,7 +147,7 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
               })
             }
             isDisabled={logout.isPending}
-            className="text-nav-text data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex cursor-default items-center gap-2 underline underline-offset-2 outline-none"
+            className="text-nav-text inline-flex cursor-default items-center gap-2 rounded-[3px] outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-white data-[hovered]:text-white"
           >
             <Icon name="logout" className="size-4" />
             {t('staffNav.signOut')}
@@ -133,12 +158,18 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
   );
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
+  return letters.map((part) => part.charAt(0).toUpperCase()).join('');
+}
+
 function Brand({ onDark = false }: { onDark?: boolean }) {
   const { t } = useTranslation();
   return (
     <Link
       to="/app"
-      className={`${onDark ? '!text-nav-text' : '!text-ink'} focus-visible:!text-ink flex items-center gap-3 no-underline`}
+      className={`${onDark ? `!text-white ${navFocus}` : '!text-ink'} flex items-center gap-3 rounded-[3px] !no-underline`}
     >
       <img src="/moa-logo.png" alt="" width={36} height={36} className="size-9" />
       <span className="leading-tight">
@@ -158,6 +189,62 @@ function BrandStripe() {
       <span className="bg-logo-green flex-1" />
       <span className="bg-logo-blue flex-1" />
     </div>
+  );
+}
+
+interface Crumb {
+  label: string;
+  to?: string;
+}
+
+/** Where the page sits in the menu, e.g. "Settings › Users", with "Details" for a record. */
+function useCrumbs(user: StaffUser): Crumb[] {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { work, admin } = useNavItems(user);
+  const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
+  const path = pathname.replace(/\/+$/, '') || '/';
+
+  if (path === '/app/change-password') return [{ label: t('staffNav.changePassword') }];
+  for (const item of [...work, ...admin]) {
+    const child = item.children?.find((c) => under(c.to));
+    const crumbs: Crumb[] = [{ label: item.label, to: item.to }];
+    let last = item.to;
+    if (child) {
+      crumbs.push({ label: child.label, to: child.to });
+      last = child.to;
+    } else if (item.end ? path !== item.to : !under(item.to)) {
+      continue;
+    }
+    if (path !== last) crumbs.push({ label: t('staffNav.details') });
+    return crumbs.map((crumb, i) => (i === crumbs.length - 1 ? { label: crumb.label } : crumb));
+  }
+  return [];
+}
+
+function Breadcrumbs({ user }: { user: StaffUser }) {
+  const { t } = useTranslation();
+  const crumbs = useCrumbs(user);
+  if (crumbs.length === 0) return null;
+  return (
+    <nav aria-label={t('staffNav.breadcrumb')} className="min-w-0">
+      <ol className="flex flex-wrap items-center gap-x-1.5 text-sm">
+        {crumbs.map((crumb, i) => (
+          <li key={crumb.label} className="flex items-center gap-1.5">
+            {i > 0 && <Icon name="chevronRight" className="text-ink-muted size-3.5" />}
+            {crumb.to ? (
+              <Link to={crumb.to} className="!text-ink-muted hover:!text-ink">
+                {crumb.label}
+              </Link>
+            ) : (
+              <span aria-current="page" className="text-ink font-semibold">
+                {crumb.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -190,7 +277,7 @@ export function StaffLayout() {
       </a>
 
       {/* Wide screens: fixed side menu */}
-      <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="bg-nav text-nav-text hidden w-64 shrink-0 flex-col shadow-[2px_0_8px_rgba(0,0,0,0.1)] lg:sticky lg:top-0 lg:flex lg:h-screen">
         <BrandStripe />
         <div className="border-nav-rule border-b px-4 py-4">
           <Brand onDark />
@@ -205,34 +292,33 @@ export function StaffLayout() {
         <BrandStripe />
         <div className="flex items-center justify-between gap-3 px-4 py-2">
           <Brand />
-          <Button
+          <SmallButton
+            variant="neutral"
+            icon="menu"
             onPress={() => setMenuOpen(true)}
             aria-label={t('staffNav.openMenu')}
-            className="data-[focus-visible]:bg-focus border-ink inline-flex h-10 cursor-default items-center gap-2 border-2 px-3 font-semibold outline-none"
           >
-            <Icon name="menu" />
             {t('staffNav.menu')}
-          </Button>
+          </SmallButton>
         </div>
       </header>
       <ModalOverlay
         isOpen={menuOpen}
         onOpenChange={setMenuOpen}
         isDismissable
-        className="fixed inset-0 z-50 bg-[rgba(11,12,12,0.55)] lg:hidden"
+        className="fixed inset-0 z-50 bg-[rgba(25,33,43,0.5)] lg:hidden"
       >
-        <Modal className="bg-nav text-nav-text fixed inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto shadow-[4px_0_0_rgba(0,0,0,0.15)]">
+        <Modal className="bg-nav text-nav-text fixed inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto shadow-[2px_0_12px_rgba(0,0,0,0.25)]">
           <Dialog aria-label={t('staffNav.label')} className="flex h-full flex-col outline-none">
             <BrandStripe />
             <div className="border-nav-rule flex items-center justify-between border-b px-4 py-3">
               <Brand onDark />
-              <Button
+              <IconButton
+                icon="close"
+                label={t('staffNav.closeMenu')}
                 onPress={() => setMenuOpen(false)}
-                aria-label={t('staffNav.closeMenu')}
-                className="data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex size-10 cursor-default items-center justify-center outline-none"
-              >
-                <Icon name="close" />
-              </Button>
+                className="!text-nav-text data-[hovered]:!bg-nav-hover data-[pressed]:!bg-nav-hover data-[focus-visible]:!outline-white data-[hovered]:!text-white"
+              />
             </div>
             <SideNav user={user} onNavigate={() => setMenuOpen(false)} />
           </Dialog>
@@ -240,13 +326,18 @@ export function StaffLayout() {
       </ModalOverlay>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        <div className="mx-auto w-full max-w-[80rem] px-4 py-6 sm:px-8 sm:py-8">
-          {isRecord(location.state) && location.state.flash === 'passwordChanged' && (
-            <output className="border-brand mb-6 block border-l-8 bg-[#e6f1ec] px-4 py-3">
-              {t('password.changed')}
-            </output>
-          )}
-          <Outlet />
+        <div className="mx-auto w-full max-w-[80rem] space-y-3 p-3 sm:space-y-4 sm:p-4">
+          <div className="bg-surface hidden h-14 items-center rounded-[var(--radius-card)] px-5 sm:flex sm:px-6">
+            <Breadcrumbs user={user} />
+          </div>
+          <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
+            {isRecord(location.state) && location.state.flash === 'passwordChanged' && (
+              <output className="mb-6 block rounded-[var(--radius-control)] border-l-4 border-[#1a7f4b] bg-[#e7f5ee] px-4 py-3">
+                {t('password.changed')}
+              </output>
+            )}
+            <Outlet />
+          </div>
         </div>
       </main>
     </div>

@@ -14,6 +14,7 @@ import {
   tableClass,
   tdClass,
   thClass,
+  rowClass,
 } from '@/components/staff/controls';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
@@ -117,7 +118,7 @@ function Row({ unit, onEdit }: { unit: AdminWorkUnit; onEdit: () => void }) {
   const { t, i18n } = useTranslation();
   const save = useSaveWorkUnit();
   return (
-    <tr className={unit.isActive ? '' : 'text-ink-muted'}>
+    <tr className={`${rowClass} ${unit.isActive ? '' : 'text-ink-muted'}`}>
       <td className={tdClass}>
         <span className="block font-semibold">{unit.name.en}</span>
         <span className="text-ink-muted block text-sm" lang="am">
@@ -179,14 +180,14 @@ export function WorkUnitsPage() {
           </SmallButton>
         }
       />
-      <p className="border-rule mb-6 max-w-3xl border-l-4 pl-3 text-base">
+      <p className="bg-surface-muted text-ink-muted mb-6 max-w-3xl rounded-[var(--radius-control)] px-4 py-3 text-base">
         {t('workUnits.howItWorks')}
       </p>
 
       <search>
         <form
           onSubmit={(event) => event.preventDefault()}
-          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         >
           <SearchInput
             label={t('categories.search')}

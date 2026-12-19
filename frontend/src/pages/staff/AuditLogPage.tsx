@@ -12,6 +12,7 @@ import {
   tableClass,
   tdClass,
   thClass,
+  rowClass,
 } from '@/components/staff/controls';
 import { Icon } from '@/components/staff/Icon';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
@@ -50,7 +51,7 @@ function Details({ item }: { item: AuditItem }) {
   const { t } = useTranslation();
   const json = (value: unknown) => JSON.stringify(value, null, 2);
   return (
-    <div className="bg-surface-muted grid gap-4 p-4 text-sm md:grid-cols-2">
+    <div className="bg-surface-muted grid gap-4 rounded-[var(--radius-control)] p-4 text-sm md:grid-cols-2">
       {item.before != null && (
         <div>
           <p className="font-semibold">{t('audit.before')}</p>
@@ -117,7 +118,7 @@ export function AuditLogPage() {
       <search>
         <form
           onSubmit={list.onSearch}
-          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
         >
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
             <div className="min-w-0 flex-1">
@@ -197,7 +198,7 @@ export function AuditLogPage() {
                 const expanded = open.has(item.id);
                 return (
                   <Fragment key={item.id}>
-                    <tr className={expanded ? 'bg-surface-muted' : ''}>
+                    <tr className={expanded ? 'bg-surface-muted' : rowClass}>
                       <td className={`${tdClass} text-sm whitespace-nowrap`}>
                         {formatDateTime(item.occurredAt, i18n.language)}
                       </td>
@@ -213,7 +214,7 @@ export function AuditLogPage() {
                           aria-expanded={expanded}
                           aria-controls={`audit-${item.id}`}
                           onPress={() => toggle(item.id)}
-                          className="text-link data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex cursor-default items-center gap-1 text-sm underline underline-offset-2 outline-none"
+                          className="text-link data-[focus-visible]:outline-focus-ring inline-flex cursor-default items-center gap-1 rounded-[2px] text-sm font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"
                         >
                           {expanded ? t('audit.hide') : t('audit.details')}
                           <span className="sr-only">: {actionLabel(t, item.action)}</span>

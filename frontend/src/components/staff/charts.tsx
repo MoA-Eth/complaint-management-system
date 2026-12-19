@@ -11,7 +11,7 @@ import { formatCompact, formatLongDate, formatNumber, formatShortDate } from '@/
 export function StatTile({ label, value, note }: { label: string; value: number; note?: string }) {
   const { i18n } = useTranslation();
   return (
-    <div className="border-rule border-t-ink bg-surface border-t-4 px-4 py-3">
+    <div className="border-line-soft bg-surface rounded-[var(--radius-card)] border px-4 py-3">
       <p className="text-ink-muted text-sm font-semibold">{label}</p>
       <p className="mt-1 text-3xl leading-tight font-semibold">
         {formatCompact(value, i18n.language)}
@@ -33,7 +33,7 @@ export function HeroFigure({
 }) {
   const { i18n } = useTranslation();
   return (
-    <div className="border-brand bg-surface border-l-8 px-5 py-4">
+    <div className="border-line-soft bg-surface !border-l-brand rounded-[var(--radius-card)] border border-l-4 px-5 py-4">
       <p className="text-base font-semibold">{label}</p>
       <p className="mt-1 text-6xl leading-none font-semibold">
         {formatCompact(value, i18n.language)}
@@ -123,7 +123,7 @@ export function DailyColumns({
               {active === i && (
                 <div
                   role="tooltip"
-                  className="bg-ink pointer-events-none absolute z-10 w-max px-2 py-1 text-sm text-white"
+                  className="bg-ink pointer-events-none absolute z-10 w-max rounded-[var(--radius-control)] px-2 py-1 text-sm text-white"
                   style={{ bottom: `calc(${Math.min(height, 80)}% + 6px)` }}
                 >
                   <span className="block">{formatLongDate(day.date, i18n.language)}</span>
@@ -151,8 +151,12 @@ export function DailyColumns({
         <table className="mt-2 w-full max-w-sm text-sm">
           <thead>
             <tr>
-              <th className="border-ink border-b-2 py-1 text-left">{t('dashboard.day')}</th>
-              <th className="border-ink border-b-2 py-1 text-right">{t('dashboard.received')}</th>
+              <th className="border-line-soft text-ink-muted border-b py-1 text-left font-medium">
+                {t('dashboard.day')}
+              </th>
+              <th className="border-line-soft text-ink-muted border-b py-1 text-right font-medium">
+                {t('dashboard.received')}
+              </th>
             </tr>
           </thead>
           <tbody>

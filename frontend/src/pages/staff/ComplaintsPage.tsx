@@ -17,6 +17,7 @@ import {
   tdClass,
   thClass,
   type Option,
+  rowClass,
 } from '@/components/staff/controls';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
@@ -78,7 +79,7 @@ export function ComplaintsPage() {
       <search>
         <form
           onSubmit={list.onSearch}
-          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
+          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
         >
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
             <div className="min-w-0 flex-1">
@@ -144,9 +145,9 @@ export function ComplaintsPage() {
       {data && data.items.length > 0 && (
         <div className={complaints.isPlaceholderData ? 'opacity-60' : ''}>
           {/* Phones: one block per complaint */}
-          <ul className="border-rule border-t md:hidden">
+          <ul className="border-line-soft border-t md:hidden">
             {data.items.map((complaint) => (
-              <li key={complaint.id} className="border-rule border-b py-3">
+              <li key={complaint.id} className="border-line-soft border-b py-3">
                 <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
                   {complaint.referenceNumber}
                 </Link>
@@ -178,7 +179,7 @@ export function ComplaintsPage() {
             </thead>
             <tbody>
               {data.items.map((complaint) => (
-                <tr key={complaint.id} className="hover:bg-surface-muted">
+                <tr key={complaint.id} className={rowClass}>
                   <td className={`${tdClass} whitespace-nowrap`}>
                     <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
                       {complaint.referenceNumber}

@@ -207,6 +207,16 @@ describe('complaints inbox', () => {
     );
     expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
+
+    // Where the case sits: back to the inbox, then this page.
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Complaints' })).toHaveAttribute(
+      'href',
+      '/app/complaints',
+    );
+    expect(within(crumbs).getByText('Details')).toHaveAttribute('aria-current', 'page');
+    // The workspace theme is on <html>, so dialogs rendered outside the layout match it.
+    expect(document.documentElement).toHaveAttribute('data-area', 'staff');
   });
 });
 
@@ -473,6 +483,17 @@ describe('work unit settings', () => {
       nameAm: null,
       sortOrder: 100,
     });
+
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+    expect(within(crumbs).getByText('Work units')).toHaveAttribute('aria-current', 'page');
+
+    // The close (✕) button leaves without saving.
+    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
+    const again = await screen.findByRole('dialog', { name: 'Add a work unit' });
+    await user.click(within(again).getByRole('button', { name: 'Close' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 });
 

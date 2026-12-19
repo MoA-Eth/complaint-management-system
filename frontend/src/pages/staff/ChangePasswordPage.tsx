@@ -129,7 +129,7 @@ export function ChangePasswordPage() {
                   onSettled: () => void navigate('/app/login', { replace: true }),
                 })
               }
-              className="text-link data-[focus-visible]:bg-focus data-[focus-visible]:text-ink cursor-default text-lg underline underline-offset-2 outline-none"
+              className="text-link data-[focus-visible]:outline-focus-ring cursor-default rounded-[2px] text-lg font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"
             >
               {t('staffNav.signOut')}
             </AriaButton>

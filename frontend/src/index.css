@@ -26,21 +26,62 @@
   --color-error: #c0281c;
   --color-info: #1d5a9e;
 
+  /* Controls: soft slate edges that still meet the 3:1 contrast a field's border needs, navy on
+     hover, a 2px blue edge when focused. Lines and dividers are lighter (decorative only). */
+  --color-field: #8796a5;
+  --color-field-hover: #013674;
+  --color-focus-ring: #0029f0;
+  --color-line: #c1cfdc;
+  --color-line-soft: #e2e8ee;
+  --color-ghost-hover: #e5ebf0;
+  --color-ghost-active: #ecf0f4;
+  --color-table-head: #ecf0f4;
+  --color-row-hover: #f5f8fa;
+
   --color-logo-yellow: #f2c230;
   --color-logo-green: #2e8b3a;
   --color-logo-blue: #1f5fa8;
 
-  /* Staff workspace: soft blue-grey side menu on an off-white page; content stays dark ink. */
-  --color-page: #f6f6f9;
-  --color-nav: #f1f4f9;
-  --color-nav-hover: #e2e9f3;
-  --color-nav-active: #c9d9ed;
-  --color-nav-rule: #d0d4e2;
-  --color-nav-text: #323339;
-  --color-nav-active-text: #122a49;
-  --color-nav-muted: #5c606e;
+  /* Staff workspace: dark navy side menu with a pale pill for the current page, on a grey-blue
+     page where the content sits on white rounded cards. */
+  --color-page: #e2e8ee;
+  --color-nav: #202a3a;
+  --color-nav-hover: #2c3849;
+  --color-nav-active: #c1cfdc;
+  --color-nav-rule: #34415a;
+  --color-nav-text: #a0aec0;
+  --color-nav-active-text: #192229;
+  --color-nav-muted: #8d9bb0;
 
-  --radius-control: 0px;
+  --radius-control: 3px;
+  --radius-card: 10px;
+}
+
+/*
+ * The staff workspace (everything under /app; set on <html> so dialogs, which render at the end
+ * of <body>, match): denser type and a blue accent for people who work through many records a
+ * day. Utilities read these variables, so every staff page picks them up without changes.
+ */
+[data-area='staff'] {
+  --color-ink: #19212b;
+  --color-ink-muted: #576977;
+  --color-rule: #e2e8ee;
+  --color-rule-strong: #8796a5;
+  --color-surface-muted: #f3f6f9;
+  --color-brand: #0265d9;
+  --color-brand-dark: #0153b4;
+  --color-brand-darker: #013674;
+  --color-link: #0265d9;
+  --color-link-hover: #013674;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
 }
 
 @layer base {
@@ -81,6 +122,21 @@
     text-decoration-thickness: max(3px, 0.1875em);
   }
 
+  /* Staff pages: a blue focus ring, the same one the fields and buttons there use. */
+  [data-area='staff'] :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  [data-area='staff'] a {
+    text-decoration: none;
+  }
+
+  [data-area='staff'] a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
   a:focus-visible {
     outline: 3px solid transparent;
     color: var(--color-ink);
@@ -89,6 +145,15 @@
       0 -2px var(--color-focus),
       0 4px var(--color-ink);
     text-decoration: none;
+  }
+
+  [data-area='staff'] a:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+    color: var(--color-link);
+    background: none;
+    box-shadow: none;
   }
 }
 
