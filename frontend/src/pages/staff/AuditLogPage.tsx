@@ -1,23 +1,27 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { Button } from 'react-aria-components';
 import { useAuditLog, type AuditItem } from '@/api/staff';
 import {
   DateInput,
   FilterSelect,
   PageHeader,
+  SearchInput,
   SmallButton,
   tableClass,
   tdClass,
   thClass,
 } from '@/components/staff/controls';
 import { Icon } from '@/components/staff/Icon';
+import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import { actionLabel, AUDIT_GROUPS } from '@/features/audit/actions';
+import { useListParams } from '@/features/lists/useListParams';
 import { formatDateTime } from '@/lib/format';
 
 const ACTOR_TYPES = ['PUBLIC', 'STAFF', 'SYSTEM'] as const;
+const FILTERS = ['action', 'actorType', 'from', 'to'] as const;
 
 function Who({ item }: { item: AuditItem }) {
   const { t } = useTranslation();
@@ -87,22 +91,15 @@ function Details({ item }: { item: AuditItem }) {
 
 export function AuditLogPage() {
   const { t, i18n } = useTranslation();
-  const [params, setParams] = useSearchParams();
-  const filters = {
-    action: params.get('action') ?? '',
-    actorType: params.get('actorType') ?? '',
-    from: params.get('from') ?? '',
-    to: params.get('to') ?? '',
-  };
-  const audit = useAuditLog(filters);
+  const list = useListParams(FILTERS);
+  const audit = useAuditLog({
+    q: list.q,
+    page: list.page,
+    ...Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
+  });
+  const showing = useShowing(audit.data);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
-  const update = (key: keyof typeof filters, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next);
-  };
   const toggle = (id: string) =>
     setOpen((current) => {
       const next = new Set(current);
@@ -111,50 +108,78 @@ export function AuditLogPage() {
       return next;
     });
 
-  const items = audit.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = audit.data?.items ?? [];
 
   return (
     <>
       <PageHeader title={t('audit.title')} description={t('audit.lead')} />
 
-      <div className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <FilterSelect
-          label={t('audit.what')}
-          allLabel={t('audit.allActivity')}
-          value={filters.action}
-          onChange={(value) => update('action', value)}
-          options={AUDIT_GROUPS.map((group) => ({
-            value: group.value,
-            label: t(`auditGroups.${group.key}`),
-          }))}
-        />
-        <FilterSelect
-          label={t('audit.who')}
-          allLabel={t('audit.everyone')}
-          value={filters.actorType}
-          onChange={(value) => update('actorType', value)}
-          options={ACTOR_TYPES.map((type) => ({ value: type, label: t(`actorTypes.${type}`) }))}
-        />
-        <DateInput
-          id="audit-from"
-          label={t('audit.from')}
-          value={filters.from}
-          onChange={(v) => update('from', v)}
-        />
-        <DateInput
-          id="audit-to"
-          label={t('audit.to')}
-          value={filters.to}
-          onChange={(v) => update('to', v)}
-        />
-      </div>
+      <search>
+        <form
+          onSubmit={list.onSearch}
+          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
+        >
+          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                label={t('audit.search')}
+                placeholder={t('audit.searchPlaceholder')}
+                value={list.search}
+                onChange={list.setSearch}
+              />
+            </div>
+            <SmallButton type="submit" variant="primary">
+              {t('lists.searchButton')}
+            </SmallButton>
+          </div>
+          <FilterSelect
+            label={t('audit.what')}
+            allLabel={t('audit.allActivity')}
+            value={list.filter('action')}
+            onChange={(action) => list.update({ action })}
+            options={AUDIT_GROUPS.map((group) => ({
+              value: group.value,
+              label: t(`auditGroups.${group.key}`),
+            }))}
+          />
+          <FilterSelect
+            label={t('audit.who')}
+            allLabel={t('audit.everyone')}
+            value={list.filter('actorType')}
+            onChange={(actorType) => list.update({ actorType })}
+            options={ACTOR_TYPES.map((type) => ({ value: type, label: t(`actorTypes.${type}`) }))}
+          />
+          <DateInput
+            id="audit-from"
+            label={t('audit.from')}
+            value={list.filter('from')}
+            onChange={(from) => list.update({ from })}
+          />
+          <DateInput
+            id="audit-to"
+            label={t('audit.to')}
+            value={list.filter('to')}
+            onChange={(to) => list.update({ to })}
+          />
+        </form>
+      </search>
 
-      {audit.isPending && <p>{t('common.loading')}</p>}
+      <ResultBar
+        summary={
+          showing
+            ? showing.count === 0
+              ? t('audit.none')
+              : t('audit.showing', showing)
+            : audit.isPending
+              ? t('common.loading')
+              : ''
+        }
+        onClear={list.hasFilters ? list.clear : undefined}
+      />
       {audit.isError && <QueryError error={audit.error} onRetry={() => void audit.refetch()} />}
-      {audit.data && items.length === 0 && <p>{t('audit.none')}</p>}
 
       {items.length > 0 && (
-        <div className="relative overflow-x-auto">
+        <div className={`relative overflow-x-auto ${audit.isPlaceholderData ? 'opacity-60' : ''}`}>
           <table className={`${tableClass} min-w-[44rem]`}>
             <thead>
               <tr>
@@ -214,15 +239,7 @@ export function AuditLogPage() {
         </div>
       )}
 
-      {audit.hasNextPage && (
-        <SmallButton
-          className="mt-6"
-          isDisabled={audit.isFetchingNextPage}
-          onPress={() => void audit.fetchNextPage()}
-        >
-          {audit.isFetchingNextPage ? t('common.loading') : t('audit.more')}
-        </SmallButton>
-      )}
+      {audit.data && <Pagination info={audit.data} onPage={list.setPage} />}
     </>
   );
 }

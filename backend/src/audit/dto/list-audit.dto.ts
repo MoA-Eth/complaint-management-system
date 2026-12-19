@@ -13,14 +13,18 @@ import {
   Min,
 } from 'class-validator';
 import { AuditActorType } from '../../../generated/prisma/index.js';
+import { MAX_PAGE_SIZE, PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
-const trimOrUndefined = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
-};
+export class ListAuditDto extends PageQueryDto {
+  @ApiPropertyOptional({
+    description: "A complaint reference number, or part of a staff member's name or email",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(100)
+  q?: string;
 
-export class ListAuditDto {
   @ApiPropertyOptional({ description: 'Exact action, or a prefix ending in "." (e.g. "auth.")' })
   @IsOptional()
   @Transform(trimOrUndefined)
@@ -66,17 +70,11 @@ export class ListAuditDto {
   @IsDateString({ strict: true })
   to?: string;
 
-  @ApiPropertyOptional({ description: 'The `nextCursor` of the previous page' })
-  @IsOptional()
-  @Transform(trimOrUndefined)
-  @Matches(/^\d{1,19}$/)
-  cursor?: string;
-
-  @ApiPropertyOptional({ default: 50, maximum: 200 })
+  @ApiPropertyOptional({ default: 50, minimum: 1, maximum: MAX_PAGE_SIZE })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(200)
-  limit: number = 50;
+  @Max(MAX_PAGE_SIZE)
+  override pageSize: number = 50;
 }

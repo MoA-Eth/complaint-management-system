@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -29,6 +31,8 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       JWT_SECRET: 'integration-test-secret-at-least-32-characters',
       LOG_LEVEL: 'fatal',
+      // Evidence files from tests go to a temporary folder, never to backend/uploads.
+      UPLOAD_DIR: join(tmpdir(), 'cms-test-uploads'),
       RATE_LIMIT_ENABLED: 'false',
     },
   },

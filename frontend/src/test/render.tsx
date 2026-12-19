@@ -104,25 +104,39 @@ export function sentBody(fetchMock: ReturnType<typeof mockApi>, call = 0): unkno
   return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 }
 
+/** The tip-off answers and file names of the nth call, when it was sent as multipart. */
+export function sentReport(fetchMock: ReturnType<typeof mockApi>, call = 0) {
+  const body = fetchMock.mock.calls[call]?.[1]?.body;
+  if (!(body instanceof FormData)) return undefined;
+  const report = body.get('report');
+  return {
+    report: typeof report === 'string' ? (JSON.parse(report) as unknown) : undefined,
+    files: body.getAll('files').map((file) => (file instanceof File ? file.name : file)),
+  };
+}
+
+/** Kinds of wrongdoing, as the public API lists them. */
 export const categoriesFixture = [
   {
-    id: 'cat-service',
-    code: 'SERVICE_DELIVERY',
-    name: { en: 'Service delivery', am: null },
-    children: [
-      {
-        id: 'sub-delay',
-        code: 'SERVICE_DELIVERY.DELAY',
-        name: { en: 'Service was delayed', am: null },
-        children: [],
-      },
-      {
-        id: 'sub-refused',
-        code: 'SERVICE_DELIVERY.REFUSED',
-        name: { en: 'Service was refused', am: null },
-        children: [],
-      },
-    ],
+    id: 'tip-embezzlement',
+    code: 'TIP.EMBEZZLEMENT',
+    name: { en: 'Embezzlement or misappropriation of money or property', am: null },
+    children: [],
   },
-  { id: 'cat-other', code: 'OTHER', name: { en: 'Other', am: null }, children: [] },
+  {
+    id: 'tip-bribery',
+    code: 'TIP.BRIBERY',
+    name: { en: 'Asking for or accepting a bribe', am: 'ጉቦ መጠየቅ ወይም መቀበል' },
+    children: [],
+  },
+];
+
+export const workUnitsFixture = [
+  {
+    id: 'wu-finance',
+    code: 'FINANCE_PROCUREMENT',
+    name: { en: 'Finance and Procurement', am: null },
+  },
+  { id: 'wu-hr', code: 'HUMAN_RESOURCES', name: { en: 'Human Resources', am: null } },
+  { id: 'wu-not-sure', code: 'NOT_SURE', name: { en: 'Not sure / other', am: null } },
 ];

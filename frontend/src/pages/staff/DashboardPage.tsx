@@ -75,23 +75,23 @@ export function DashboardPage() {
               }))}
             />
             <MeterList
-              title={t('dashboard.byCategory')}
+              title={t('dashboard.byTipType')}
               emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byCategory.map((row) => ({
-                key: row.categoryId,
-                label: localized(row.name, i18n.language),
+              rows={dashboard.data.byTipType.map((row) => ({
+                key: row.categoryId ?? 'other',
+                label: row.name ? localized(row.name, i18n.language) : t('dashboard.otherOnly'),
                 count: row.count,
-                to: `/app/complaints?categoryId=${row.categoryId}`,
+                to: row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
               }))}
             />
             <MeterList
-              title={t('dashboard.byRegion')}
+              title={t('dashboard.byWorkUnit')}
               emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byRegion.map((row) => ({
-                key: row.region,
-                label: t(`regions.${row.region}`),
+              rows={dashboard.data.byWorkUnit.map((row) => ({
+                key: row.workUnitId,
+                label: localized(row.name, i18n.language),
                 count: row.count,
-                to: `/app/complaints?region=${row.region}`,
+                to: `/app/complaints?workUnitId=${row.workUnitId}`,
               }))}
             />
             <MeterList

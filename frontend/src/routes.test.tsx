@@ -10,14 +10,14 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Make a complaint',
+        name: 'Report corruption or wrongdoing',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Start a complaint/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Start a report/ })).toHaveAttribute(
       'href',
       '/complaints/new',
     );
-    const trackLinks = screen.getAllByRole('link', { name: 'Check the status of a complaint' });
+    const trackLinks = screen.getAllByRole('link', { name: 'Check the status of a report' });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
   });

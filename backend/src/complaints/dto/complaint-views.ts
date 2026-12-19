@@ -17,9 +17,11 @@ export interface PublicComplaintStatus {
   status: ComplaintStatus;
   submittedAt: string;
   lastUpdatedAt: string;
-  subject: string;
-  category: LocalizedName;
-  subcategory: LocalizedName | null;
+  /** What kind of wrongdoing was reported (form question 1). */
+  tipTypes: LocalizedName[];
+  otherTipType: string | null;
+  /** Where it happened (question 2). */
+  workUnit: LocalizedName;
   /** Set once an SLA applies (later release). */
   expectedResolutionAt: string | null;
   /** The organization's response, once resolved (later release). */

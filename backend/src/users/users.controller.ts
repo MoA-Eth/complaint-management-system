@@ -8,12 +8,14 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
+import type { Page } from '../common/paging.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto.js';
+import { CreateUserDto, ListUsersDto, UpdateUserDto } from './dto/user.dto.js';
 import {
   UsersService,
   type UserListItem,
@@ -28,9 +30,9 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get()
-  @ApiOperation({ summary: 'All staff accounts' })
-  list(): Promise<UserListItem[]> {
-    return this.users.list();
+  @ApiOperation({ summary: 'Staff accounts: search by name or email, filter by role and status' })
+  list(@Query() query: ListUsersDto): Promise<Page<UserListItem>> {
+    return this.users.list(query);
   }
 
   @Post()

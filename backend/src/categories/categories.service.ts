@@ -73,4 +73,18 @@ export class CategoriesService {
         : null,
     };
   }
+
+  /**
+   * Every one of the given tip types, if a report can name them all; otherwise null. Duplicates
+   * are ignored. The order follows the request.
+   */
+  async findFilingCategories(ids: string[]): Promise<FilingCategory[] | null> {
+    const found: FilingCategory[] = [];
+    for (const id of new Set(ids)) {
+      const category = await this.findFilingCategory(id);
+      if (!category) return null;
+      found.push(category);
+    }
+    return found;
+  }
 }

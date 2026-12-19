@@ -1,110 +1,192 @@
 import i18n from '@/i18n';
-import { categoriesFixture } from '@/test/render';
 import {
+  birrAmount,
   emptyForm,
+  fileProblem,
   fromServerErrors,
-  isEthiopianMobile,
+  today,
   toRequest,
   validate,
   type ComplaintForm,
 } from './form';
 
 const t = i18n.t.bind(i18n);
+const NOW = new Date('2026-12-19T09:00:00Z');
+
 const valid: ComplaintForm = {
   ...emptyForm,
-  categoryId: 'cat-service',
-  subcategoryId: 'sub-delay',
-  subject: 'Seed delivery delayed',
-  description: 'The improved seed we paid for in March has still not been delivered.',
-  region: 'OROMIA',
+  tipTypeIds: ['bribery-id'],
+  workUnitId: 'finance-id',
+  incidentStatus: 'ONGOING',
+  description: 'The store keeper asks farmers for money before releasing fertilizer.',
+  evidence: 'NO_EVIDENCE',
+  hasWitnesses: 'no',
+  reportedElsewhere: 'no',
+  hasConflictOfInterest: 'no',
   anonymous: 'yes',
+  declaredTruthful: true,
 };
 
-describe('complaint form', () => {
-  it('accepts a complete anonymous complaint', () => {
-    expect(validate(valid, categoriesFixture, t)).toEqual({});
+const file = (name: string, size = 1000) => new File([new Uint8Array(size)], name);
+
+describe('validate', () => {
+  it('accepts a complete anonymous report', () => {
+    expect(validate(valid, t, NOW)).toEqual({});
   });
 
-  it('asks for a subcategory only when the category has some', () => {
-    expect(validate({ ...valid, subcategoryId: null }, categoriesFixture, t)).toHaveProperty(
-      'subcategory',
-    );
-    expect(
-      validate({ ...valid, categoryId: 'cat-other', subcategoryId: null }, categoriesFixture, t),
-    ).toEqual({});
-  });
-
-  it('requires name, contact choice, phone and consent for SMS contact', () => {
-    const errors = validate(
-      { ...valid, anonymous: 'no', preferredContact: 'SMS' },
-      categoriesFixture,
-      t,
-    );
-    expect(Object.keys(errors).sort()).toEqual([
-      'complainantName',
-      'complainantPhone',
-      'smsConsent',
+  it('lists every unanswered required question', () => {
+    expect(Object.keys(validate(emptyForm, t, NOW)).sort()).toEqual([
+      'declaredTruthful',
+      'description',
+      'evidence',
+      'hasConflictOfInterest',
+      'hasWitnesses',
+      'incidentStatus',
+      'isAnonymous',
+      'reportedElsewhere',
+      'tipTypeIds',
+      'workUnitId',
     ]);
   });
 
-  it('checks length limits after trimming', () => {
-    const errors = validate(
-      { ...valid, subject: '  Hi  ', description: 'Too short' },
-      categoriesFixture,
-      t,
-    );
-    expect(errors.subject).toBe('The title must be between 5 and 200 characters');
-    expect(errors.description).toBe('The description must be between 20 and 5,000 characters');
+  it('accepts "Other" instead of a listed kind, but then needs a description of it', () => {
+    const other = { ...valid, tipTypeIds: [], otherSelected: true };
+    expect(Object.keys(validate(other, t, NOW))).toEqual(['otherTipType']);
+    expect(validate({ ...other, otherTipType: 'Selling donated seed' }, t, NOW)).toEqual({});
   });
 
-  it('recognises Ethiopian mobile numbers like the API does', () => {
-    expect(isEthiopianMobile('0911 23 45 67')).toBe(true);
-    expect(isEthiopianMobile('+251711234567')).toBe(true);
-    expect(isEthiopianMobile('0111234567')).toBe(false);
-  });
-
-  it('sends the subcategory as the category, and no identity when anonymous', () => {
-    const request = toRequest({ ...valid, complainantName: 'Left over' }, categoriesFixture, 'en');
-    expect(request).toEqual({
-      categoryId: 'sub-delay',
-      subject: 'Seed delivery delayed',
-      description: valid.description,
-      region: 'OROMIA',
-      locationDetail: undefined,
-      relatedOffice: undefined,
-      isAnonymous: true,
-      preferredLanguage: 'en',
+  it('refuses a date after today in Addis Ababa', () => {
+    expect(validate({ ...valid, occurredOn: '2026-12-19' }, t, NOW)).toEqual({});
+    expect(validate({ ...valid, occurredOn: '2026-12-20' }, t, NOW)).toEqual({
+      occurredOn: 'The date it happened cannot be in the future',
     });
   });
 
-  it('sends only the contact details the chosen method needs', () => {
-    const request = toRequest(
+  it('needs a name and an Ethiopian mobile number in confidence; email is optional', () => {
+    const confidential = { ...valid, anonymous: 'no' as const };
+    expect(Object.keys(validate(confidential, t, NOW)).sort()).toEqual([
+      'complainantName',
+      'complainantPhone',
+    ]);
+    const filled = {
+      ...confidential,
+      complainantName: 'Abebe Kebede',
+      complainantPhone: '0911234567',
+    };
+    expect(validate(filled, t, NOW)).toEqual({});
+    expect(Object.keys(validate({ ...filled, complainantEmail: 'nope' }, t, NOW))).toEqual([
+      'complainantEmail',
+    ]);
+  });
+
+  it('checks the amount and the evidence files', () => {
+    expect(Object.keys(validate({ ...valid, estimatedLoss: 'a lot' }, t, NOW))).toEqual([
+      'estimatedLossBirr',
+    ]);
+    const withFiles = { ...valid, evidence: 'HAS_EVIDENCE' as const, files: [file('virus.exe')] };
+    expect(validate(withFiles, t, NOW).files).toBe(
+      'virus.exe is not a PDF, JPG, PNG or Word (.docx) file',
+    );
+    // Files chosen before switching to "No" are not checked or sent.
+    expect(validate({ ...withFiles, evidence: 'NO_EVIDENCE' }, t, NOW)).toEqual({});
+  });
+});
+
+describe('fileProblem', () => {
+  it('allows up to 5 files of the accepted kinds, each up to 10 MB', () => {
+    expect(fileProblem([file('a.pdf'), file('b.JPG'), file('c.docx')], t)).toBeUndefined();
+    expect(
+      fileProblem(
+        Array.from({ length: 6 }, (_, i) => file(`${i}.pdf`)),
+        t,
+      ),
+    ).toBe('Attach up to 5 files');
+    expect(fileProblem([file('empty.pdf', 0)], t)).toBe('empty.pdf is empty');
+    expect(fileProblem([file('big.pdf', 10 * 1024 * 1024 + 1)], t)).toBe(
+      'big.pdf is larger than 10 MB',
+    );
+  });
+});
+
+describe('birrAmount and today', () => {
+  it('reads amounts the way people write them', () => {
+    expect(birrAmount('1,250,000 ብር')).toBe('1250000');
+    expect(birrAmount('50 000 birr')).toBe('50000');
+    expect(birrAmount('99.50')).toBe('99.50');
+    expect(birrAmount('-5')).toBeNull();
+    expect(birrAmount('about 5000')).toBeNull();
+  });
+
+  it('uses the Addis Ababa calendar day', () => {
+    // 22:30 UTC is already the next day in Addis Ababa (UTC+3).
+    expect(today(new Date('2026-12-19T22:30:00Z'))).toBe('2026-12-20');
+  });
+});
+
+describe('toRequest', () => {
+  it('sends only the answers that apply, and never identity for an anonymous report', () => {
+    const form: ComplaintForm = {
+      ...valid,
+      complainantName: 'Typed before choosing anonymous',
+      reportedElsewhere: 'no',
+      reportedElsewhereTo: 'left over',
+      evidence: 'NO_EVIDENCE',
+      evidenceNote: 'left over',
+      files: [file('a.pdf')],
+      estimatedLoss: '50,000',
+      harmToPeople: true,
+    };
+    const { report, files } = toRequest(form, 'en');
+    expect(report).toMatchObject({
+      tipTypeIds: ['bribery-id'],
+      isAnonymous: true,
+      estimatedLossBirr: '50000',
+      harmToPeople: true,
+      harmToInstitution: false,
+      declaredTruthful: true,
+      preferredLanguage: 'en',
+    });
+    expect(report.complainantName).toBeUndefined();
+    expect(report.reportedElsewhereTo).toBeUndefined();
+    expect(report.evidenceNote).toBeUndefined();
+    expect(files).toEqual([]);
+  });
+
+  it('sends name, phone and optional email for a confidential report, and the files', () => {
+    const pdf = file('receipt.pdf');
+    const { report, files } = toRequest(
       {
         ...valid,
         anonymous: 'no',
         complainantName: ' Abebe Kebede ',
-        preferredContact: 'EMAIL',
-        complainantEmail: 'abebe@example.com',
-        complainantPhone: '0911234567',
-        smsConsent: true,
+        complainantPhone: '0911 23 45 67',
+        evidence: 'HAS_EVIDENCE',
+        files: [pdf],
       },
-      categoriesFixture,
-      'en',
+      'am',
     );
-    expect(request).toMatchObject({
+    expect(report).toMatchObject({
+      isAnonymous: false,
       complainantName: 'Abebe Kebede',
-      preferredContact: 'EMAIL',
-      complainantEmail: 'abebe@example.com',
+      complainantPhone: '0911 23 45 67',
+      preferredLanguage: 'am',
     });
-    expect(request).not.toHaveProperty('complainantPhone');
-    expect(request).not.toHaveProperty('smsConsent');
+    expect(report.complainantEmail).toBeUndefined();
+    expect(files).toEqual([pdf]);
   });
+});
 
-  it('puts a server category error on the subcategory question when it is shown', () => {
+describe('fromServerErrors', () => {
+  it('keeps the first message per field, including list items, and drops unknown fields', () => {
     expect(
-      fromServerErrors({ categoryId: ['Choose'], unknownField: ['x'] }, valid, categoriesFixture),
+      fromServerErrors({
+        'tipTypeIds.0': ['Choose from the list'],
+        workUnitId: ['Choose where it happened from the list', 'second'],
+        priority: ['property priority should not exist'],
+      }),
     ).toEqual({
-      subcategory: 'Choose',
+      tipTypeIds: 'Choose from the list',
+      workUnitId: 'Choose where it happened from the list',
     });
   });
 });

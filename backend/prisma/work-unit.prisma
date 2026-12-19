@@ -1,0 +1,18 @@
+// The Ministry's work units (departments, directorates, offices), managed by administrators.
+// The tip-off form asks where the act happened (question 2) and where the people involved work
+// (question 5). Later the base of the organisational structure and case routing.
+model WorkUnit {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  /// Stable key for integrations and seed data, e.g. "FINANCE_PROCUREMENT".
+  code      String      @unique @db.VarChar(80)
+  nameEn    String      @map("name_en") @db.VarChar(150)
+  nameAm    String?     @map("name_am") @db.VarChar(150)
+  isActive  Boolean     @default(true) @map("is_active")
+  sortOrder Int         @default(0) @map("sort_order")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  incidents Complaint[] @relation("IncidentWorkUnit")
+  suspects  Complaint[] @relation("SuspectWorkUnit")
+
+  @@map("work_unit")
+}

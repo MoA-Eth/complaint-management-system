@@ -20,7 +20,16 @@ import type {
 } from '../../src/complaints/dto/staff-complaint-views.js';
 import type { DashboardSummary } from '../../src/dashboard/dashboard.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import {
+  PDF_BYTES,
+  postReport,
+  reportIds,
+  tipOff,
+  type ReportIds,
+  type Upload,
+} from './reports.js';
 import type { UserWithTemporaryPassword } from '../../src/users/users.service.js';
+import type { AdminWorkUnit, PublicWorkUnit } from '../../src/work-units/work-units.service.js';
 
 const PASSWORD = 'green fields of teff 2026';
 const CSRF = { 'X-CMS-CSRF': '1' };
@@ -54,21 +63,14 @@ describe('Staff sign-in, users and modules (real database)', () => {
     return session;
   }
 
-  async function submitComplaint(overrides: Record<string, unknown> = {}) {
-    const leaf = await prisma.category.findUniqueOrThrow({
-      where: { code: 'SERVICE_DELIVERY.DELAY' },
+  let ids: ReportIds;
+
+  async function submitComplaint(overrides: Record<string, unknown> = {}, files: Upload[] = []) {
+    const report = tipOff(ids, {
+      description: `The store keeper asks for money before releasing fertilizer ${run}.`,
+      ...overrides,
     });
-    const res = await http()
-      .post('/api/public/complaints')
-      .send({
-        categoryId: leaf.id,
-        subject: `Seed delivery delayed ${run}`,
-        description: 'The improved seed we paid for in March has still not been delivered.',
-        region: 'AMHARA',
-        isAnonymous: true,
-        ...overrides,
-      })
-      .expect(201);
+    const res = await postReport(app.getHttpServer(), report, files).expect(201);
     const body: SubmittedComplaint = res.body;
     return body;
   }
@@ -79,6 +81,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
     configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
+    ids = await reportIds(prisma);
   });
 
   afterAll(async () => {
@@ -306,6 +309,43 @@ describe('Staff sign-in, users and modules (real database)', () => {
   });
 
   describe('user management', () => {
+    it('searches, filters and pages the staff list', async () => {
+      const admin = await signIn((await createStaff('ADMIN')).email);
+      const officers = await Promise.all(
+        [1, 2, 3].map((n) => createStaff('OFFICER', `Paging ${run} ${n}`)),
+      );
+      await prisma.staffUser.update({
+        where: { id: officers[2].id },
+        data: { isActive: false },
+      });
+
+      const first = await admin
+        .get('/api/staff/users')
+        .query({ q: `PAGING ${run}`, pageSize: 2 })
+        .expect(200);
+      expect(first.body).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+      // Active accounts first, then by name.
+      expect(first.body.items.map((u: { fullName: string }) => u.fullName)).toEqual([
+        `Paging ${run} 1`,
+        `Paging ${run} 2`,
+      ]);
+
+      const disabled = await admin
+        .get('/api/staff/users')
+        .query({ q: officers[0].email.split('@')[0], status: 'disabled' })
+        .expect(200);
+      expect(disabled.body.total).toBe(0);
+
+      const byRoleAndStatus = await admin
+        .get('/api/staff/users')
+        .query({ q: `paging ${run}`, role: 'OFFICER', status: 'disabled' })
+        .expect(200);
+      expect(byRoleAndStatus.body.items.map((u: { id: string }) => u.id)).toEqual([officers[2].id]);
+
+      const wrong = await admin.get('/api/staff/users').query({ status: 'sleeping' }).expect(400);
+      expect(wrong.body.code).toBe('VALIDATION_FAILED');
+    });
+
     it('rejects a second account with the same email, whatever the case', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
       const existing = await createStaff('OFFICER');
@@ -393,10 +433,14 @@ describe('Staff sign-in, users and modules (real database)', () => {
   });
 
   describe('complaints inbox', () => {
-    it('finds complaints by reference number and filters, newest first', async () => {
+    it('finds reports by reference number, words and filters, newest first', async () => {
       const officer = await signIn((await createStaff('OFFICER')).email);
       const first = await submitComplaint();
-      const second = await submitComplaint({ region: 'TIGRAY' });
+      const second = await submitComplaint({
+        tipTypeIds: [ids.embezzlement],
+        workUnitId: ids.humanResources,
+        suspectNames: `Kebede ${run}`,
+      });
 
       const byReference = await officer
         .get('/api/staff/complaints')
@@ -407,32 +451,36 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(page.items[0]).toMatchObject({
         status: 'SUBMITTED',
         channel: 'WEB',
-        region: 'TIGRAY',
-        category: {
-          name: { en: 'Service was delayed' },
-          parent: { name: { en: 'Service delivery' } },
-        },
+        summary: expect.stringContaining('store keeper'),
+        tipTypes: [{ id: ids.embezzlement, isSensitive: true }],
+        workUnit: { id: ids.humanResources },
       });
 
-      const byTitle = await officer
+      const byWords = await officer
         .get('/api/staff/complaints')
-        .query({ q: `delayed ${run}`, pageSize: 100 })
+        .query({ q: `fertilizer ${run}`, pageSize: 100 })
         .expect(200);
-      const titlePage: Page<StaffComplaintListItem> = byTitle.body;
-      const refs = titlePage.items.map((c) => c.referenceNumber);
+      const wordsPage: Page<StaffComplaintListItem> = byWords.body;
+      const refs = wordsPage.items.map((c) => c.referenceNumber);
       expect(refs.indexOf(second.referenceNumber)).toBeLessThan(
         refs.indexOf(first.referenceNumber),
       );
 
-      const parent = await prisma.category.findUniqueOrThrow({
-        where: { code: 'SERVICE_DELIVERY' },
-      });
-      const byParent = await officer
+      const bySuspect = await officer
         .get('/api/staff/complaints')
-        .query({ categoryId: parent.id, region: 'TIGRAY', status: 'SUBMITTED' })
+        .query({ q: `kebede ${run}` })
         .expect(200);
-      const parentPage: Page<StaffComplaintListItem> = byParent.body;
-      expect(parentPage.total).toBeGreaterThanOrEqual(1);
+      expect(bySuspect.body.items.map((c: StaffComplaintListItem) => c.referenceNumber)).toEqual([
+        second.referenceNumber,
+      ]);
+
+      const filtered = await officer
+        .get('/api/staff/complaints')
+        .query({ tipTypeId: ids.embezzlement, workUnitId: ids.humanResources, q: run })
+        .expect(200);
+      expect(filtered.body.items.map((c: StaffComplaintListItem) => c.referenceNumber)).toEqual([
+        second.referenceNumber,
+      ]);
 
       await officer.get('/api/staff/complaints').query({ status: 'NOPE' }).expect(400);
       await officer.get('/api/staff/complaints').query({ pageSize: 500 }).expect(400);
@@ -444,9 +492,9 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const submitted = await submitComplaint({
         isAnonymous: false,
         complainantName: 'Almaz Tesfaye',
-        preferredContact: 'SMS',
         complainantPhone: '0911 22 33 44',
-        smsConsent: true,
+        estimatedLossBirr: 50000,
+        suspectWorkUnitId: ids.humanResources,
       });
       const { id } = await prisma.complaint.findUniqueOrThrow({
         where: { referenceNumber: submitted.referenceNumber },
@@ -458,8 +506,17 @@ describe('Staff sign-in, users and modules (real database)', () => {
         name: 'Almaz Tesfaye',
         phone: '+251911223344',
         email: null,
-        preferredContact: 'SMS',
-        smsConsent: true,
+        preferredContact: 'NONE',
+        smsConsent: false,
+      });
+      expect(detail).toMatchObject({
+        occurredOn: '2026-11-30',
+        incidentStatus: 'ONGOING',
+        estimatedLossBirr: '50000.00',
+        suspectWorkUnit: { id: ids.humanResources },
+        evidence: 'NO_EVIDENCE',
+        hasWitnesses: true,
+        attachments: [],
       });
       expect(detail.history.map((h) => h.action)).toEqual(['complaint.submitted']);
       expect(detail.history[0].actor).toEqual({ type: 'PUBLIC', id: null, name: null });
@@ -481,6 +538,48 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(res.body.complainant).toBeNull();
       await officer.get(`/api/staff/complaints/${randomUUID()}`).expect(404);
     });
+
+    it('lets staff download evidence as a file, and audits each download', async () => {
+      const officerUser = await createStaff('OFFICER');
+      const officer = await signIn(officerUser.email);
+      const submitted = await submitComplaint({ evidence: 'HAS_EVIDENCE' }, [
+        { name: 'ደረሰኝ.pdf', bytes: PDF_BYTES },
+      ]);
+      const { id } = await prisma.complaint.findUniqueOrThrow({
+        where: { referenceNumber: submitted.referenceNumber },
+      });
+      const detail: StaffComplaintDetail = (
+        await officer.get(`/api/staff/complaints/${id}`).expect(200)
+      ).body;
+      expect(detail.attachments).toEqual([
+        {
+          id: expect.any(String),
+          name: 'ደረሰኝ.pdf',
+          mediaType: 'application/pdf',
+          sizeBytes: PDF_BYTES.length,
+          sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+        },
+      ]);
+
+      const url = `/api/staff/complaints/${id}/attachments/${detail.attachments[0].id}`;
+      const file = await officer.get(url).buffer(true).expect(200);
+      expect(Buffer.compare(file.body, PDF_BYTES)).toBe(0);
+      expect(file.headers['content-type']).toBe('application/pdf');
+      expect(file.headers['content-disposition']).toMatch(/^attachment; /);
+      expect(file.headers['x-content-type-options']).toBe('nosniff');
+
+      const downloads = await prisma.auditLog.findMany({
+        where: { action: 'complaint.attachment_downloaded', entityId: id },
+      });
+      expect(downloads).toHaveLength(1);
+      expect(downloads[0].actorId).toBe(officerUser.id);
+
+      // Another report's file id, or no session: nothing.
+      await officer
+        .get(`/api/staff/complaints/${randomUUID()}/attachments/${detail.attachments[0].id}`)
+        .expect(404);
+      await http().get(url).expect(401);
+    });
   });
 
   describe('dashboard', () => {
@@ -497,13 +596,15 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(summary.receivedPerDay).toHaveLength(14);
       expect(summary.receivedPerDay.at(-1)?.count).toBe(summary.totals.receivedToday);
       expect(summary.byStatus.reduce((sum, row) => sum + row.count, 0)).toBe(all);
-      expect(summary.byCategory.reduce((sum, row) => sum + row.count, 0)).toBe(all);
-      expect(summary.byCategory.map((row) => row.name.en)).toContain('Service delivery');
+      expect(summary.byWorkUnit.reduce((sum, row) => sum + row.count, 0)).toBe(all);
+      expect(summary.byTipType.map((row) => row.name?.en)).toContain(
+        'Asking for or accepting a bribe',
+      );
     });
   });
 
   describe('audit log', () => {
-    it('filters by action prefix and actor, names the actor, and pages by cursor', async () => {
+    it('filters by action prefix and actor, names the actor, and pages', async () => {
       const adminUser = await createStaff('ADMIN', `Auditor ${run}`);
       const admin = await signIn(adminUser.email);
       await admin.post('/api/auth/logout').set(CSRF).expect(204);
@@ -511,7 +612,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
       const res = await again
         .get('/api/staff/audit')
-        .query({ action: 'auth.', actorId: adminUser.id, limit: 2 })
+        .query({ action: 'auth.', actorId: adminUser.id, pageSize: 2 })
         .expect(200);
       const page: AuditPage = res.body;
       expect(page.items.map((row) => row.action)).toEqual(['auth.login_succeeded', 'auth.logout']);
@@ -521,15 +622,47 @@ describe('Staff sign-in, users and modules (real database)', () => {
         email: adminUser.email,
       });
       expect(page.items[0].entityLabel).toBe(adminUser.email);
-      expect(page.nextCursor).not.toBeNull();
+      expect(page).toMatchObject({ total: 3, page: 1, pageSize: 2 });
 
       const next = await again
         .get('/api/staff/audit')
-        .query({ action: 'auth.', actorId: adminUser.id, limit: 2, cursor: page.nextCursor })
+        .query({ action: 'auth.', actorId: adminUser.id, pageSize: 2, page: 2 })
         .expect(200);
       const nextPage: AuditPage = next.body;
       expect(nextPage.items.map((row) => row.action)).toEqual(['auth.login_succeeded']);
-      expect(nextPage.nextCursor).toBeNull();
+      expect(nextPage).toMatchObject({ total: 3, page: 2 });
+    });
+
+    it('finds entries by complaint reference number and by staff name', async () => {
+      const adminUser = await createStaff('ADMIN', `Searcher ${run}`);
+      const admin = await signIn(adminUser.email);
+      const submitted = await submitComplaint();
+
+      const byReference = await admin
+        .get('/api/staff/audit')
+        .query({ q: submitted.referenceNumber.toLowerCase() })
+        .expect(200);
+      const referencePage: AuditPage = byReference.body;
+      expect(referencePage.items.map((row) => row.entityLabel)).toContain(
+        submitted.referenceNumber,
+      );
+      expect(
+        referencePage.items.every((row) => row.entityLabel === submitted.referenceNumber),
+      ).toBe(true);
+
+      const byName = await admin
+        .get('/api/staff/audit')
+        .query({ q: `searcher ${run}`, action: 'auth.login_succeeded' })
+        .expect(200);
+      const namePage: AuditPage = byName.body;
+      expect(namePage.total).toBe(1);
+      expect(namePage.items[0]?.actor?.id).toBe(adminUser.id);
+
+      const none = await admin
+        .get('/api/staff/audit')
+        .query({ q: `nobody-${run}` })
+        .expect(200);
+      expect(none.body).toMatchObject({ items: [], total: 0 });
     });
 
     it('labels complaint entries with the reference number', async () => {
@@ -553,54 +686,44 @@ describe('Staff sign-in, users and modules (real database)', () => {
   });
 
   describe('category settings', () => {
-    it('adds, renames and deactivates a subcategory; the public form follows', async () => {
+    it('adds, renames and deactivates a tip type; the public form follows', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
-      const parent = await prisma.category.findUniqueOrThrow({
-        where: { code: 'SERVICE_DELIVERY' },
-      });
-      const name = `Late payment ${run}`;
+      const name = `Nepotism ${run}`;
 
       const created = await admin
         .post('/api/staff/categories')
         .set(CSRF)
-        .send({ parentId: parent.id, nameEn: name, sortOrder: 99 })
+        .send({ nameEn: name, sortOrder: 99, isSensitive: true })
         .expect(201);
-      expect(created.body.code).toBe(`SERVICE_DELIVERY.LATE_PAYMENT_${run.toUpperCase()}`);
 
       const publicNames = async () => {
         const res = await http().get('/api/public/categories').expect(200);
         const categories: PublicCategory[] = res.body;
-        return categories
-          .find((c) => c.code === 'SERVICE_DELIVERY')
-          ?.children.map((c) => c.name.en);
+        return categories.map((c) => c.name.en);
       };
       expect(await publicNames()).toContain(name);
 
       await admin
         .patch(`/api/staff/categories/${created.body.id}`)
         .set(CSRF)
-        .send({ nameAm: 'የዘገየ ክፍያ', isActive: false })
+        .send({ nameAm: 'የዝምድና አድልዎ', isActive: false })
         .expect(200);
       expect(await publicNames()).not.toContain(name);
 
       const all = await admin.get('/api/staff/categories').expect(200);
       const tree: AdminCategory[] = all.body;
-      const row = tree
-        .find((c) => c.code === 'SERVICE_DELIVERY')
-        ?.children.find((c) => c.id === created.body.id);
-      expect(row).toMatchObject({ isActive: false, name: { en: name, am: 'የዘገየ ክፍያ' } });
+      const row = tree.find((c) => c.id === created.body.id);
+      expect(row).toMatchObject({ isActive: false, name: { en: name, am: 'የዝምድና አድልዎ' } });
 
-      // A category's count includes its subcategories (none are filed on the parent itself).
-      const serviceDelivery = tree.find((c) => c.code === 'SERVICE_DELIVERY');
-      const childTotal = serviceDelivery?.children.reduce((sum, c) => sum + c.complaintCount, 0);
-      expect(serviceDelivery?.complaintCount).toBe(childTotal);
-      expect(childTotal).toBeGreaterThan(0);
+      // Counts come from the reports that name the type (earlier tests filed bribery reports).
+      const bribery = tree.find((c) => c.code === 'TIP.BRIBERY');
+      expect(bribery?.complaintCount).toBeGreaterThan(0);
 
       const audit = await prisma.auditLog.findFirstOrThrow({
         where: { action: 'category.updated', entityId: created.body.id },
       });
       expect(audit.before).toEqual({ nameAm: null, isActive: true });
-      expect(audit.after).toEqual({ nameAm: 'የዘገየ ክፍያ', isActive: false });
+      expect(audit.after).toEqual({ nameAm: 'የዝምድና አድልዎ', isActive: false });
     });
 
     it('allows only two levels', async () => {
@@ -616,6 +739,59 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(res.body.errors.parentId).toEqual([
         'Subcategories cannot have their own subcategories',
       ]);
+    });
+  });
+
+  describe('work unit settings', () => {
+    it('adds, renames and deactivates a work unit; the public form follows; only admins change them', async () => {
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      await officer.get('/api/staff/work-units').expect(200);
+      await officer
+        .post('/api/staff/work-units')
+        .set(CSRF)
+        .send({ nameEn: 'Not allowed' })
+        .expect(403);
+
+      const admin = await signIn((await createStaff('ADMIN')).email);
+      const name = `Seed Quality Directorate ${run}`;
+      const created = await admin
+        .post('/api/staff/work-units')
+        .set(CSRF)
+        .send({ nameEn: name, sortOrder: 50 })
+        .expect(201);
+      expect(created.body.code).toBe(`SEED_QUALITY_DIRECTORATE_${run.toUpperCase()}`);
+
+      const publicNames = async () => {
+        const res = await http().get('/api/public/work-units').expect(200);
+        const units: PublicWorkUnit[] = res.body;
+        return units.map((unit) => unit.name.en);
+      };
+      expect(await publicNames()).toContain(name);
+
+      await submitComplaint({ workUnitId: created.body.id });
+      await admin
+        .patch(`/api/staff/work-units/${created.body.id}`)
+        .set(CSRF)
+        .send({ nameAm: 'የዘር ጥራት', isActive: false })
+        .expect(200);
+      expect(await publicNames()).not.toContain(name);
+
+      // Reports keep an inactive unit, but new reports cannot choose it.
+      const list = await admin.get('/api/staff/work-units').expect(200);
+      const units: AdminWorkUnit[] = list.body;
+      expect(units.find((unit) => unit.id === created.body.id)).toMatchObject({
+        isActive: false,
+        reportCount: 1,
+        name: { en: name, am: 'የዘር ጥራት' },
+      });
+      await postReport(app.getHttpServer(), tipOff(ids, { workUnitId: created.body.id })).expect(
+        400,
+      );
+
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'work_unit.updated', entityId: created.body.id },
+      });
+      expect(audit.after).toEqual({ nameAm: 'የዘር ጥራት', isActive: false });
     });
   });
 });

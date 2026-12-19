@@ -45,7 +45,9 @@ export function withQuery(path: string, query?: Query): string {
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = body instanceof FormData;
+  // The browser sets the multipart Content-Type (with its boundary) for FormData.
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   // Proves the request comes from this app (see CSRF_HEADER in the API). Harmless on GET.
   if (method !== 'GET') headers['X-CMS-CSRF'] = '1';
 
@@ -55,7 +57,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new NetworkError();
@@ -81,4 +83,6 @@ export const api = {
   get: <T>(path: string, query?: Query) => request<T>('GET', withQuery(path, query)),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  /** multipart/form-data, for requests that carry files. */
+  postForm: <T>(path: string, form: FormData) => request<T>('POST', path, form),
 };

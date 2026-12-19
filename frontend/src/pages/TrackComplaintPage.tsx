@@ -67,9 +67,10 @@ export function TrackComplaintPage() {
   }
 
   if (result) {
-    const category = result.subcategory
-      ? `${localized(result.category, i18n.language)}: ${localized(result.subcategory, i18n.language)}`
-      : localized(result.category, i18n.language);
+    const tipTypes = [
+      ...result.tipTypes.map((name) => localized(name, i18n.language)),
+      ...(result.otherTipType ? [result.otherTipType] : []),
+    ].join(', ');
     const detail = (t('statusDetail', { returnObjects: true }) as Record<string, string>)[
       result.status
     ];
@@ -84,8 +85,12 @@ export function TrackComplaintPage() {
         </div>
         <SummaryList
           rows={[
-            { key: 'subject', label: t('track.subject'), value: result.subject },
-            { key: 'category', label: t('track.category'), value: category },
+            { key: 'tipTypes', label: t('track.tipTypes'), value: tipTypes },
+            {
+              key: 'workUnit',
+              label: t('track.workUnit'),
+              value: localized(result.workUnit, i18n.language),
+            },
             {
               key: 'submitted',
               label: t('track.submittedAt'),

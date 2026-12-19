@@ -22,8 +22,8 @@ export interface TextFieldProps {
   rows?: number;
   /** Shows a live character count for long answers. */
   maxLength?: number;
-  type?: 'text' | 'email' | 'tel' | 'password';
-  inputMode?: 'text' | 'email' | 'tel' | 'numeric';
+  type?: 'text' | 'email' | 'tel' | 'password' | 'date';
+  inputMode?: 'text' | 'email' | 'tel' | 'numeric' | 'decimal';
   autoComplete?: string;
   spellCheck?: boolean;
   /** Narrower input for short answers like codes and phone numbers. */

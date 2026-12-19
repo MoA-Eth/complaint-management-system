@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -8,39 +10,40 @@ import type { PublicCategory } from '../../src/categories/categories.service.js'
 import { MAX_TRACKING_ATTEMPTS } from '../../src/complaints/complaints.service.js';
 import type { SubmittedComplaint } from '../../src/complaints/dto/complaint-views.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import {
+  confidential,
+  PDF_BYTES,
+  postReport,
+  reportIds,
+  tipOff,
+  type ReportIds,
+  type Upload,
+} from './reports.js';
 
-describe('Web complaint intake and tracking (real database)', () => {
+describe('Web tip-off intake and tracking (real database)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
-  let leafId: string; // SERVICE_DELIVERY.DELAY
-  let parentId: string; // SERVICE_DELIVERY (has subcategories)
-  let standaloneId: string; // OTHER (no subcategories)
+  let ids: ReportIds;
 
   const http = () => request(app.getHttpServer());
+  const report = (overrides: Record<string, unknown> = {}) => tipOff(ids, overrides);
+  const send = (overrides: Record<string, unknown> = {}, files: Upload[] = []) =>
+    postReport(app.getHttpServer(), report(overrides), files);
 
-  const complaint = (overrides: Record<string, unknown> = {}) => ({
-    categoryId: leafId,
-    subject: 'Seed delivery delayed',
-    description: 'The improved seed we paid for in March has still not been delivered.',
-    region: 'OROMIA',
-    locationDetail: 'Adama, Kebele 04',
-    isAnonymous: true,
-    ...overrides,
-  });
-
-  const identified = {
-    isAnonymous: false,
-    complainantName: 'Abebe Kebede',
-    preferredContact: 'SMS',
-    complainantPhone: '0911 23 45 67',
-    smsConsent: true,
-  };
-
-  async function submit(overrides: Record<string, unknown> = {}) {
-    const res = await http().post('/api/public/complaints').send(complaint(overrides)).expect(201);
+  async function submit(overrides: Record<string, unknown> = {}, files: Upload[] = []) {
+    const res = await send(overrides, files).expect(201);
     const body: SubmittedComplaint = res.body;
     return body;
   }
+
+  const rowOf = (referenceNumber: string) =>
+    prisma.complaint.findUniqueOrThrow({
+      where: { referenceNumber },
+      include: { tipTypes: true, attachments: true },
+    });
+
+  const storedPath = (storageKey: string) =>
+    join(resolve(process.env.UPLOAD_DIR ?? 'uploads'), storageKey);
 
   const sequenceOf = (reference: string) => Number(reference.split('-')[2]);
 
@@ -50,69 +53,74 @@ describe('Web complaint intake and tracking (real database)', () => {
     configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
-
-    const byCode = async (code: string) =>
-      (await prisma.category.findUniqueOrThrow({ where: { code } })).id;
-    leafId = await byCode('SERVICE_DELIVERY.DELAY');
-    parentId = await byCode('SERVICE_DELIVERY');
-    standaloneId = await byCode('OTHER');
+    ids = await reportIds(prisma);
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  describe('GET /api/public/categories', () => {
-    it('lists active categories with their subcategories, in display order', async () => {
+  describe('GET /api/public/categories and /api/public/work-units', () => {
+    it('lists the tip types from the form, in display order', async () => {
       const res = await http().get('/api/public/categories').expect(200);
       const categories: PublicCategory[] = res.body;
-      const codes = categories.map((c) => c.code);
-      expect(codes).toEqual([
-        'SERVICE_DELIVERY',
-        'STAFF_CONDUCT',
-        'FINANCIAL',
-        'SYSTEM',
-        'PROCUREMENT',
-        'FRAUD_CORRUPTION',
-        'OTHER',
+      expect(categories.map((c) => c.code).slice(0, 7)).toEqual([
+        'TIP.EMBEZZLEMENT',
+        'TIP.BRIBERY',
+        'TIP.ABUSE_OF_POWER',
+        'TIP.UNDUE_DELAY',
+        'TIP.CONFLICT_OF_INTEREST',
+        'TIP.PROCUREMENT_FRAUD',
+        'TIP.DOCUMENT_FRAUD',
       ]);
-      expect(res.body[0]).toMatchObject({
-        name: { en: 'Service delivery', am: null },
-        children: expect.arrayContaining([
-          expect.objectContaining({ code: 'SERVICE_DELIVERY.DELAY', children: [] }),
-        ]),
+      expect(categories[1]).toMatchObject({
+        name: { en: 'Asking for or accepting a bribe', am: 'ጉቦ መጠየቅ ወይም መቀበል' },
+        children: [],
       });
       expect(res.headers['cache-control']).toBe('public, max-age=300');
+    });
+
+    it('lists active work units, with "Not sure" last', async () => {
+      const res = await http().get('/api/public/work-units').expect(200);
+      const units: { code: string }[] = res.body;
+      const codes = units.map((unit) => unit.code);
+      expect(codes).toContain('FINANCE_PROCUREMENT');
+      expect(codes).not.toContain('NOT_RECORDED');
+      expect(codes.at(-1)).toBe('NOT_SURE');
     });
   });
 
   describe('POST /api/public/complaints', () => {
-    it('registers an anonymous complaint with a reference number and tracking code', async () => {
-      const body = await submit();
+    it('registers an anonymous report with a reference number and tracking code', async () => {
+      const body = await submit({ tipTypeIds: [ids.bribery, ids.embezzlement] });
       expect(body.referenceNumber).toMatch(/^CMP-\d{4}-\d{8}$/);
       expect(body.trackingCode).toMatch(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
 
-      const row = await prisma.complaint.findUniqueOrThrow({
-        where: { referenceNumber: body.referenceNumber },
-      });
+      const row = await rowOf(body.referenceNumber);
       expect(row).toMatchObject({
         channel: 'WEB',
         status: 'SUBMITTED',
+        workUnitId: ids.finance,
+        incidentStatus: 'ONGOING',
+        evidence: 'NO_EVIDENCE',
+        hasWitnesses: true,
         isAnonymous: true,
         complainantName: null,
         complainantPhone: null,
         preferredContact: 'NONE',
-        region: 'OROMIA',
+        declaredTruthful: true,
       });
+      expect(row.occurredOn?.toISOString()).toBe('2026-11-30T00:00:00.000Z');
+      expect(row.tipTypes.map((t) => t.categoryId).sort()).toEqual(
+        [ids.bribery, ids.embezzlement].sort(),
+      );
       expect(row.trackingCodeHash).toMatch(/^scrypt\$/);
       expect(row.trackingCodeHash).not.toContain(body.trackingCode.replace('-', ''));
     });
 
     it('writes an audit entry without personal data in the same transaction (BR-07)', async () => {
-      const body = await submit(identified);
-      const row = await prisma.complaint.findUniqueOrThrow({
-        where: { referenceNumber: body.referenceNumber },
-      });
+      const body = await submit({ ...confidential, suspectNames: 'Kebede Alemu' });
+      const row = await rowOf(body.referenceNumber);
       const audit = await prisma.auditLog.findMany({
         where: { entityType: 'complaint', entityId: row.id },
       });
@@ -122,78 +130,127 @@ describe('Web complaint intake and tracking (real database)', () => {
         action: 'complaint.submitted',
         after: expect.objectContaining({
           referenceNumber: body.referenceNumber,
-          categoryCode: 'SERVICE_DELIVERY.DELAY',
+          tipTypes: ['TIP.BRIBERY'],
+          workUnit: 'FINANCE_PROCUREMENT',
+          sensitive: true,
           isAnonymous: false,
-          preferredContact: 'SMS',
+          attachments: [],
         }),
       });
       expect(audit[0]?.ipAddress).toBeTruthy();
       expect(audit[0]?.requestId).toBeTruthy();
       const logged = JSON.stringify(audit[0]?.after);
-      for (const personal of ['Abebe', '911234567', 'Seed delivery', 'improved seed']) {
+      for (const personal of ['Abebe', '911234567', 'Kebede Alemu', 'store keeper']) {
         expect(logged).not.toContain(personal);
       }
     });
 
-    it('stores an identified complainant with the phone number in E.164 form', async () => {
-      const body = await submit(identified);
-      const row = await prisma.complaint.findUniqueOrThrow({
-        where: { referenceNumber: body.referenceNumber },
-      });
-      expect(row).toMatchObject({
+    it('stores a confidential reporter with name and phone; email is optional', async () => {
+      const body = await submit({ ...confidential, complainantEmail: 'abebe@example.com' });
+      expect(await rowOf(body.referenceNumber)).toMatchObject({
         isAnonymous: false,
         complainantName: 'Abebe Kebede',
         complainantPhone: '+251911234567',
-        preferredContact: 'SMS',
-        smsConsent: true,
-      });
-    });
-
-    it('never stores identity for an anonymous complaint, even if sent (BR-09)', async () => {
-      const body = await submit({ ...identified, isAnonymous: true });
-      const row = await prisma.complaint.findUniqueOrThrow({
-        where: { referenceNumber: body.referenceNumber },
-      });
-      expect(row).toMatchObject({
-        complainantName: null,
-        complainantPhone: null,
+        complainantEmail: 'abebe@example.com',
         preferredContact: 'NONE',
         smsConsent: false,
       });
+      await submit(confidential);
     });
 
-    it('accepts a category that has no subcategories', async () => {
-      await submit({ categoryId: standaloneId });
+    it('never stores identity for an anonymous report, even if sent (BR-09)', async () => {
+      const body = await submit({ ...confidential, isAnonymous: true });
+      expect(await rowOf(body.referenceNumber)).toMatchObject({
+        complainantName: null,
+        complainantPhone: null,
+        complainantEmail: null,
+      });
     });
 
-    it('rejects a category that has subcategories, or does not exist', async () => {
-      for (const categoryId of [parentId, '0193f5a2-7c4e-7000-8000-000000000000']) {
-        const res = await http()
-          .post('/api/public/complaints')
-          .send(complaint({ categoryId }))
-          .expect(400);
-        expect(res.body).toMatchObject({ code: 'VALIDATION_FAILED' });
-        expect(Object.keys(res.body.errors)).toEqual(['categoryId']);
-      }
+    it('accepts "Other" alone, and stores the loss, harm and earlier report', async () => {
+      const body = await submit({
+        tipTypeIds: [],
+        otherTipType: 'Selling donated seed',
+        suspectWorkUnitId: ids.humanResources,
+        estimatedLossBirr: '1,250,000.50 ብር',
+        harmToPeople: true,
+        reportedElsewhere: true,
+        reportedElsewhereTo: 'Federal Ethics and Anti-Corruption Commission',
+        incidentStatus: 'COMPLETED',
+        occurredOn: '',
+      });
+      const row = await rowOf(body.referenceNumber);
+      expect(row).toMatchObject({
+        otherTipType: 'Selling donated seed',
+        suspectWorkUnitId: ids.humanResources,
+        harmToPeople: true,
+        harmToInstitution: false,
+        reportedElsewhereTo: 'Federal Ethics and Anti-Corruption Commission',
+        occurredOn: null,
+        tipTypes: [],
+      });
+      expect(row.estimatedLossBirr?.toFixed(2)).toBe('1250000.50');
+    });
+
+    it('needs a tip type or "Other", and list answers that exist and are active', async () => {
+      const none = await send({ tipTypeIds: [] }).expect(400);
+      expect(Object.keys(none.body.errors)).toEqual(['tipTypeIds']);
+
+      const retired = await prisma.category.findUniqueOrThrow({
+        where: { code: 'SERVICE_DELIVERY.DELAY' },
+      });
+      const notRecorded = await prisma.workUnit.findUniqueOrThrow({
+        where: { code: 'NOT_RECORDED' },
+      });
+      const res = await send({
+        tipTypeIds: [retired.id],
+        workUnitId: notRecorded.id,
+        suspectWorkUnitId: '0193f5a2-7c4e-7000-8000-000000000000',
+      }).expect(400);
+      expect(res.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(Object.keys(res.body.errors).sort()).toEqual([
+        'suspectWorkUnitId',
+        'tipTypeIds',
+        'workUnitId',
+      ]);
+    });
+
+    it('refuses a date in the future', async () => {
+      const res = await send({ occurredOn: '2999-01-01' }).expect(400);
+      expect(res.body.errors).toEqual({
+        occurredOn: ['The date it happened cannot be in the future'],
+      });
     });
 
     it('returns every invalid field with a message, and rejects unknown fields', async () => {
-      const res = await http()
-        .post('/api/public/complaints')
-        .send({ subject: 'Hi', isAnonymous: false, priority: 'CRITICAL' })
-        .expect(400);
+      const res = await postReport(app.getHttpServer(), {
+        description: 'Too short',
+        isAnonymous: false,
+        priority: 'CRITICAL',
+      }).expect(400);
       expect(res.body.code).toBe('VALIDATION_FAILED');
       expect(Object.keys(res.body.errors)).toEqual(
         expect.arrayContaining([
           'priority',
-          'categoryId',
-          'subject',
+          'tipTypeIds',
+          'workUnitId',
           'description',
-          'region',
+          'evidence',
+          'declaredTruthful',
           'complainantName',
-          'preferredContact',
+          'complainantPhone',
         ]),
       );
+    });
+
+    it('explains a request without readable answers', async () => {
+      const missing = await http().post('/api/public/complaints').field('x', '1').expect(400);
+      expect(Object.keys(missing.body.errors)).toEqual(['report']);
+      const broken = await http()
+        .post('/api/public/complaints')
+        .field('report', '{not json')
+        .expect(400);
+      expect(broken.body.errors).toEqual({ report: ['The form answers could not be read'] });
     });
 
     it('gives concurrent submissions unique, consecutive reference numbers (FR-003)', async () => {
@@ -203,23 +260,72 @@ describe('Web complaint intake and tracking (real database)', () => {
       expect(sequences.at(-1)! - sequences[0]).toBe(24);
     });
 
-    it('rolls back the complaint and its number if the audit entry cannot be written', async () => {
+    it('rolls back the report, its number and its files if the audit entry cannot be written', async () => {
       const before = sequenceOf((await submit()).referenceNumber);
       const count = await prisma.complaint.count();
+      const files = await prisma.complaintAttachment.count();
 
       const audit = app.get(AuditService);
       const spy = vi.spyOn(audit, 'record').mockRejectedValueOnce(new Error('audit unavailable'));
-      await http().post('/api/public/complaints').send(complaint()).expect(500);
+      await send({ evidence: 'HAS_EVIDENCE' }, [{ name: 'receipt.pdf', bytes: PDF_BYTES }]).expect(
+        500,
+      );
       spy.mockRestore();
 
       expect(await prisma.complaint.count()).toBe(count);
+      expect(await prisma.complaintAttachment.count()).toBe(files);
       expect(sequenceOf((await submit()).referenceNumber)).toBe(before + 1);
+    });
+  });
+
+  describe('evidence files', () => {
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(64),
+    ]);
+
+    it('stores files privately under random names, with their checksum', async () => {
+      const body = await submit({ evidence: 'HAS_EVIDENCE', evidenceNote: 'Receipts' }, [
+        { name: 'ደረሰኝ.pdf', bytes: PDF_BYTES },
+        { name: 'photo.png', bytes: png },
+      ]);
+      const row = await rowOf(body.referenceNumber);
+      expect(row.attachments).toHaveLength(2);
+      const pdf = row.attachments.find((file) => file.mediaType === 'application/pdf');
+      expect(pdf).toMatchObject({ originalName: 'ደረሰኝ.pdf', sizeBytes: PDF_BYTES.length });
+      expect(pdf?.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pdf?.storageKey).toMatch(/^evidence\/\d{4}\/[0-9a-f-]{36}$/);
+      expect(existsSync(storedPath(pdf!.storageKey))).toBe(true);
+    });
+
+    it('judges files by their content, and refuses files without evidence', async () => {
+      const fake = await send({ evidence: 'HAS_EVIDENCE' }, [
+        { name: 'invoice.pdf', bytes: Buffer.from('<html>not a pdf</html>') },
+      ]).expect(400);
+      expect(fake.body.errors.files).toEqual([
+        'invoice.pdf is not a PDF, JPG, PNG or Word (.docx) file, or it is empty',
+      ]);
+
+      const unexpected = await send({ evidence: 'NO_EVIDENCE' }, [
+        { name: 'receipt.pdf', bytes: PDF_BYTES },
+      ]).expect(400);
+      expect(Object.keys(unexpected.body.errors)).toEqual(['files']);
+    });
+
+    it('refuses more than 5 files', async () => {
+      const six = Array.from({ length: 6 }, (_, i) => ({ name: `${i}.pdf`, bytes: PDF_BYTES }));
+      await send({ evidence: 'HAS_EVIDENCE' }, six).expect(400);
+    });
+
+    it('refuses a file over 10 MB', async () => {
+      const big = Buffer.concat([PDF_BYTES, Buffer.alloc(10 * 1024 * 1024)]);
+      await send({ evidence: 'HAS_EVIDENCE' }, [{ name: 'big.pdf', bytes: big }]).expect(413);
     });
   });
 
   describe('POST /api/public/complaints/track', () => {
     it('shows the public view of a complaint', async () => {
-      const { referenceNumber, trackingCode } = await submit(identified);
+      const { referenceNumber, trackingCode } = await submit(confidential);
       const res = await http()
         .post('/api/public/complaints/track')
         .send({
@@ -233,9 +339,9 @@ describe('Web complaint intake and tracking (real database)', () => {
         status: 'SUBMITTED',
         submittedAt: expect.any(String),
         lastUpdatedAt: expect.any(String),
-        subject: 'Seed delivery delayed',
-        category: { en: 'Service delivery', am: null },
-        subcategory: { en: 'Service was delayed', am: null },
+        tipTypes: [{ en: 'Asking for or accepting a bribe', am: 'ጉቦ መጠየቅ ወይም መቀበል' }],
+        otherTipType: null,
+        workUnit: { en: expect.any(String), am: null },
         expectedResolutionAt: null,
         response: null,
       });
@@ -313,22 +419,35 @@ describe('Web complaint intake and tracking (real database)', () => {
       await expect(prisma.$executeRawUnsafe('TRUNCATE "audit_log"')).rejects.toThrow(/append-only/);
     });
 
-    it('refuses an anonymous complaint that carries identity, even written directly (BR-09)', async () => {
-      await expect(
-        prisma.complaint.create({
-          data: {
-            referenceNumber: 'CMP-1999-99999999',
-            channel: 'WEB',
-            categoryId: leafId,
-            subject: 'Direct insert',
-            description: 'Written without going through the API.',
-            region: 'AFAR',
-            isAnonymous: true,
-            complainantName: 'Someone',
-            trackingCodeHash: 'scrypt$x',
-          },
-        }),
-      ).rejects.toThrow(/complaint_anonymous_has_no_identity/);
+    const direct = (data: Record<string, unknown>) =>
+      prisma.complaint.create({
+        data: {
+          referenceNumber: `CMP-1999-${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
+          channel: 'WEB',
+          workUnitId: ids.finance,
+          incidentStatus: 'ONGOING',
+          description: 'Written without going through the API.',
+          evidence: 'NO_EVIDENCE',
+          hasWitnesses: false,
+          reportedElsewhere: false,
+          hasConflictOfInterest: false,
+          declaredTruthful: true,
+          isAnonymous: true,
+          trackingCodeHash: 'scrypt$x',
+          ...data,
+        },
+      });
+
+    it('refuses an anonymous report that carries identity, even written directly (BR-09)', async () => {
+      await expect(direct({ complainantName: 'Someone' })).rejects.toThrow(
+        /complaint_anonymous_has_no_identity/,
+      );
+    });
+
+    it('refuses a confidential report without name and phone, even written directly', async () => {
+      await expect(direct({ isAnonymous: false, complainantName: 'Someone' })).rejects.toThrow(
+        /complaint_confidential_has_name_and_phone/,
+      );
     });
   });
 });

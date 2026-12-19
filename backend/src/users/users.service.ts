@@ -4,10 +4,11 @@ import { AuditService } from '../audit/audit.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { normalizeEmail } from '../auth/auth.service.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
+import { pageWindow, type Page } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateUserDto, UpdateUserDto } from './dto/user.dto.js';
+import type { CreateUserDto, ListUsersDto, UpdateUserDto } from './dto/user.dto.js';
 
 export interface UserListItem {
   id: string;
@@ -46,12 +47,48 @@ export class UsersService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(): Promise<UserListItem[]> {
-    const users = await this.prisma.staffUser.findMany({
-      orderBy: [{ isActive: 'desc' }, { fullName: 'asc' }],
-    });
+  /** Staff accounts, active first then by name, with search and filters. */
+  async list(query: ListUsersDto): Promise<Page<UserListItem>> {
     const now = new Date();
-    return users.map((user) => toItem(user, now));
+    const where: Prisma.StaffUserWhereInput = {};
+    if (query.q) {
+      const text = { contains: query.q, mode: 'insensitive' as const };
+      where.OR = [{ fullName: text }, { email: text }];
+    }
+    if (query.role) where.role = query.role;
+    switch (query.status) {
+      case 'active':
+        where.isActive = true;
+        break;
+      case 'disabled':
+        where.isActive = false;
+        break;
+      case 'locked':
+        where.isActive = true;
+        where.lockedUntil = { gt: now };
+        break;
+      case 'awaiting_password':
+        where.isActive = true;
+        where.mustChangePassword = true;
+        break;
+      case undefined:
+        break;
+    }
+
+    const [total, users] = await this.prisma.$transaction([
+      this.prisma.staffUser.count({ where }),
+      this.prisma.staffUser.findMany({
+        where,
+        orderBy: [{ isActive: 'desc' }, { fullName: 'asc' }, { id: 'asc' }],
+        ...pageWindow(query),
+      }),
+    ]);
+    return {
+      items: users.map((user) => toItem(user, now)),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   /**
