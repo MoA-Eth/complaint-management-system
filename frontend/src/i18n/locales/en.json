@@ -235,7 +235,8 @@
     "quickSearchPlaceholder": "Search complaints by reference number or words",
     "publicSite": "Public site",
     "opensInNewTab": "(opens in a new tab)",
-    "accountMenu": "Account: {{name}}"
+    "accountMenu": "Account: {{name}}",
+    "subPages": "{{name}} pages"
   },
   "roles": {
     "OFFICER": "Complaints officer",

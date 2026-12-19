@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -75,26 +75,60 @@ const subItemClass = ({ isActive }: { isActive: boolean }) =>
       : 'border-transparent !text-nav-text hover:!text-nav-strong'
   }`;
 
+/**
+ * A section with sub-pages (Settings) starts folded. It opens when you go to the section or one of
+ * its pages, and its chevron opens or folds it without leaving the page.
+ */
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
+  const baseId = useId();
+  // What the person chose with a chevron; until then a section is open only while you are in it.
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
   // On a sub-page the section keeps its pill too, so the menu shows both levels.
   const inSection = (item: NavItem) =>
     item.children?.some((c) => pathname === c.to || pathname.startsWith(`${c.to}/`)) ?? false;
+  const isOpen = (item: NavItem) => chosen[item.to] ?? (inSection(item) || pathname === item.to);
+  const setOpen = (item: NavItem, open: boolean) =>
+    setChosen((current) => ({ ...current, [item.to]: open }));
+
   return (
     <ul className="space-y-1">
-      {items.map((item) => (
-        <li key={item.to}>
+      {items.map((item, index) => (
+        <li key={item.to} className="relative">
           <NavLink
             to={item.to}
             end={item.end ?? Boolean(item.children)}
-            className={({ isActive }) => itemClass({ isActive: isActive || inSection(item) })}
-            onClick={onNavigate}
+            className={({ isActive }) =>
+              `${itemClass({ isActive: isActive || inSection(item) })} ${item.children ? 'pr-12' : ''}`
+            }
+            onClick={() => {
+              if (item.children) setOpen(item, true);
+              onNavigate?.();
+            }}
           >
             <Icon name={item.icon} />
             {item.label}
           </NavLink>
           {item.children && (
-            <ul className="border-nav-rule mt-1 mr-3 ml-[2.375rem] border-l">
+            <Button
+              aria-label={t('staffNav.subPages', { name: item.label })}
+              aria-expanded={isOpen(item)}
+              aria-controls={`${baseId}-${index}`}
+              onPress={() => setOpen(item, !isOpen(item))}
+              className="text-nav-muted data-[hovered]:text-nav-strong data-[focus-visible]:outline-focus-ring absolute top-1 right-4 inline-flex size-8 cursor-default items-center justify-center rounded-[4px] outline-none data-[focus-visible]:outline-2 data-[hovered]:bg-black/5"
+            >
+              <Icon
+                name="chevronRight"
+                className={`size-4 transition-transform ${isOpen(item) ? 'rotate-90' : ''}`}
+              />
+            </Button>
+          )}
+          {item.children && isOpen(item) && (
+            <ul
+              id={`${baseId}-${index}`}
+              className="border-nav-rule mt-1 mr-3 ml-[2.375rem] border-l"
+            >
               {item.children.map((child) => (
                 <li key={child.to}>
                   <NavLink to={child.to} className={subItemClass} onClick={onNavigate}>
