@@ -26,7 +26,7 @@ describe('routes', () => {
     const api = mockApi({});
     renderRoute('/');
     const staffLinks = screen.getAllByRole('link', { name: 'Staff sign-in' });
-    expect(staffLinks).toHaveLength(2);
+    expect(staffLinks).toHaveLength(1);
     for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
     expect(api).not.toHaveBeenCalled();
   });

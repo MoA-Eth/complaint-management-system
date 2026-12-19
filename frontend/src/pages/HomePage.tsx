@@ -4,9 +4,8 @@ import { Link } from 'react-router';
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
 /**
- * The one front door: a complaint for the public, tracking for people who already made one, and
- * a way in for Ministry staff. Public actions come first; staff sign-in is a quiet link, so nobody
- * thinks they need an account to complain.
+ * The one front door: start a complaint or track one. Staff sign in from the header link, so
+ * nobody thinks they need an account to complain.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -38,51 +37,24 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="page-width grid gap-x-12 gap-y-10 py-10 sm:py-14 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
-          <h2 className="heading-l">{t('home.howTitle')}</h2>
-          <ol className="mt-6 space-y-6">
-            {STEPS.map((step, index) => (
-              <li key={step} className="flex gap-4">
-                <span
-                  aria-hidden
-                  className="border-brand text-brand flex size-10 shrink-0 items-center justify-center border-2 text-lg font-bold"
-                >
-                  {index + 1}
-                </span>
-                <div>
-                  <h3 className="heading-m">{t(`home.${step}Title`)}</h3>
-                  <p className="text-ink-muted mt-1">{t(`home.${step}Body`)}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <h2 className="heading-l mt-12">{t('home.aboutTitle')}</h2>
-          <ul className="mt-4 list-disc space-y-1 pl-6">
-            <li>{t('home.useFor1')}</li>
-            <li>{t('home.useFor2')}</li>
-            <li>{t('home.useFor3')}</li>
-          </ul>
-        </div>
-
-        <aside className="space-y-6" aria-label={t('home.asideLabel')}>
-          <div className="border-brand bg-surface-muted border-t-4 p-5">
-            <h2 className="heading-m">{t('home.alreadyTitle')}</h2>
-            <p className="mt-2">{t('home.alreadyBody')}</p>
-            <p className="mt-3">
-              <Link to="/complaints/track">{t('home.alreadyLink')}</Link>
-            </p>
-          </div>
-          <div className="border-rule border-t-4 p-5">
-            <h2 className="heading-m">{t('home.staffTitle')}</h2>
-            <p className="mt-2">{t('home.staffBody')}</p>
-            <p className="mt-3">
-              <Link to="/app/login">{t('home.staffLink')}</Link>
-            </p>
-          </div>
-        </aside>
-      </div>
+      <section aria-labelledby="home-how" className="page-width py-10 sm:py-12">
+        <h2 id="home-how" className="heading-m">
+          {t('home.howTitle')}
+        </h2>
+        <ol className="mt-5 grid gap-6 sm:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex gap-3">
+              <span
+                aria-hidden
+                className="border-brand text-brand flex size-9 shrink-0 items-center justify-center border-2 font-bold"
+              >
+                {index + 1}
+              </span>
+              <p>{t(`home.${step}`)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </>
   );
 }
