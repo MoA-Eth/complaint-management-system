@@ -30,7 +30,7 @@ import {
   type ReportIds,
   type Upload,
 } from './reports.js';
-import type { UserWithTemporaryPassword } from '../../src/users/users.service.js';
+import type { UserListItem, UserWithTemporaryPassword } from '../../src/users/users.service.js';
 import type { AdminWorkUnit, PublicWorkUnit } from '../../src/work-units/work-units.service.js';
 
 const PASSWORD = 'green fields of teff 2026';
@@ -310,6 +310,57 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const officer = await signIn((await createStaff('OFFICER')).email);
       await officer.get('/api/staff/dashboard').expect(200);
       await officer.get('/api/staff/complaints').expect(200);
+    });
+  });
+
+  describe('forgot password', () => {
+    it('flags the account for administrators, giving everyone the same answer', async () => {
+      const officer = await createStaff('OFFICER', `Forgetful ${run}`);
+      await http().post('/api/auth/forgot-password').send({ email: officer.email }).expect(403); // no CSRF header
+      const known = await http()
+        .post('/api/auth/forgot-password')
+        .set(CSRF)
+        .send({ email: `  ${officer.email.toUpperCase()} ` })
+        .expect(202);
+      const unknown = await http()
+        .post('/api/auth/forgot-password')
+        .set(CSRF)
+        .send({ email: `nobody.${run}@moa.test` })
+        .expect(202);
+      expect(unknown.text).toBe(known.text);
+
+      const logged = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'auth.password_reset_requested', entityId: officer.id },
+      });
+      expect(logged.actorType).toBe('PUBLIC');
+
+      const admin = await signIn((await createStaff('ADMIN')).email);
+      const listed = await admin
+        .get('/api/staff/users')
+        .query({ status: 'reset_requested', q: `forgetful ${run}` })
+        .expect(200);
+      const page: { items: UserListItem[]; total: number } = listed.body;
+      expect(page.total).toBe(1);
+      expect(page.items[0].resetRequestedAt).not.toBeNull();
+
+      await admin.post(`/api/staff/users/${officer.id}/reset-password`).set(CSRF).expect(200);
+      const after = await admin
+        .get('/api/staff/users')
+        .query({ status: 'reset_requested', q: `forgetful ${run}` })
+        .expect(200);
+      expect(after.body.total).toBe(0);
+    });
+
+    it('clears the request when the user signs in after all', async () => {
+      const officer = await createStaff('OFFICER');
+      await http()
+        .post('/api/auth/forgot-password')
+        .set(CSRF)
+        .send({ email: officer.email })
+        .expect(202);
+      await signIn(officer.email);
+      const user = await prisma.staffUser.findUniqueOrThrow({ where: { id: officer.id } });
+      expect(user.resetRequestedAt).toBeNull();
     });
   });
 

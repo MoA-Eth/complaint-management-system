@@ -232,6 +232,8 @@ export interface UserListItem {
   mustChangePassword: boolean;
   lockedUntil: string | null;
   lastLoginAt: string | null;
+  /** When they asked on the sign-in page for a new password. */
+  resetRequestedAt: string | null;
   createdAt: string;
 }
 
@@ -243,7 +245,13 @@ export interface UserWithTemporaryPassword {
 const USERS_KEY = ['staff', 'users'] as const;
 
 /** Account states an administrator can filter by; locked and not-signed-in-yet are active accounts. */
-export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export const USER_STATUSES = [
+  'active',
+  'disabled',
+  'locked',
+  'awaiting_password',
+  'reset_requested',
+] as const;
 export const USERS_PAGE_SIZE = 25;
 
 export interface UserFilters {
@@ -251,6 +259,18 @@ export interface UserFilters {
   role?: string;
   status?: string;
   page?: number;
+}
+
+/** How many people asked for a new password; administrators only. */
+export function useResetRequestCount(enabled: boolean) {
+  return useQuery({
+    queryKey: [...USERS_KEY, 'resetRequests'],
+    queryFn: () =>
+      api.get<Page<UserListItem>>('/staff/users', { status: 'reset_requested', pageSize: 1 }),
+    select: (page) => page.total,
+    enabled,
+    refetchInterval: 5 * 60_000,
+  });
 }
 
 export function useUsers(filters: UserFilters) {

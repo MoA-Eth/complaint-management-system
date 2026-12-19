@@ -10,6 +10,10 @@ import {
   sentBody,
 } from '@/test/render';
 
+/** Index of the first POST: other requests (menu badges, lists) come and go around it. */
+const firstPost = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
+
 /** A one-page list response, as the staff list endpoints return. */
 const pageOf = <T,>(items: T[], pageSize = 25) => ({
   items,
@@ -372,7 +376,7 @@ describe('users and roles', () => {
     expect(within(issued).getByTestId('temporary-password')).toHaveTextContent(
       'kR7m-X4pQ-2sNa-Hb9c',
     );
-    expect(sentBody(fetchMock, 2)).toEqual({
+    expect(sentBody(fetchMock, firstPost(fetchMock))).toEqual({
       email: 'sara@moa.test',
       fullName: 'Sara Haile',
       role: 'OFFICER',
@@ -504,7 +508,7 @@ describe('settings and categories', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(sentBody(fetchMock, 2)).toEqual({
+    expect(sentBody(fetchMock, firstPost(fetchMock))).toEqual({
       parentId: 'cat-service',
       nameEn: 'Late payment',
       nameAm: null,

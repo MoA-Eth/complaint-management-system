@@ -25,6 +25,8 @@ model StaffUser {
   lockedUntil         DateTime?      @map("locked_until") @db.Timestamptz(3)
   lastLoginAt         DateTime?      @map("last_login_at") @db.Timestamptz(3)
   passwordChangedAt   DateTime?      @map("password_changed_at") @db.Timestamptz(3)
+  /// The user asked on the sign-in page for a new password. Cleared by a reset or a sign-in.
+  resetRequestedAt    DateTime?      @map("reset_requested_at") @db.Timestamptz(3)
   createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions            StaffSession[]

@@ -15,6 +15,7 @@ import {
 } from 'react-aria-components';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
+import { useResetRequestCount } from '@/api/staff';
 import { IconButton, SmallButton } from '@/components/staff/controls';
 import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from '@/components/staff/Icon';
@@ -28,11 +29,39 @@ interface NavItem {
   label: string;
   icon: IconName;
   end?: boolean;
-  children?: { to: string; label: string }[];
+  children?: { to: string; label: string; badge?: Badge }[];
+  badge?: Badge;
+}
+
+/** A count beside a menu link, e.g. password requests waiting. */
+interface Badge {
+  count: number;
+  label: string;
+}
+
+function NavBadge({ badge }: { badge?: Badge }) {
+  if (!badge || badge.count === 0) return null;
+  return (
+    <>
+      {' '}
+      <span
+        aria-hidden="true"
+        className="bg-brand ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold text-white"
+      >
+        {badge.count}
+      </span>
+      <span className="sr-only">({badge.label})</span>
+    </>
+  );
 }
 
 function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   const { t } = useTranslation();
+  const resetRequests = useResetRequestCount(user.role === 'ADMIN').data ?? 0;
+  const requestsBadge = {
+    count: resetRequests,
+    label: t('staffNav.resetRequests', { count: resetRequests }),
+  };
   return {
     work: [
       { to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard', end: true },
@@ -47,8 +76,9 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
               to: '/app/settings',
               label: t('staffNav.settings'),
               icon: 'settings',
+              badge: requestsBadge,
               children: [
-                { to: '/app/settings/users', label: t('staffNav.users') },
+                { to: '/app/settings/users', label: t('staffNav.users'), badge: requestsBadge },
                 { to: '/app/settings/categories', label: t('staffNav.categories') },
                 { to: '/app/settings/work-units', label: t('staffNav.workUnits') },
               ],
@@ -110,6 +140,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
           >
             <Icon name={item.icon} />
             {item.label}
+            {!isOpen(item) && <NavBadge badge={item.badge} />}
           </NavLink>
           {item.children && (
             <Button
@@ -132,8 +163,13 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
             >
               {item.children.map((child) => (
                 <li key={child.to}>
-                  <NavLink to={child.to} className={subItemClass} onClick={onNavigate}>
+                  <NavLink
+                    to={child.to}
+                    className={(state) => `${subItemClass(state)} flex items-center gap-2`}
+                    onClick={onNavigate}
+                  >
                     {child.label}
+                    <NavBadge badge={child.badge} />
                   </NavLink>
                 </li>
               ))}

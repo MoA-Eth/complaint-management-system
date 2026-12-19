@@ -10,6 +10,7 @@ import {
   useUsers,
   type UserListItem,
   type UserWithTemporaryPassword,
+  useResetRequestCount,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
@@ -40,6 +41,7 @@ const STATUS_LABELS = {
   disabled: 'users.disabled',
   locked: 'users.locked',
   awaiting_password: 'users.awaitingPassword',
+  reset_requested: 'users.resetRequested',
 } as const satisfies Record<(typeof USER_STATUSES)[number], string>;
 
 type Mode =
@@ -56,6 +58,7 @@ function UserStatus({ user }: { user: UserListItem }) {
       <Tag tone="success">{t('users.active')}</Tag>
       {user.lockedUntil && <Tag tone="danger">{t('users.locked')}</Tag>}
       {user.mustChangePassword && <Tag tone="warning">{t('users.awaitingPassword')}</Tag>}
+      {user.resetRequestedAt && <Tag tone="info">{t('users.resetRequested')}</Tag>}
     </span>
   );
 }
@@ -234,9 +237,20 @@ function ResetConfirm({
   onIssued: (r: UserWithTemporaryPassword) => void;
 }) {
   const { t } = useTranslation();
+  const { i18n } = useTranslation();
   const reset = useResetPassword();
   return (
     <>
+      {user.resetRequestedAt && (
+        <div className="mb-4 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
+          <p className="font-semibold">
+            {t('users.requestedAt', {
+              time: formatDateTime(user.resetRequestedAt, i18n.language),
+            })}
+          </p>
+          <p className="mt-1">{t('users.checkIdentity')}</p>
+        </div>
+      )}
       <p>{t('users.resetBody', { name: user.fullName })}</p>
       <ul className="my-4 list-disc space-y-1 pl-5">
         <li>{t('users.resetEffect1')}</li>
@@ -269,6 +283,7 @@ export function UsersPage() {
     page: list.page,
   });
   const showing = useShowing(users.data);
+  const resetRequests = useResetRequestCount(true).data ?? 0;
   const [mode, setMode] = useState<Mode | null>(null);
   const close = () => setMode(null);
 
@@ -325,6 +340,15 @@ export function UsersPage() {
         }}
         filters={toolbarFilters}
       />
+
+      {resetRequests > 0 && list.filter('status') !== 'reset_requested' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
+          <p className="font-semibold">{t('users.requestsWaiting', { count: resetRequests })}</p>
+          <SmallButton onPress={() => list.update({ status: 'reset_requested' })}>
+            {t('users.showRequests')}
+          </SmallButton>
+        </div>
+      )}
 
       <ResultBar
         summary={

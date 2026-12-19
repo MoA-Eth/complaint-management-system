@@ -49,6 +49,13 @@ export function useLogin() {
   });
 }
 
+/** "Forgot password": the answer is the same whether or not the address has an account. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: { email: string }) => api.post<void>('/auth/forgot-password', body),
+  });
+}
+
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({

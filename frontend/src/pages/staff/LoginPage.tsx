@@ -117,7 +117,9 @@ export function LoginPage() {
       </form>
       <div className="bg-surface-muted text-ink-muted mt-8 flex gap-3 rounded-[var(--radius-control)] p-4 text-sm">
         <Icon name="key" className="mt-0.5 size-4" />
-        <p>{t('login.forgot')}</p>
+        <p>
+          {t('login.forgot')} <Link to="/app/forgot-password">{t('login.forgotLink')}</Link>
+        </p>
       </div>
       <p className="border-rule mt-8 border-t pt-6 text-sm">
         <Link to="/" className="inline-flex items-center gap-1">

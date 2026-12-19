@@ -220,6 +220,8 @@
     "dashboard": "Dashboard",
     "complaints": "Complaints",
     "reports": "Reports",
+    "resetRequests_one": "{{count}} person asked for a new password",
+    "resetRequests_other": "{{count}} people asked for a new password",
     "administration": "Administration",
     "audit": "Audit log",
     "settings": "Settings",
@@ -267,8 +269,20 @@
     "invalid": "The email address or password is not correct.",
     "locked": "Too many wrong passwords were entered for this account. Try again after {{time}}, or ask an administrator to reset your password.",
     "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
-    "forgot": "Forgotten your password? Ask an administrator to reset it. They will give you a temporary password.",
+    "forgot": "Forgotten your password?",
+    "forgotLink": "Ask for a new one",
     "publicLink": "Go to the public complaints site"
+  },
+  "forgotPassword": {
+    "title": "Forgotten your password?",
+    "lead": "Enter your work email address. We will let the administrators know, and one of them will give you a temporary password.",
+    "email": "Work email address",
+    "submit": "Ask for a new password",
+    "sending": "Sending…",
+    "sentTitle": "Request sent",
+    "sentBody": "If {{email}} belongs to a staff account, the administrators can now see your request.",
+    "sentNext": "An administrator will check it is you, then give you a temporary password in person or by phone. If it is urgent, contact an administrator directly.",
+    "backToSignIn": "Back to sign in"
   },
   "staffAuth": {
     "headline": "Handle reports of corruption and maladministration",
@@ -435,7 +449,8 @@
       "login_failed": "Sign-in failed",
       "account_locked": "Account locked after wrong passwords",
       "logout": "Signed out",
-      "password_changed": "Password changed"
+      "password_changed": "Password changed",
+      "password_reset_requested": "New password asked for on the sign-in page"
     },
     "user": {
       "created": "User added",
@@ -510,6 +525,12 @@
     "disabled": "Disabled",
     "locked": "Locked",
     "awaitingPassword": "Not signed in yet",
+    "resetRequested": "Asked for a new password",
+    "requestedAt": "They asked for a new password on the sign-in page ({{time}}).",
+    "checkIdentity": "Anyone can send this request, so check it is really them first, for example by calling a number you already have for them.",
+    "requestsWaiting_one": "{{count}} person asked for a new password.",
+    "requestsWaiting_other": "{{count}} people asked for a new password.",
+    "showRequests": "Show them",
     "edit": "Change",
     "reset": "Reset password",
     "create": "Add user",

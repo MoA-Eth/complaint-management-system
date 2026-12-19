@@ -19,6 +19,8 @@ export interface UserListItem {
   mustChangePassword: boolean;
   lockedUntil: string | null;
   lastLoginAt: string | null;
+  /** When the user asked on the sign-in page for a new password; null if they have not. */
+  resetRequestedAt: string | null;
   createdAt: string;
 }
 
@@ -37,6 +39,7 @@ const toItem = (user: StaffUser, now = new Date()): UserListItem => ({
   mustChangePassword: user.mustChangePassword,
   lockedUntil: user.lockedUntil && user.lockedUntil > now ? user.lockedUntil.toISOString() : null,
   lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+  resetRequestedAt: user.isActive ? (user.resetRequestedAt?.toISOString() ?? null) : null,
   createdAt: user.createdAt.toISOString(),
 });
 
@@ -70,6 +73,10 @@ export class UsersService {
       case 'awaiting_password':
         where.isActive = true;
         where.mustChangePassword = true;
+        break;
+      case 'reset_requested':
+        where.isActive = true;
+        where.resetRequestedAt = { not: null };
         break;
       case undefined:
         break;
@@ -232,6 +239,7 @@ export class UsersService {
           mustChangePassword: true,
           failedLoginAttempts: 0,
           lockedUntil: null,
+          resetRequestedAt: null,
         },
       });
       await tx.staffSession.deleteMany({ where: { userId: id } });

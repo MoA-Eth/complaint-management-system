@@ -52,7 +52,13 @@ export class UpdateUserDto {
   isActive?: boolean;
 }
 
-export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export const USER_STATUSES = [
+  'active',
+  'disabled',
+  'locked',
+  'awaiting_password',
+  'reset_requested',
+] as const;
 export type UserStatusFilter = (typeof USER_STATUSES)[number];
 
 export class ListUsersDto extends PageQueryDto {
@@ -71,7 +77,8 @@ export class ListUsersDto extends PageQueryDto {
 
   @ApiPropertyOptional({
     enum: USER_STATUSES,
-    description: 'locked and awaiting_password only match accounts that can still sign in',
+    description:
+      'locked, awaiting_password and reset_requested only match accounts that can still sign in',
   })
   @IsOptional()
   @Transform(trimOrUndefined)
