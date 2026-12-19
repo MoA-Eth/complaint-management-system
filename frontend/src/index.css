@@ -220,3 +220,16 @@
     }
   }
 }
+
+/* Staff pages: headings one step smaller, to sit with the denser type there. */
+@layer components {
+  [data-area='staff'] .heading-xl {
+    font-size: 1.75rem;
+  }
+  [data-area='staff'] .heading-l {
+    font-size: 1.5rem;
+  }
+  [data-area='staff'] .heading-m {
+    font-size: 1.125rem;
+  }
+}
