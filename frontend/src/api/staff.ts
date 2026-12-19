@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StaffRole } from './auth';
-import { api } from './client';
+import { api, withQuery } from './client';
 import type { ComplaintStatus, EvidenceOption, IncidentStatus, LocalizedName } from './complaints';
 
 export const CHANNELS = ['WEB', 'SMS'] as const;
@@ -32,6 +32,37 @@ export function useDashboard() {
     refetchInterval: 5 * 60_000,
   });
 }
+
+// ---- Reports ------------------------------------------------------------------------------
+
+/** Counts for complaints received in a period; never names or phone numbers. */
+export interface ReportSummary {
+  from: string;
+  to: string;
+  totals: {
+    received: number;
+    open: number;
+    resolved: number;
+    rejected: number;
+    anonymous: number;
+    sensitive: number;
+  };
+  averageDaysToClose: number | null;
+  generatedAt: string;
+}
+
+export function useReportSummary(from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['staff', 'reports', 'summary', from, to],
+    queryFn: () => api.get<ReportSummary>(withQuery('/staff/reports/summary', { from, to })),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The CSV download. The API records each download in the audit log. */
+export const reportCsvUrl = (from: string, to: string) =>
+  `/api${withQuery('/staff/reports/summary.csv', { from, to })}`;
 
 // ---- Complaints ---------------------------------------------------------------------------
 

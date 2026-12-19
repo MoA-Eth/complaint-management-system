@@ -37,6 +37,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
     work: [
       { to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard', end: true },
       { to: '/app/complaints', label: t('staffNav.complaints'), icon: 'inbox' },
+      { to: '/app/reports', label: t('staffNav.reports'), icon: 'report' },
     ],
     admin:
       user.role === 'ADMIN'
@@ -448,7 +449,7 @@ export function StaffLayout() {
       </a>
 
       {/* Wide screens: fixed side menu */}
-      <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden">
         <BrandStripe />
         <div className="border-nav-rule border-b px-4 py-4">
           <Brand onDark />
@@ -459,7 +460,7 @@ export function StaffLayout() {
       </aside>
 
       {/* Phones and tablets: top bar with a menu drawer */}
-      <header className="border-rule bg-surface sticky top-0 z-30 border-b lg:hidden">
+      <header className="border-rule bg-surface sticky top-0 z-30 border-b lg:hidden print:hidden">
         <BrandStripe />
         <div className="flex items-center justify-between gap-3 px-4 py-2">
           <Brand />
@@ -498,7 +499,9 @@ export function StaffLayout() {
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <div className="mx-auto w-full max-w-[80rem] space-y-3 p-3 sm:space-y-4 sm:p-4">
-          <TopBar user={user} setSlot={setSlotElement} claimed={claims > 0} />
+          <div className="print:hidden">
+            <TopBar user={user} setSlot={setSlotElement} claimed={claims > 0} />
+          </div>
           <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
             {isRecord(location.state) && location.state.flash === 'passwordChanged' && (
               <output className="mb-6 block rounded-[var(--radius-control)] border-l-4 border-[#1a7f4b] bg-[#e7f5ee] px-4 py-3">

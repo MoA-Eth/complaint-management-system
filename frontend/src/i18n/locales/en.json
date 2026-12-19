@@ -219,6 +219,7 @@
     "workspace": "Staff",
     "dashboard": "Dashboard",
     "complaints": "Complaints",
+    "reports": "Reports",
     "administration": "Administration",
     "audit": "Audit log",
     "settings": "Settings",
@@ -303,6 +304,35 @@
     "tooShort": "Use at least 12 characters",
     "mismatch": "The two new passwords do not match",
     "changed": "Your password has been changed. You have been signed out everywhere else."
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Counts of complaints received in a period. Reports never include names or phone numbers.",
+    "period": "Period",
+    "presets": "Quick periods",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "lastQuarter": "Last quarter",
+    "thisYear": "This year",
+    "from": "From",
+    "to": "To",
+    "badRange": "The “To” date must be on or after the “From” date.",
+    "pickDates": "Choose both dates to see the report.",
+    "heading": "Complaints received {{from}} to {{to}}",
+    "generated": "Figures as of {{time}}. Open, resolved and rejected count the complaints received in the period, as they stand now.",
+    "received": "Received",
+    "open": "Still open",
+    "resolved": "Resolved or closed",
+    "rejected": "Rejected",
+    "anonymous": "Anonymous",
+    "sensitive": "Sensitive tip types",
+    "averageDays": "Average days to close",
+    "days": "{{days}} days",
+    "notYet": "None closed",
+    "percentOfReceived": "{{percent}}% of received",
+    "download": "Download CSV",
+    "print": "Print",
+    "downloadNote": "Downloads are recorded in the audit log."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -419,6 +449,9 @@
     "work_unit": {
       "created": "Work unit added",
       "updated": "Work unit changed"
+    },
+    "report": {
+      "downloaded": "Report downloaded"
     }
   },
   "auditGroups": {
@@ -426,7 +459,8 @@
     "auth": "Sign-in and passwords",
     "user": "Users",
     "category": "Categories",
-    "work_unit": "Work units"
+    "work_unit": "Work units",
+    "report": "Reports"
   },
   "audit": {
     "title": "Audit log",

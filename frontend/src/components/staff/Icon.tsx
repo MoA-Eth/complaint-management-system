@@ -2,6 +2,8 @@
 const paths = {
   dashboard: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
   inbox: 'M4 13l2.5-8h11L20 13M4 13v6h16v-6M4 13h5l1 2h4l1-2h5',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  report: 'M5 20V10M10 20V4M15 20v-7M20 20H4',
   audit: 'M7 4h10v16H7zM10 8h4M10 12h4M10 16h2',
   settings:
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',

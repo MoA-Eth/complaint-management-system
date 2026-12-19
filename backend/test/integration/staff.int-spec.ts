@@ -19,8 +19,10 @@ import type {
   StaffComplaintListItem,
 } from '../../src/complaints/dto/staff-complaint-views.js';
 import type { DashboardSummary } from '../../src/dashboard/dashboard.service.js';
+import type { ReportSummary } from '../../src/reports/reports.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import {
+  confidential,
   PDF_BYTES,
   postReport,
   reportIds,
@@ -89,13 +91,16 @@ describe('Staff sign-in, users and modules (real database)', () => {
   });
 
   describe('protection by default', () => {
-    it.each(['/api/staff/dashboard', '/api/staff/complaints', '/api/staff/users', '/api/auth/me'])(
-      'GET %s needs a signed-in user',
-      async (path) => {
-        const res = await http().get(path).expect(401);
-        expect(res.body.code).toBe('UNAUTHENTICATED');
-      },
-    );
+    it.each([
+      '/api/staff/dashboard',
+      '/api/staff/reports/summary',
+      '/api/staff/complaints',
+      '/api/staff/users',
+      '/api/auth/me',
+    ])('GET %s needs a signed-in user', async (path) => {
+      const res = await http().get(path).expect(401);
+      expect(res.body.code).toBe('UNAUTHENTICATED');
+    });
 
     it('rejects a made-up session cookie', async () => {
       await http().get('/api/auth/me').set('Cookie', 'cms_session=not-a-real-session').expect(401);
@@ -600,6 +605,74 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(summary.byTipType.map((row) => row.name?.en)).toContain(
         'Asking for or accepting a bribe',
       );
+    });
+  });
+
+  describe('reports', () => {
+    /** A day no other test files reports on, so the counts are ours alone. */
+    const day = new Date(Date.UTC(1990, 0, 1) + Math.floor(Math.random() * 10_000) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const at = (hours: number) => new Date(`${day}T00:00:00+03:00`).getTime() + hours * 3_600_000;
+
+    async function fileOn(hours: number, data: Record<string, unknown>, overrides = {}) {
+      const { referenceNumber } = await submitComplaint(overrides);
+      await prisma.complaint.update({
+        where: { referenceNumber },
+        data: { receivedAt: new Date(at(hours)), statusChangedAt: new Date(at(hours)), ...data },
+      });
+    }
+
+    it('counts complaints received in the period, without personal data', async () => {
+      await fileOn(1, { status: 'RESOLVED', statusChangedAt: new Date(at(1 + 48)) });
+      await fileOn(2, { status: 'CLOSED', statusChangedAt: new Date(at(2 + 24)) });
+      await fileOn(3, { status: 'REJECTED' });
+      await fileOn(4, {}, { ...confidential });
+      await fileOn(-1, {}); // the day before: left out
+
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      const res = await officer
+        .get('/api/staff/reports/summary')
+        .query({ from: day, to: day })
+        .expect(200);
+      const report: ReportSummary = res.body;
+      expect(report).toMatchObject({
+        from: day,
+        to: day,
+        totals: { received: 4, open: 1, resolved: 2, rejected: 1, anonymous: 3, sensitive: 4 },
+        averageDaysToClose: 1.5,
+      });
+      expect(JSON.stringify(report)).not.toContain('Abebe');
+    });
+
+    it('audits each CSV download', async () => {
+      const officerUser = await createStaff('OFFICER');
+      const officer = await signIn(officerUser.email);
+      const res = await officer
+        .get('/api/staff/reports/summary.csv')
+        .query({ from: day, to: day })
+        .expect(200);
+      expect(res.get('Content-Type')).toMatch(/^text\/csv/);
+      expect(res.get('Content-Disposition')).toBe(
+        `attachment; filename="complaints-summary-${day}-to-${day}.csv"`,
+      );
+      expect(res.text.startsWith('\uFEFFMeasure,Value')).toBe(true);
+      expect(res.text).toContain(`Period from,${day}`);
+
+      const logged = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'report.downloaded', actorId: officerUser.id },
+      });
+      expect(logged.after).toEqual({ from: day, to: day, format: 'csv' });
+    });
+
+    it('rejects a period that ends before it starts', async () => {
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      const res = await officer
+        .get('/api/staff/reports/summary')
+        .query({ from: '2026-12-10', to: '2026-12-01' })
+        .expect(400);
+      expect(res.body.errors.to).toBeDefined();
+      await officer.get('/api/staff/reports/summary').query({ from: 'soon' }).expect(400);
     });
   });
 

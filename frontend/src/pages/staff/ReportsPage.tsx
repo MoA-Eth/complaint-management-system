@@ -1,0 +1,195 @@
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
+import { reportCsvUrl, useReportSummary } from '@/api/staff';
+import { StatTile } from '@/components/staff/charts';
+import { DateInput, PageHeader, SmallButton } from '@/components/staff/controls';
+import { QueryError } from '@/components/staff/QueryError';
+import { formatCalendarDate, formatDateTime, formatNumber } from '@/lib/format';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Today in Addis Ababa, as YYYY-MM-DD. */
+function addisToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Addis_Ababa' }).format(now);
+}
+
+const iso = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+
+type Preset = 'thisMonth' | 'lastMonth' | 'lastQuarter' | 'thisYear';
+const PRESETS: Preset[] = ['thisMonth', 'lastMonth', 'lastQuarter', 'thisYear'];
+
+/** Calendar periods; the current ones run up to today. */
+export function presetRange(preset: Preset, today: string): { from: string; to: string } {
+  const year = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7)) - 1;
+  if (preset === 'thisMonth') return { from: iso(year, m, 1), to: today };
+  if (preset === 'lastMonth') return { from: iso(year, m - 1, 1), to: iso(year, m, 0) };
+  if (preset === 'lastQuarter') {
+    const start = Math.floor(m / 3) * 3 - 3;
+    return { from: iso(year, start, 1), to: iso(year, start + 3, 0) };
+  }
+  return { from: iso(year, 0, 1), to: today };
+}
+
+export function ReportsPage() {
+  const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const today = addisToday();
+  const fallback = presetRange('thisMonth', today);
+  const from = params.get('from') ?? fallback.from;
+  const to = params.get('to') ?? fallback.to;
+
+  const complete = DATE.test(from) && DATE.test(to);
+  const ordered = complete && from <= to;
+  const report = useReportSummary(from, to, ordered);
+  const data = ordered ? report.data : undefined;
+
+  const setPeriod = (next: { from?: string; to?: string }) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        copy.set('from', next.from ?? from);
+        copy.set('to', next.to ?? to);
+        return copy;
+      },
+      { replace: true },
+    );
+  const activePreset = PRESETS.find((preset) => {
+    const range = presetRange(preset, today);
+    return range.from === from && range.to === to;
+  });
+
+  const percent = (count: number) =>
+    data && data.totals.received > 0
+      ? t('reports.percentOfReceived', {
+          percent: Math.round((count / data.totals.received) * 100),
+        })
+      : undefined;
+
+  return (
+    <>
+      <PageHeader
+        title={t('reports.title')}
+        description={t('reports.description')}
+        actions={
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <SmallButton
+              variant="primary"
+              icon="download"
+              isDisabled={!data}
+              onPress={() => window.location.assign(reportCsvUrl(from, to))}
+            >
+              {t('reports.download')}
+            </SmallButton>
+            <SmallButton variant="neutral" isDisabled={!data} onPress={() => window.print()}>
+              {t('reports.print')}
+            </SmallButton>
+          </div>
+        }
+      />
+
+      <section
+        aria-labelledby="report-period"
+        className="border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 print:hidden"
+      >
+        <h2 id="report-period" className="text-lg font-semibold">
+          {t('reports.period')}
+        </h2>
+        <fieldset className="mt-3 flex flex-wrap gap-2">
+          <legend className="sr-only">{t('reports.presets')}</legend>
+          {PRESETS.map((preset) => (
+            <SmallButton
+              key={preset}
+              variant={activePreset === preset ? 'primary' : 'secondary'}
+              aria-pressed={activePreset === preset}
+              onPress={() => setPeriod(presetRange(preset, today))}
+            >
+              {t(`reports.${preset}`)}
+            </SmallButton>
+          ))}
+        </fieldset>
+        <div className="mt-4 grid max-w-md grid-cols-2 gap-3">
+          <DateInput
+            id="report-from"
+            label={t('reports.from')}
+            value={from}
+            onChange={(value) => setPeriod({ from: value })}
+          />
+          <DateInput
+            id="report-to"
+            label={t('reports.to')}
+            value={to}
+            onChange={(value) => setPeriod({ to: value })}
+          />
+        </div>
+        {!complete && <p className="text-ink-muted mt-3">{t('reports.pickDates')}</p>}
+        {complete && !ordered && (
+          <p role="alert" className="text-error mt-3 font-semibold">
+            {t('reports.badRange')}
+          </p>
+        )}
+      </section>
+
+      {ordered && report.isPending && <p>{t('common.loading')}</p>}
+      {ordered && report.isError && (
+        <QueryError error={report.error} onRetry={() => void report.refetch()} />
+      )}
+
+      {data && (
+        <section aria-labelledby="report-heading" aria-busy={report.isFetching}>
+          <h2 id="report-heading" className="text-xl font-semibold">
+            {t('reports.heading', {
+              from: formatCalendarDate(data.from, i18n.language),
+              to: formatCalendarDate(data.to, i18n.language),
+            })}
+          </h2>
+          <p className="text-ink-muted mt-1">
+            {t('reports.generated', { time: formatDateTime(data.generatedAt, i18n.language) })}
+          </p>
+
+          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 print:grid-cols-4">
+            <StatTile label={t('reports.received')} value={data.totals.received} />
+            <StatTile
+              label={t('reports.open')}
+              value={data.totals.open}
+              note={percent(data.totals.open)}
+            />
+            <StatTile
+              label={t('reports.resolved')}
+              value={data.totals.resolved}
+              note={percent(data.totals.resolved)}
+            />
+            <StatTile
+              label={t('reports.rejected')}
+              value={data.totals.rejected}
+              note={percent(data.totals.rejected)}
+            />
+            <StatTile
+              label={t('reports.anonymous')}
+              value={data.totals.anonymous}
+              note={percent(data.totals.anonymous)}
+            />
+            <StatTile
+              label={t('reports.sensitive')}
+              value={data.totals.sensitive}
+              note={percent(data.totals.sensitive)}
+            />
+            <StatTile
+              label={t('reports.averageDays')}
+              value={data.averageDaysToClose ?? 0}
+              display={
+                data.averageDaysToClose === null
+                  ? t('reports.notYet')
+                  : t('reports.days', {
+                      days: formatNumber(data.averageDaysToClose, i18n.language),
+                    })
+              }
+            />
+          </div>
+          <p className="text-ink-muted mt-4 text-sm print:hidden">{t('reports.downloadNote')}</p>
+        </section>
+      )}
+    </>
+  );
+}
