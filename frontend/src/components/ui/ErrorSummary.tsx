@@ -35,7 +35,12 @@ export function ErrorSummary({ errors, message }: { errors: SummaryError[]; mess
       tabIndex={-1}
       role="alert"
       aria-labelledby="error-summary-title"
-      className="border-error focus-visible:outline-focus mb-8 border-4 p-4 outline-none focus-visible:outline-3 sm:p-5"
+      className={
+        'border-error focus-visible:outline-focus mb-8 border-4 p-4 outline-none focus-visible:outline-3 sm:p-5 ' +
+        // Staff pages: a lighter, rounded box with a red edge on the left.
+        'in-data-[area=staff]:rounded-[var(--radius-control)] in-data-[area=staff]:border in-data-[area=staff]:border-l-4 ' +
+        'in-data-[area=staff]:focus-visible:outline-focus-ring in-data-[area=staff]:bg-[#fdf3f2] in-data-[area=staff]:focus-visible:outline-2'
+      }
     >
       <h2 id="error-summary-title" className="heading-m">
         {t('common.errorSummaryTitle')}

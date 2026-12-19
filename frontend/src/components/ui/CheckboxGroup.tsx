@@ -71,10 +71,7 @@ export function CheckboxGroup({
                 <>
                   <span
                     aria-hidden
-                    className={
-                      choiceBoxClass({ invalid, isFocusVisible, isHovered }) +
-                      (isSelected ? ' !border-brand bg-brand text-white' : '')
-                    }
+                    className={choiceBoxClass({ invalid, isSelected, isFocusVisible, isHovered })}
                   >
                     {isSelected && (
                       <svg

@@ -24,19 +24,33 @@ export const fieldStates = (invalid: boolean) =>
 export const inputClass = (invalid: boolean) =>
   `mt-2 block w-full min-h-11 px-3 py-2 text-base sm:text-lg ${fieldStates(invalid)}`;
 
-/** The square of a checkbox or circle of a radio button. */
+/**
+ * The square of a checkbox or circle of a radio button. A ticked checkbox fills with the brand
+ * colour (white tick); a chosen radio keeps a white circle with a brand edge and dot.
+ */
 export const choiceBoxClass = ({
   invalid,
+  isSelected,
   isFocusVisible,
   isHovered,
   round,
 }: {
   invalid: boolean;
+  isSelected: boolean;
   isFocusVisible: boolean;
   isHovered?: boolean;
   round?: boolean;
 }) =>
-  'bg-surface mt-0.5 flex size-7 shrink-0 items-center justify-center border-2 transition-colors ' +
+  'mt-0.5 flex size-7 shrink-0 items-center justify-center border-2 transition-colors ' +
   (round ? 'rounded-full ' : 'rounded-[var(--radius-control)] ') +
-  (invalid ? 'border-error ' : isHovered ? 'border-field-hover ' : 'border-field ') +
+  (isSelected && !round
+    ? 'border-brand bg-brand text-white '
+    : 'bg-surface ' +
+      (isSelected
+        ? 'border-brand '
+        : invalid
+          ? 'border-error '
+          : isHovered
+            ? 'border-field-hover '
+            : 'border-field ')) +
   (isFocusVisible ? 'outline-2 outline-offset-2 outline-focus-ring' : '');

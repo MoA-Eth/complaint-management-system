@@ -31,10 +31,7 @@ export function Checkbox({ id, label, checked, onChange, error }: CheckboxProps)
           <>
             <span
               aria-hidden
-              className={
-                choiceBoxClass({ invalid, isFocusVisible, isHovered }) +
-                (isSelected ? ' !border-brand bg-brand text-white' : '')
-              }
+              className={choiceBoxClass({ invalid, isSelected, isFocusVisible, isHovered })}
             >
               {isSelected && (
                 <svg

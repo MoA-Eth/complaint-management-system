@@ -248,8 +248,11 @@
   },
   "login": {
     "title": "Sign in",
+    "eyebrow": "Staff workspace",
+    "lead": "Use the email address and password your administrator gave you.",
     "email": "Email address",
     "password": "Password",
+    "showPassword": "Show password",
     "emailError": "Enter your email address, like name@moa.gov.et",
     "passwordError": "Enter your password",
     "submit": "Sign in",
@@ -259,6 +262,25 @@
     "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
     "forgot": "Forgotten your password? Ask an administrator to reset it. They will give you a temporary password.",
     "publicLink": "Go to the public complaints site"
+  },
+  "staffAuth": {
+    "headline": "Handle reports of corruption and maladministration",
+    "lead": "The Ministry of Agriculture complaints workspace: where officers review, assign and follow up every report.",
+    "points": {
+      "reports": {
+        "title": "Every report in one place",
+        "body": "Reports from the website arrive here, with their evidence."
+      },
+      "confidential": {
+        "title": "Reporters stay protected",
+        "body": "Names and phone numbers are shown only to the staff handling a case."
+      },
+      "audit": {
+        "title": "Every action recorded",
+        "body": "Opening a case, downloading a file or changing a status is logged."
+      }
+    },
+    "country": "Federal Democratic Republic of Ethiopia"
   },
   "password": {
     "title": "Change your password",

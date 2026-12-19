@@ -75,10 +75,13 @@ export function RadioGroup({
                 <>
                   <span
                     aria-hidden
-                    className={
-                      choiceBoxClass({ invalid, isFocusVisible, isHovered, round: true }) +
-                      (isSelected ? ' !border-brand' : '')
-                    }
+                    className={choiceBoxClass({
+                      invalid,
+                      isSelected,
+                      isFocusVisible,
+                      isHovered,
+                      round: true,
+                    })}
                   >
                     {isSelected && <span className="bg-brand size-3.5 rounded-full" />}
                   </span>

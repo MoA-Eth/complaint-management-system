@@ -66,6 +66,20 @@ describe('staff sign-in', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('');
   });
 
+  it('can show the password while typing it', async () => {
+    mockApi({ 'GET /api/auth/me': signedOut });
+    const { user } = renderRoute('/app/login');
+    const password = await screen.findByLabelText('Password');
+    await user.type(password, 'green fields');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('green fields');
+    await user.click(screen.getByRole('checkbox', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
   it('checks the fields before sending anything', async () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': signedOut });
     const { user } = renderRoute('/app/login');

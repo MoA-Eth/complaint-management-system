@@ -4,8 +4,10 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useLogin, useMe } from '@/api/auth';
 import { ApiError, NetworkError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
+import { Icon } from '@/components/staff/Icon';
 import { formatTime } from '@/lib/format';
 
 /** Only return to pages inside the staff workspace, never to another site. */
@@ -24,6 +26,7 @@ export function LoginPage() {
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<SummaryError[]>([]);
 
   if (me.data) return <Navigate to={safeNext(params.get('next'))} replace />;
@@ -73,7 +76,11 @@ export function LoginPage() {
   return (
     <>
       <title>{`${t('login.title')} | ${t('common.serviceName')}`}</title>
-      <h1 className="heading-l mb-6">{t('login.title')}</h1>
+      <p className="text-brand text-sm font-semibold tracking-wide uppercase">
+        {t('login.eyebrow')}
+      </p>
+      <h1 className="mt-1 text-3xl leading-tight font-bold">{t('login.title')}</h1>
+      <p className="text-ink-muted mt-2 mb-8">{t('login.lead')}</p>
       <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
       <form noValidate onSubmit={onSubmit}>
         <TextField
@@ -92,18 +99,31 @@ export function LoginPage() {
           label={t('login.password')}
           value={password}
           onChange={setPassword}
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           spellCheck={false}
           error={fieldError('password')}
+          className="!mb-4"
         />
-        <Button type="submit" isDisabled={login.isPending}>
+        <Checkbox
+          id="show-password"
+          label={t('login.showPassword')}
+          checked={showPassword}
+          onChange={setShowPassword}
+        />
+        <Button type="submit" isDisabled={login.isPending} className="w-full">
           {login.isPending ? t('login.signingIn') : t('login.submit')}
         </Button>
       </form>
-      <p className="text-ink-muted mt-8 text-base">{t('login.forgot')}</p>
-      <p className="mt-4 text-base">
-        <Link to="/">{t('login.publicLink')}</Link>
+      <div className="bg-surface-muted text-ink-muted mt-8 flex gap-3 rounded-[var(--radius-control)] p-4 text-sm">
+        <Icon name="key" className="mt-0.5 size-4" />
+        <p>{t('login.forgot')}</p>
+      </div>
+      <p className="border-rule mt-8 border-t pt-6 text-sm">
+        <Link to="/" className="inline-flex items-center gap-1">
+          <Icon name="chevronLeft" className="size-4" />
+          {t('login.publicLink')}
+        </Link>
       </p>
     </>
   );
