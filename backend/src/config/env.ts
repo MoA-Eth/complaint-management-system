@@ -19,6 +19,15 @@ export const envSchema = z.object({
   SWAGGER_ENABLED: booleanString,
   /** Per-IP rate limits. Only the database integration tests turn this off. */
   RATE_LIMIT_ENABLED: booleanString.default(true),
+  /** Staff are signed out after this long without activity (BRD section 14: session timeout). */
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(480).default(30),
+  /** Staff sessions end after this long, however active. */
+  SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+  /**
+   * Send the session cookie only over HTTPS. Defaults to on everywhere except APP_ENV=dev, where
+   * the local Docker stack runs over plain HTTP.
+   */
+  SESSION_COOKIE_SECURE: booleanString,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });

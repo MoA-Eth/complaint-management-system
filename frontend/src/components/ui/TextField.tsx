@@ -22,7 +22,7 @@ export interface TextFieldProps {
   rows?: number;
   /** Shows a live character count for long answers. */
   maxLength?: number;
-  type?: 'text' | 'email' | 'tel';
+  type?: 'text' | 'email' | 'tel' | 'password';
   inputMode?: 'text' | 'email' | 'tel' | 'numeric';
   autoComplete?: string;
   spellCheck?: boolean;

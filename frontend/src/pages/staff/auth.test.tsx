@@ -1,0 +1,206 @@
+import { screen, within } from '@testing-library/react';
+import { safeNext } from '@/pages/staff/LoginPage';
+import {
+  admin,
+  mockApi,
+  officer,
+  ok,
+  renderRoute,
+  sentBody,
+  sentHeaders,
+  signedOut,
+} from '@/test/render';
+
+const dashboard = {
+  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0 },
+  byStatus: [],
+  byChannel: [],
+  byCategory: [],
+  byRegion: [],
+  receivedPerDay: [],
+  generatedAt: '2026-12-19T06:00:00.000Z',
+};
+
+describe('staff sign-in', () => {
+  it('signs in, proves the request came from the app, and returns to the page asked for', async () => {
+    let signedIn = false;
+    const fetchMock = mockApi({
+      'GET /api/auth/me': () => (signedIn ? ok(officer)() : signedOut()),
+      'POST /api/auth/login': () => {
+        signedIn = true;
+        return ok(officer)();
+      },
+      'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
+      'GET /api/public/categories': ok([]),
+    });
+    const { user, router } = renderRoute('/app/login?next=%2Fapp%2Fcomplaints');
+
+    await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
+    await user.type(screen.getByLabelText('Password'), 'green fields of teff');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Complaints' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(sentBody(fetchMock, 1)).toEqual({
+      email: 'officer@moa.test',
+      password: 'green fields of teff',
+    });
+    expect(sentHeaders(fetchMock, '/api/auth/login').get('X-CMS-CSRF')).toBe('1');
+  });
+
+  it('says when the email or password is wrong, and clears the password', async () => {
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'POST /api/auth/login': () => ({
+        status: 401,
+        body: { code: 'INVALID_CREDENTIALS', message: 'x' },
+      }),
+    });
+    const { user } = renderRoute('/app/login');
+    await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
+    await user.type(screen.getByLabelText('Password'), 'wrong password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The email address or password is not correct.');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
+  it('checks the fields before sending anything', async () => {
+    const fetchMock = mockApi({ 'GET /api/auth/me': signedOut });
+    const { user } = renderRoute('/app/login');
+    await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('link', { name: /Enter your email address/ })).toBeVisible();
+    expect(within(alert).getByRole('link', { name: 'Enter your password' })).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1); // only /auth/me
+  });
+
+  it('only returns to pages inside the staff workspace', () => {
+    expect(safeNext('/app/complaints?q=1')).toBe('/app/complaints?q=1');
+    expect(safeNext('https://evil.example')).toBe('/app');
+    expect(safeNext('//evil.example/app')).toBe('/app');
+    expect(safeNext('/complaints/new')).toBe('/app');
+    expect(safeNext('/app/login')).toBe('/app');
+    expect(safeNext(null)).toBe('/app');
+  });
+});
+
+describe('temporary passwords', () => {
+  const pending = { ...officer, user: { ...officer.user, mustChangePassword: true } };
+
+  it('sends a user with a temporary password to choose their own first', async () => {
+    let me = pending;
+    const fetchMock = mockApi({
+      'GET /api/auth/me': () => ok(me)(),
+      'POST /api/auth/change-password': () => {
+        me = officer;
+        return ok(officer)();
+      },
+      'GET /api/staff/dashboard': ok(dashboard),
+    });
+    const { user, router } = renderRoute('/app');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Choose your own password' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/change-password');
+
+    await user.type(screen.getByLabelText('Temporary password'), 'kR7m-X4pQ-2sNa-Hb9c');
+    await user.type(screen.getByLabelText('New password'), 'green fields of teff');
+    await user.type(screen.getByLabelText('Type the new password again'), 'green fields of tef');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The two new passwords do not match',
+    );
+
+    await user.type(screen.getByLabelText('Type the new password again'), 'f');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText(/Your password has been changed/)).toBeInTheDocument();
+    expect(sentBody(fetchMock, 1)).toEqual({
+      currentPassword: 'kR7m-X4pQ-2sNa-Hb9c',
+      newPassword: 'green fields of teff',
+    });
+  });
+
+  it('shows the reason the server gives for refusing a new password', async () => {
+    mockApi({
+      'GET /api/auth/me': ok(pending),
+      'POST /api/auth/change-password': () => ({
+        status: 400,
+        body: {
+          code: 'VALIDATION_FAILED',
+          errors: { newPassword: ['Do not use your email address in your password'] },
+        },
+      }),
+    });
+    const { user } = renderRoute('/app/change-password');
+    await user.type(await screen.findByLabelText('Temporary password'), 'temp-pass-1234');
+    await user.type(screen.getByLabelText('New password'), 'officer@moa.test1');
+    await user.type(screen.getByLabelText('Type the new password again'), 'officer@moa.test1');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Do not use your email address in your password',
+    );
+  });
+});
+
+describe('side menu and roles', () => {
+  it('shows officers their work only', async () => {
+    mockApi({ 'GET /api/auth/me': ok(officer), 'GET /api/staff/dashboard': ok(dashboard) });
+    renderRoute('/app');
+    const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
+    const menu = within(nav[0]);
+    expect(menu.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(menu.getByRole('link', { name: 'Complaints' })).toBeInTheDocument();
+    expect(menu.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
+    expect(menu.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Hanna Bekele')[0]).toBeInTheDocument();
+  });
+
+  it('shows administrators the administration section', async () => {
+    mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/dashboard': ok(dashboard) });
+    renderRoute('/app');
+    const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
+    const menu = within(nav[0]);
+    for (const name of ['Audit log', 'Settings', 'Users and roles', 'Complaint categories']) {
+      expect(menu.getByRole('link', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('explains, rather than fails, when an officer opens an administrator page', async () => {
+    mockApi({ 'GET /api/auth/me': ok(officer) });
+    renderRoute('/app/settings/users');
+    expect(
+      await screen.findByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeInTheDocument();
+  });
+
+  it('signs out and returns to the sign-in page', async () => {
+    let signedIn = true;
+    mockApi({
+      'GET /api/auth/me': () => (signedIn ? ok(officer)() : signedOut()),
+      'GET /api/staff/dashboard': ok(dashboard),
+      'POST /api/auth/logout': () => {
+        signedIn = false;
+        return { status: 204, body: null };
+      },
+    });
+    const { user, router } = renderRoute('/app');
+    const [signOut] = await screen.findAllByRole('button', { name: 'Sign out' });
+    await user.click(signOut);
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/login');
+  });
+
+  it('goes to sign-in when the session ends while working', async () => {
+    mockApi({
+      'GET /api/auth/me': ok(officer),
+      'GET /api/staff/dashboard': signedOut,
+    });
+    renderRoute('/app');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});

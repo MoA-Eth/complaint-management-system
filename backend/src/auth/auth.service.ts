@@ -1,0 +1,287 @@
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { StaffUser } from '../../generated/prisma/index.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { RequestMeta } from '../common/request-meta.js';
+import { validationFailed } from '../common/validation.js';
+import type { Env } from '../config/env.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { StaffPrincipal } from './auth.decorators.js';
+import type { ChangePasswordDto } from './dto/change-password.dto.js';
+import type { LoginDto } from './dto/login.dto.js';
+import { DUMMY_PASSWORD_HASH, hashPassword, passwordProblems, verifyPassword } from './password.js';
+import { generateSessionToken, hashSessionToken } from './session-token.js';
+
+/** Wrong passwords allowed before an account is locked (BRD section 14: account lockout). */
+export const MAX_LOGIN_ATTEMPTS = 5;
+export const LOGIN_LOCK_MINUTES = 15;
+
+/** lastSeenAt is written at most this often, not on every request. */
+const TOUCH_INTERVAL_MS = 60_000;
+
+export interface StaffUserView {
+  id: string;
+  email: string;
+  fullName: string;
+  role: StaffUser['role'];
+  mustChangePassword: boolean;
+}
+
+export interface SignedIn {
+  token: string;
+  expiresAt: Date;
+  user: StaffUserView;
+}
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+const toView = (user: StaffUser): StaffUserView => ({
+  id: user.id,
+  email: user.email,
+  fullName: user.fullName,
+  role: user.role,
+  mustChangePassword: user.mustChangePassword,
+});
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private readonly idleMs: number;
+  private readonly maxMs: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    config: ConfigService<Env, true>,
+  ) {
+    this.idleMs = config.get('SESSION_IDLE_MINUTES') * 60_000;
+    this.maxMs = config.get('SESSION_MAX_HOURS') * 3_600_000;
+  }
+
+  async login(dto: LoginDto, meta: RequestMeta): Promise<SignedIn> {
+    const email = normalizeEmail(dto.email);
+    const user = await this.prisma.staffUser.findUnique({ where: { email } });
+    const now = new Date();
+
+    if (!user) {
+      await verifyPassword(dto.password, DUMMY_PASSWORD_HASH);
+      await this.audit.record(this.prisma, {
+        actorType: 'PUBLIC',
+        action: 'auth.login_failed',
+        entityType: 'staff_user',
+        entityId: 'unknown',
+        after: { reason: 'unknown_email' },
+        meta,
+      });
+      throw invalidCredentials();
+    }
+
+    if (user.lockedUntil && user.lockedUntil > now) throw accountLocked(user.lockedUntil);
+
+    const passwordOk = await verifyPassword(dto.password, user.passwordHash);
+    if (!passwordOk) {
+      await this.recordWrongPassword(user, now, meta);
+      throw invalidCredentials();
+    }
+    if (!user.isActive) {
+      await this.audit.record(this.prisma, {
+        actorType: 'STAFF',
+        actorId: user.id,
+        action: 'auth.login_failed',
+        entityType: 'staff_user',
+        entityId: user.id,
+        after: { reason: 'inactive' },
+        meta,
+      });
+      // Same answer as a wrong password: do not reveal which accounts exist or are disabled.
+      throw invalidCredentials();
+    }
+
+    const token = generateSessionToken();
+    const expiresAt = new Date(now.getTime() + this.maxMs);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.staffSession.deleteMany({ where: { userId: user.id, expiresAt: { lte: now } } });
+      await tx.staffSession.create({
+        data: {
+          id: hashSessionToken(token),
+          userId: user.id,
+          createdAt: now,
+          lastSeenAt: now,
+          expiresAt,
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+        },
+      });
+      const signedIn = await tx.staffUser.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: user.id,
+        action: 'auth.login_succeeded',
+        entityType: 'staff_user',
+        entityId: user.id,
+        meta,
+      });
+      return signedIn;
+    });
+
+    return { token, expiresAt, user: toView(updated) };
+  }
+
+  /**
+   * The staff member a session token belongs to, or null when the token is unknown, expired,
+   * idle for too long, or the account was disabled. Ended sessions are deleted.
+   */
+  async resolveSession(token: string): Promise<StaffPrincipal | null> {
+    const id = hashSessionToken(token);
+    const session = await this.prisma.staffSession.findUnique({
+      where: { id },
+      include: { user: true },
+    });
+    if (!session) return null;
+
+    const now = Date.now();
+    const idleExpired = session.lastSeenAt.getTime() + this.idleMs <= now;
+    if (session.expiresAt.getTime() <= now || idleExpired || !session.user.isActive) {
+      await this.prisma.staffSession.deleteMany({ where: { id } });
+      return null;
+    }
+
+    if (now - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
+      await this.prisma.staffSession.updateMany({
+        where: { id },
+        data: { lastSeenAt: new Date(now) },
+      });
+    }
+
+    const { user } = session;
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+      sessionId: id,
+      sessionExpiresAt: session.expiresAt,
+    };
+  }
+
+  async logout(staff: StaffPrincipal, meta: RequestMeta): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.staffSession.deleteMany({ where: { id: staff.sessionId } });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: staff.id,
+        action: 'auth.logout',
+        entityType: 'staff_user',
+        entityId: staff.id,
+        meta,
+      });
+    });
+  }
+
+  /** Changes the password and signs out every other session of the user. */
+  async changePassword(
+    staff: StaffPrincipal,
+    dto: ChangePasswordDto,
+    meta: RequestMeta,
+  ): Promise<StaffUserView> {
+    const user = await this.prisma.staffUser.findUniqueOrThrow({ where: { id: staff.id } });
+    if (!(await verifyPassword(dto.currentPassword, user.passwordHash))) {
+      throw validationFailed({ currentPassword: ['Your current password is not correct'] });
+    }
+    const problems = passwordProblems(dto.newPassword, user.email);
+    if (problems.length > 0) throw validationFailed({ newPassword: problems });
+    if (dto.newPassword === dto.currentPassword) {
+      throw validationFailed({
+        newPassword: ['Your new password must be different from your current one'],
+      });
+    }
+
+    const passwordHash = await hashPassword(dto.newPassword);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.staffUser.update({
+        where: { id: user.id },
+        data: { passwordHash, mustChangePassword: false, passwordChangedAt: new Date() },
+      });
+      await tx.staffSession.deleteMany({
+        where: { userId: user.id, id: { not: staff.sessionId } },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: user.id,
+        action: 'auth.password_changed',
+        entityType: 'staff_user',
+        entityId: user.id,
+        after: { wasTemporary: user.mustChangePassword },
+        meta,
+      });
+      return changed;
+    });
+    return toView(updated);
+  }
+
+  private async recordWrongPassword(user: StaffUser, now: Date, meta: RequestMeta) {
+    await this.prisma.$transaction(async (tx) => {
+      const { failedLoginAttempts } = await tx.staffUser.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: { increment: 1 } },
+        select: { failedLoginAttempts: true },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: user.id,
+        action: 'auth.login_failed',
+        entityType: 'staff_user',
+        entityId: user.id,
+        after: { reason: 'wrong_password', failedAttempts: failedLoginAttempts },
+        meta,
+      });
+      if (failedLoginAttempts < MAX_LOGIN_ATTEMPTS) return;
+
+      const lockedUntil = new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000);
+      await tx.staffUser.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil },
+      });
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM',
+        action: 'auth.account_locked',
+        entityType: 'staff_user',
+        entityId: user.id,
+        after: { lockedUntil, failedAttempts: failedLoginAttempts },
+        meta,
+      });
+      this.logger.warn({ userId: user.id }, 'Staff account locked after repeated wrong passwords');
+    });
+  }
+}
+
+function invalidCredentials(): UnauthorizedException {
+  return new UnauthorizedException({
+    code: 'INVALID_CREDENTIALS',
+    message: 'The email address or password is not correct.',
+  });
+}
+
+function accountLocked(until: Date): HttpException {
+  return new HttpException(
+    {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      code: 'ACCOUNT_LOCKED',
+      message: 'Too many wrong passwords. Try again later or ask an administrator to reset it.',
+      retryAt: until.toISOString(),
+    },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
+}

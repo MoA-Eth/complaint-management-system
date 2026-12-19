@@ -51,6 +51,12 @@ describe('API (e2e)', () => {
     expect(res.headers['x-request-id']).toBe('abc-123');
   });
 
+  it('closes staff routes to callers without a session, before touching the database', async () => {
+    const res = await request(app.getHttpServer()).get('/api/staff/complaints').expect(401);
+    expect(res.body.code).toBe('UNAUTHENTICATED');
+    await request(app.getHttpServer()).post('/api/staff/users').send({}).expect(401);
+  });
+
   it('returns 404 for unknown routes', async () => {
     await request(app.getHttpServer()).get('/api/nothing-here').expect(404);
   });

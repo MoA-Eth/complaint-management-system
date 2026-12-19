@@ -1,8 +1,10 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/auth.decorators.js';
 import { CategoriesService, type PublicCategory } from './categories.service.js';
 
 @ApiTags('Public portal')
+@Public()
 @Controller('public/categories')
 export class PublicCategoriesController {
   constructor(private readonly categories: CategoriesService) {}

@@ -1,0 +1,37 @@
+import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
+import type { StaffRole } from '../../generated/prisma/index.js';
+
+/** A signed-in staff member, as attached to the request by SessionGuard. */
+export interface StaffPrincipal {
+  id: string;
+  email: string;
+  fullName: string;
+  role: StaffRole;
+  mustChangePassword: boolean;
+  /** Hash of the current session token (the session row id). */
+  sessionId: string;
+  sessionExpiresAt: Date;
+}
+
+export type StaffRequest = Request & { staff?: StaffPrincipal };
+
+export const IS_PUBLIC = 'auth:public';
+export const ROLES = 'auth:roles';
+export const ALLOW_PENDING_PASSWORD = 'auth:allowPendingPassword';
+
+/** No sign-in needed (public portal, health checks, the sign-in route itself). */
+export const Public = () => SetMetadata(IS_PUBLIC, true);
+
+/** Only these roles may call the route. Without it, any signed-in staff member may. */
+export const Roles = (...roles: StaffRole[]) => SetMetadata(ROLES, roles);
+
+/** Still reachable when the user must change a temporary password first. */
+export const AllowPendingPasswordChange = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
+
+/** The signed-in staff member. Only on routes protected by SessionGuard. */
+export const CurrentStaff = createParamDecorator((_data: unknown, ctx: ExecutionContext) => {
+  const staff = ctx.switchToHttp().getRequest<StaffRequest>().staff;
+  if (!staff) throw new Error('CurrentStaff used on a route without a signed-in user');
+  return staff;
+});

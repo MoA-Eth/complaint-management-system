@@ -1,0 +1,70 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from './client';
+import { ME_KEY } from './keys';
+
+export const STAFF_ROLES = ['OFFICER', 'ADMIN'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export interface StaffUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: StaffRole;
+  mustChangePassword: boolean;
+}
+
+export interface Me {
+  user: StaffUser;
+  sessionExpiresAt: string;
+}
+
+export { ME_KEY };
+
+/** The signed-in staff member, or null when nobody is signed in. */
+export function useMe() {
+  return useQuery({
+    queryKey: ME_KEY,
+    queryFn: async (): Promise<Me | null> => {
+      try {
+        return await api.get<Me>('/auth/me');
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { email: string; password: string }) => api.post<Me>('/auth/login', body),
+    onSuccess: (me) => {
+      // Start clean: nothing cached from a previous user survives.
+      client.clear();
+      client.setQueryData(ME_KEY, me);
+    },
+  });
+}
+
+export function useLogout() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<void>('/auth/logout'),
+    onSettled: () => {
+      client.clear();
+      client.setQueryData(ME_KEY, null);
+    },
+  });
+}
+
+export function useChangePassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      api.post<Me>('/auth/change-password', body),
+    onSuccess: (me) => client.setQueryData(ME_KEY, me),
+  });
+}

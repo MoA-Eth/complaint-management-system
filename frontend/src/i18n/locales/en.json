@@ -10,7 +10,8 @@
     "networkError": "We could not reach the service. Check your connection and try again.",
     "serverError": "Sorry, something went wrong on our side. Try again in a few minutes.",
     "errorSummaryTitle": "There is a problem",
-    "notSetYet": "Not set yet"
+    "notSetYet": "Not set yet",
+    "cancel": "Cancel"
   },
   "footer": {
     "about": "Complaints service of the Ministry of Agriculture, Federal Democratic Republic of Ethiopia.",
@@ -177,5 +178,315 @@
     "title": "Sorry, there is a problem with the service",
     "body": "Try again later. If the problem continues, contact the Ministry's complaints office.",
     "home": "Go to the complaints home page"
+  },
+  "staffNav": {
+    "label": "Staff menu",
+    "workspace": "Staff",
+    "dashboard": "Dashboard",
+    "complaints": "Complaints",
+    "administration": "Administration",
+    "audit": "Audit log",
+    "settings": "Settings",
+    "users": "Users and roles",
+    "categories": "Complaint categories",
+    "changePassword": "Change password",
+    "signOut": "Sign out",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "roles": {
+    "OFFICER": "Complaints officer",
+    "ADMIN": "Administrator"
+  },
+  "roleHints": {
+    "OFFICER": "Works on complaints: dashboard, complaints list and case pages.",
+    "ADMIN": "Everything an officer can do, plus users, settings and the audit log."
+  },
+  "staffErrors": {
+    "forbiddenTitle": "You do not have access to this page",
+    "forbiddenBody": "Only administrators can open this page. Ask an administrator if you need it.",
+    "notFound": "We could not find that page or record. It may have been moved, or the link is wrong.",
+    "backToDashboard": "Go to the dashboard"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email address",
+    "password": "Password",
+    "emailError": "Enter your email address, like name@moa.gov.et",
+    "passwordError": "Enter your password",
+    "submit": "Sign in",
+    "signingIn": "Signing in…",
+    "invalid": "The email address or password is not correct.",
+    "locked": "Too many wrong passwords were entered for this account. Try again after {{time}}, or ask an administrator to reset your password.",
+    "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
+    "forgot": "Forgotten your password? Ask an administrator to reset it. They will give you a temporary password.",
+    "publicLink": "Go to the public complaints site"
+  },
+  "password": {
+    "title": "Change your password",
+    "forcedTitle": "Choose your own password",
+    "forcedLead": "You signed in with a temporary password. Choose a password only you know before you continue.",
+    "temporary": "Temporary password",
+    "current": "Current password",
+    "new": "New password",
+    "newHint": "At least 12 characters. A few words you will remember work well, for example “green fields of teff”. Do not use your email address.",
+    "confirm": "Type the new password again",
+    "submit": "Save password",
+    "saving": "Saving…",
+    "currentRequired": "Enter your current password",
+    "tooShort": "Use at least 12 characters",
+    "mismatch": "The two new passwords do not match",
+    "changed": "Your password has been changed. You have been signed out everywhere else."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "updatedAt": "Hello {{name}}. Figures as of {{time}}.",
+    "open": "Open complaints",
+    "openLink": "Go to the complaints list",
+    "today": "Received today",
+    "last7": "Last 7 days",
+    "all": "All complaints",
+    "anonymous": "Anonymous",
+    "percentOfAll": "{{percent}}% of all",
+    "trendTitle": "Complaints received per day",
+    "trendSummary_one": "{{count, number}} complaint in the last {{days}} days",
+    "trendSummary_other": "{{count, number}} complaints in the last {{days}} days",
+    "trendAria_one": "Column chart: {{count, number}} complaint received in the last {{days}} days. The same figures are in the table below.",
+    "trendAria_other": "Column chart: {{count, number}} complaints received in the last {{days}} days. The same figures are in the table below.",
+    "complaintsCount_one": "{{count, number}} complaint",
+    "complaintsCount_other": "{{count, number}} complaints",
+    "showTable": "Show the figures as a table",
+    "day": "Day",
+    "received": "Received",
+    "byStatus": "By status",
+    "byCategory": "By type of complaint",
+    "byRegion": "By region",
+    "byChannel": "By channel",
+    "none": "No complaints yet."
+  },
+  "channels": {
+    "WEB": "Website",
+    "SMS": "SMS"
+  },
+  "complaints": {
+    "title": "Complaints",
+    "lead": "All complaints, newest first. Search by reference number or words in the title.",
+    "search": "Search",
+    "searchPlaceholder": "CMP-2026-00001256 or a word",
+    "searchButton": "Search",
+    "status": "Status",
+    "category": "Type of complaint",
+    "region": "Region",
+    "channel": "Channel",
+    "all": "All",
+    "clear": "Clear search and filters",
+    "noneFound": "No complaints match your search.",
+    "showing_one": "Showing {{from}} to {{to}} of {{total}} complaint",
+    "showing_other": "Showing {{from}} to {{to}} of {{total}} complaints",
+    "reference": "Reference",
+    "subject": "Title and type",
+    "received": "Received",
+    "pagination": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "sensitive": "Sensitive",
+    "anonymous": "Anonymous",
+    "backToList": "Back to complaints"
+  },
+  "caseView": {
+    "description": "What happened",
+    "details": "Details",
+    "location": "Zone, woreda, kebele or town",
+    "office": "Office, service or project",
+    "statusChanged": "Status last changed",
+    "notGiven": "Not given",
+    "complainant": "Complainant",
+    "name": "Name",
+    "contactBy": "Wants to be contacted by",
+    "contact": {
+      "SMS": "SMS",
+      "EMAIL": "Email",
+      "NONE": "Does not want to be contacted"
+    },
+    "phone": "Mobile phone",
+    "smsConsent": "Agreed to receive SMS messages",
+    "email": "Email",
+    "anonymousBody": "This complaint was made anonymously. The complainant can follow it with their reference number and tracking code.",
+    "viewAudited": "Opening a complaint is recorded in the audit log.",
+    "history": "History"
+  },
+  "actorTypes": {
+    "PUBLIC": "Member of the public",
+    "STAFF": "Staff member",
+    "SYSTEM": "The system"
+  },
+  "auditActions": {
+    "complaint": {
+      "submitted": "Complaint submitted",
+      "viewed": "Complaint opened",
+      "tracking_locked": "Tracking paused after wrong codes"
+    },
+    "auth": {
+      "login_succeeded": "Signed in",
+      "login_failed": "Sign-in failed",
+      "account_locked": "Account locked after wrong passwords",
+      "logout": "Signed out",
+      "password_changed": "Password changed"
+    },
+    "user": {
+      "created": "User added",
+      "updated": "User changed",
+      "password_reset": "Password reset by an administrator"
+    },
+    "category": {
+      "created": "Category added",
+      "updated": "Category changed"
+    }
+  },
+  "auditGroups": {
+    "complaint": "Complaints",
+    "auth": "Sign-in and passwords",
+    "user": "Users",
+    "category": "Categories"
+  },
+  "audit": {
+    "title": "Audit log",
+    "lead": "Every sign-in, complaint, view and change, newest first. Entries can never be edited or deleted.",
+    "what": "Activity",
+    "allActivity": "All activity",
+    "who": "Who",
+    "everyone": "Everyone",
+    "from": "From",
+    "to": "To",
+    "when": "When",
+    "action": "What happened",
+    "subject": "Record",
+    "details": "Details",
+    "hide": "Hide",
+    "none": "Nothing matches these filters.",
+    "more": "Show older entries",
+    "before": "Before",
+    "after": "After",
+    "ip": "IP address",
+    "userAgent": "Browser",
+    "requestId": "Request ID",
+    "entryId": "Entry number"
+  },
+  "users": {
+    "title": "Users and roles",
+    "lead": "Staff who can sign in. Complainants do not need an account.",
+    "add": "Add user",
+    "addTitle": "Add a user",
+    "editTitle": "Change user",
+    "resetTitle": "Reset password",
+    "tempTitle": "Temporary password",
+    "name": "Name",
+    "fullName": "Full name",
+    "email": "Work email address",
+    "emailHint": "They sign in with this address.",
+    "role": "Role",
+    "status": "Status",
+    "lastSignIn": "Last signed in",
+    "never": "Never",
+    "actions": "Actions",
+    "you": "you",
+    "active": "Active",
+    "disabled": "Disabled",
+    "locked": "Locked",
+    "awaitingPassword": "Not signed in yet",
+    "edit": "Change",
+    "reset": "Reset password",
+    "create": "Add user",
+    "creating": "Adding…",
+    "save": "Save changes",
+    "canSignIn": "This person can sign in",
+    "disableNote": "Saving signs them out straight away. Their name stays on everything they did.",
+    "emailError": "Enter an email address like name@moa.gov.et",
+    "nameError": "Enter the full name",
+    "roleError": "Choose a role",
+    "ownAccess": "You cannot change your own role or disable your own account. Ask another administrator.",
+    "lastAdmin": "This is the only active administrator. Make someone else an administrator first.",
+    "resetBody": "Give {{name}} a new temporary password?",
+    "resetEffect1": "Their current password stops working and they are signed out.",
+    "resetEffect2": "If the account was locked, it is unlocked.",
+    "resetConfirm": "Reset password",
+    "tempIntro": "Give this temporary password to {{email}}.",
+    "tempLabel": "Temporary password",
+    "tempOnce": "It is shown only now. Close this window and it cannot be seen again.",
+    "tempChange": "They must choose their own password when they first sign in.",
+    "tempPrivately": "Give it to them in person or by phone, not in a group chat or shared email.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "tempDone": "I have given it to them"
+  },
+  "categories": {
+    "title": "Complaint categories",
+    "lead": "The types of complaint people choose from on the public form.",
+    "howItWorks": "Complaints are filed against a subcategory, or against a category that has none. Hiding a category removes it from the public form; complaints already filed keep it. Sensitive categories are marked for restricted handling.",
+    "addTop": "Add category",
+    "addTopTitle": "Add a category",
+    "addSub": "Add subcategory",
+    "addSubTitle": "Add a subcategory",
+    "add": "Add",
+    "edit": "Change",
+    "editTitle": "Change category",
+    "save": "Save changes",
+    "hide": "Hide",
+    "show": "Show",
+    "name": "Name",
+    "status": "Status",
+    "complaints": "Complaints",
+    "order": "Order",
+    "orderHint": "Lower numbers are listed first.",
+    "nameEn": "Name in English",
+    "nameAm": "Name in Amharic",
+    "nameAmHint": "Until this is filled in, Amharic readers see the English name.",
+    "noAmharic": "No Amharic name yet",
+    "sensitiveLabel": "Sensitive (for example fraud, corruption or harassment)",
+    "under": "Under: {{name}}",
+    "code": "Code used by other systems: {{code}}",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "hiddenByParent": "Category hidden",
+    "nameError": "Enter a name between 2 and 120 characters",
+    "nameAmError": "The Amharic name must be 120 characters or fewer",
+    "orderError": "Enter a whole number from 0 to 10000"
+  },
+  "settings": {
+    "title": "Settings",
+    "lead": "What administrators can change without a developer.",
+    "users": {
+      "title": "Users and roles",
+      "body": "Add officers and administrators, change roles, disable accounts and reset passwords."
+    },
+    "categories": {
+      "title": "Complaint categories",
+      "body": "The categories and subcategories on the public form, their Amharic names and which are sensitive."
+    },
+    "plannedTitle": "Coming next",
+    "planned": {
+      "organisation": {
+        "title": "Organisation structure",
+        "body": "Directorates, departments, regions and branches that complaints are routed to."
+      },
+      "sla": {
+        "title": "Service levels and escalation",
+        "body": "Response and resolution times by priority, with automatic escalation."
+      },
+      "statuses": {
+        "title": "Statuses and priorities",
+        "body": "The steps a complaint goes through and how urgent it is."
+      },
+      "templates": {
+        "title": "Notification templates",
+        "body": "SMS and in-system messages sent to complainants and staff."
+      },
+      "routing": {
+        "title": "Routing rules",
+        "body": "Which unit or officer receives a complaint, by category, region or workload."
+      }
+    }
   }
 }

@@ -1,0 +1,38 @@
+import { useTranslation } from 'react-i18next';
+import { Outlet } from 'react-router';
+
+/** Sign-in and first-password pages: no menu, just the service name and a narrow column. */
+export function StaffAuthLayout() {
+  const { t } = useTranslation();
+  return (
+    <div className="bg-surface-muted flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="focus:bg-focus focus:text-ink sr-only focus:not-sr-only focus:block focus:p-3"
+      >
+        {t('common.skipToContent')}
+      </a>
+      <div aria-hidden className="flex h-1.5">
+        <span className="bg-logo-yellow flex-1" />
+        <span className="bg-logo-green flex-1" />
+        <span className="bg-logo-blue flex-1" />
+      </div>
+      <header className="border-brand bg-surface border-b-8">
+        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
+          <img src="/moa-logo.png" alt="" width={44} height={44} className="size-11" />
+          <span className="leading-tight">
+            <span className="block text-sm sm:text-base">{t('common.ministry')}</span>
+            <span className="block text-lg font-bold sm:text-xl">
+              {t('common.serviceName')}: {t('staffNav.workspace')}
+            </span>
+          </span>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-8 outline-none sm:py-12">
+        <div className="bg-surface border-rule mx-auto max-w-xl border p-5 sm:p-8">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

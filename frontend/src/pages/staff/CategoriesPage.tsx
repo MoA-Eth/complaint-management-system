@@ -1,0 +1,276 @@
+import { Fragment, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
+import {
+  useAdminCategories,
+  useSaveCategory,
+  useToggleCategory,
+  type AdminCategory,
+} from '@/api/staff';
+import { Dialog } from '@/components/staff/Dialog';
+import { QueryError } from '@/components/staff/QueryError';
+import {
+  PageHeader,
+  SmallButton,
+  Tag,
+  tableClass,
+  tdClass,
+  thClass,
+} from '@/components/staff/controls';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
+import { TextField } from '@/components/ui/TextField';
+import { formatNumber } from '@/lib/format';
+
+type Mode =
+  | { kind: 'create'; parent: AdminCategory | null }
+  | { kind: 'edit'; category: AdminCategory; parent: AdminCategory | null };
+
+function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const save = useSaveCategory();
+  const existing = mode.kind === 'edit' ? mode.category : null;
+  const [nameEn, setNameEn] = useState(existing?.name.en ?? '');
+  const [nameAm, setNameAm] = useState(existing?.name.am ?? '');
+  const [isSensitive, setIsSensitive] = useState(existing?.isSensitive ?? false);
+  const [sortOrder, setSortOrder] = useState(String(existing?.sortOrder ?? 0));
+  const [errors, setErrors] = useState<SummaryError[]>([]);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const found: SummaryError[] = [];
+    if (nameEn.trim().length < 2 || nameEn.trim().length > 120) {
+      found.push({ id: 'cat-name-en', message: t('categories.nameError') });
+    }
+    if (nameAm.trim().length > 120)
+      found.push({ id: 'cat-name-am', message: t('categories.nameAmError') });
+    const order = Number(sortOrder);
+    if (!/^\d{1,5}$/.test(sortOrder.trim()) || order > 10_000) {
+      found.push({ id: 'cat-order', message: t('categories.orderError') });
+    }
+    setErrors(found);
+    if (found.length > 0) return;
+
+    const input = {
+      nameEn: nameEn.trim(),
+      nameAm: nameAm.trim() || null,
+      isSensitive,
+      sortOrder: order,
+    };
+    save.mutate(
+      mode.kind === 'create'
+        ? { mode: 'create', parentId: mode.parent?.id, ...input }
+        : { mode: 'update', id: mode.category.id, isActive: mode.category.isActive, ...input },
+      { onSuccess: onSaved },
+    );
+  };
+
+  const fieldError = (id: string) => errors.find((e) => e.id === id)?.message;
+  const failure =
+    save.error instanceof ApiError && save.error.code === 'VALIDATION_FAILED'
+      ? Object.values(save.error.fieldErrors).flat()[0]
+      : save.error
+        ? t('common.serverError')
+        : undefined;
+
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
+      {mode.parent && (
+        <p className="text-ink-muted mb-4">
+          {t('categories.under', { name: mode.parent.name.en })}
+        </p>
+      )}
+      <TextField
+        id="cat-name-en"
+        label={t('categories.nameEn')}
+        value={nameEn}
+        onChange={setNameEn}
+        error={fieldError('cat-name-en')}
+      />
+      <TextField
+        id="cat-name-am"
+        label={t('categories.nameAm')}
+        hint={t('categories.nameAmHint')}
+        optional
+        value={nameAm}
+        onChange={setNameAm}
+        error={fieldError('cat-name-am')}
+      />
+      <TextField
+        id="cat-order"
+        label={t('categories.order')}
+        hint={t('categories.orderHint')}
+        value={sortOrder}
+        onChange={setSortOrder}
+        inputMode="numeric"
+        width="short"
+        error={fieldError('cat-order')}
+      />
+      <Checkbox
+        id="cat-sensitive"
+        label={t('categories.sensitiveLabel')}
+        checked={isSensitive}
+        onChange={setIsSensitive}
+      />
+      {existing && (
+        <p className="text-ink-muted -mt-4 mb-6 text-sm">
+          {t('categories.code', { code: existing.code })}
+        </p>
+      )}
+      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+        {mode.kind === 'create' ? t('categories.add') : t('categories.save')}
+      </SmallButton>
+    </form>
+  );
+}
+
+function Row({
+  category,
+  parent,
+  onEdit,
+  onAddChild,
+}: {
+  category: AdminCategory;
+  parent: AdminCategory | null;
+  onEdit: () => void;
+  onAddChild?: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const toggle = useToggleCategory();
+  const hiddenByParent = parent !== null && !parent.isActive;
+  return (
+    <tr className={category.isActive && !hiddenByParent ? '' : 'text-ink-muted'}>
+      <td className={`${tdClass} ${parent ? 'pl-8' : 'font-semibold'}`}>
+        <span className="block">{category.name.en}</span>
+        <span className="text-ink-muted block text-sm font-normal" lang="am">
+          {category.name.am ?? t('categories.noAmharic')}
+        </span>
+      </td>
+      <td className={tdClass}>
+        <span className="flex flex-wrap gap-1">
+          {category.isActive ? (
+            <Tag tone="success">{t('categories.shown')}</Tag>
+          ) : (
+            <Tag>{t('categories.hidden')}</Tag>
+          )}
+          {hiddenByParent && category.isActive && <Tag>{t('categories.hiddenByParent')}</Tag>}
+          {category.isSensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
+        </span>
+      </td>
+      <td className={`${tdClass} text-right tabular-nums`}>
+        {formatNumber(category.complaintCount, i18n.language)}
+      </td>
+      <td className={`${tdClass} text-right tabular-nums`}>{category.sortOrder}</td>
+      <td className={`${tdClass} text-right whitespace-nowrap`}>
+        <SmallButton
+          variant="quiet"
+          aria-label={`${t('categories.edit')} ${category.name.en}`}
+          onPress={onEdit}
+        >
+          {t('categories.edit')}
+        </SmallButton>
+        {onAddChild && (
+          <SmallButton
+            variant="quiet"
+            aria-label={`${t('categories.addSub')} ${category.name.en}`}
+            onPress={onAddChild}
+          >
+            {t('categories.addSub')}
+          </SmallButton>
+        )}
+        <SmallButton
+          variant="quiet"
+          isDisabled={toggle.isPending}
+          aria-label={`${category.isActive ? t('categories.hide') : t('categories.show')} ${category.name.en}`}
+          onPress={() => toggle.mutate({ id: category.id, isActive: !category.isActive })}
+        >
+          {category.isActive ? t('categories.hide') : t('categories.show')}
+        </SmallButton>
+      </td>
+    </tr>
+  );
+}
+
+export function CategoriesPage() {
+  const { t } = useTranslation();
+  const categories = useAdminCategories();
+  const [mode, setMode] = useState<Mode | null>(null);
+
+  return (
+    <>
+      <PageHeader
+        title={t('categories.title')}
+        description={t('categories.lead')}
+        actions={
+          <SmallButton
+            variant="primary"
+            icon="plus"
+            onPress={() => setMode({ kind: 'create', parent: null })}
+          >
+            {t('categories.addTop')}
+          </SmallButton>
+        }
+      />
+      <p className="border-rule mb-6 max-w-3xl border-l-4 pl-3 text-base">
+        {t('categories.howItWorks')}
+      </p>
+
+      {categories.isPending && <p>{t('common.loading')}</p>}
+      {categories.isError && (
+        <QueryError error={categories.error} onRetry={() => void categories.refetch()} />
+      )}
+      {categories.data && (
+        <div className="relative overflow-x-auto">
+          <table className={`${tableClass} min-w-[48rem]`}>
+            <thead>
+              <tr>
+                <th className={thClass}>{t('categories.name')}</th>
+                <th className={thClass}>{t('categories.status')}</th>
+                <th className={`${thClass} text-right`}>{t('categories.complaints')}</th>
+                <th className={`${thClass} text-right`}>{t('categories.order')}</th>
+                <th className={thClass}>
+                  <span className="sr-only">{t('users.actions')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {categories.data.map((category) => (
+                <Fragment key={category.id}>
+                  <Row
+                    category={category}
+                    parent={null}
+                    onEdit={() => setMode({ kind: 'edit', category, parent: null })}
+                    onAddChild={() => setMode({ kind: 'create', parent: category })}
+                  />
+                  {category.children.map((child) => (
+                    <Row
+                      key={child.id}
+                      category={child}
+                      parent={category}
+                      onEdit={() => setMode({ kind: 'edit', category: child, parent: category })}
+                    />
+                  ))}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Dialog
+        title={
+          mode?.kind === 'edit'
+            ? t('categories.editTitle')
+            : mode?.parent
+              ? t('categories.addSubTitle')
+              : t('categories.addTopTitle')
+        }
+        isOpen={mode !== null}
+        onOpenChange={(open) => !open && setMode(null)}
+      >
+        {mode && <CategoryForm mode={mode} onSaved={() => setMode(null)} />}
+      </Dialog>
+    </>
+  );
+}

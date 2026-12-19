@@ -9,6 +9,7 @@ import {
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Public } from '../auth/auth.decorators.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
 import { ComplaintsService } from './complaints.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
@@ -16,6 +17,7 @@ import { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import { TrackComplaintDto } from './dto/track-complaint.dto.js';
 
 @ApiTags('Public portal')
+@Public()
 @Controller('public/complaints')
 export class PublicComplaintsController {
   constructor(private readonly complaints: ComplaintsService) {}
