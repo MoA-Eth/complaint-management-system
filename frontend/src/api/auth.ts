@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './client';
 import { ME_KEY } from './keys';
 
-export const STAFF_ROLES = ['OFFICER', 'ADMIN'] as const;
+export const STAFF_ROLES = ['OFFICER', 'AUDITOR', 'LAWYER', 'COMMITTEE', 'ADMIN'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export interface StaffUser {

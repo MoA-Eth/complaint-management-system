@@ -234,11 +234,17 @@
   },
   "roles": {
     "OFFICER": "Complaints officer",
+    "AUDITOR": "Auditor",
+    "LAWYER": "Lawyer",
+    "COMMITTEE": "Committee",
     "ADMIN": "Administrator"
   },
   "roleHints": {
     "OFFICER": "Works on complaints: dashboard, complaints list and case pages.",
-    "ADMIN": "Everything an officer can do, plus users, settings and the audit log."
+    "AUDITOR": "Same complaint handling access as a complaints officer.",
+    "LAWYER": "Same complaint handling access as a complaints officer.",
+    "COMMITTEE": "Same complaint handling access as a complaints officer.",
+    "ADMIN": "Everything a complaint worker can do, plus users, settings and the audit log."
   },
   "staffErrors": {
     "forbiddenTitle": "You do not have access to this page",

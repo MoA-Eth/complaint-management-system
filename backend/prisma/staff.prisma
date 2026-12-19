@@ -2,6 +2,9 @@
 enum StaffRole {
   /// Handles complaints: dashboard, complaints inbox and case pages.
   OFFICER
+  AUDITOR
+  LAWYER
+  COMMITTEE
   /// Everything an officer can do, plus users, settings and the audit log.
   ADMIN
 

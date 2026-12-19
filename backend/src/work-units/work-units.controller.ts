@@ -27,9 +27,9 @@ export class PublicWorkUnitsController {
 export class WorkUnitAdminController {
   constructor(private readonly units: WorkUnitsService) {}
 
-  // Officers read the full list too: the complaints inbox filters by work unit.
+  // Complaint workers read the full list too: the complaints inbox filters by work unit.
   @Get()
-  @Roles('ADMIN', 'OFFICER')
+  @Roles('ADMIN', 'OFFICER', 'AUDITOR', 'LAWYER', 'COMMITTEE')
   @ApiOperation({ summary: 'All work units, including inactive ones, with report counts' })
   list(): Promise<AdminWorkUnit[]> {
     return this.units.listAll();
