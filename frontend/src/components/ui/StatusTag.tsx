@@ -1,0 +1,23 @@
+import { useTranslation } from 'react-i18next';
+import type { ComplaintStatus } from '@/api/complaints';
+
+/** Colour reflects meaning only: in progress (blue), needs the complainant (yellow), done (green). */
+const tone: Partial<Record<ComplaintStatus, string>> = {
+  AWAITING_INFORMATION: 'bg-[#fff7bf] text-[#594d00]',
+  RESOLVED: 'bg-[#cce2d8] text-[#005a30]',
+  CLOSED: 'bg-[#cce2d8] text-[#005a30]',
+  REJECTED: 'bg-[#f4cdc6] text-[#2a0b06]',
+  WITHDRAWN: 'bg-surface-muted text-ink',
+  DUPLICATE: 'bg-surface-muted text-ink',
+};
+
+export function StatusTag({ status }: { status: ComplaintStatus }) {
+  const { t } = useTranslation();
+  return (
+    <strong
+      className={`inline-block px-2 py-0.5 font-bold ${tone[status] ?? 'bg-[#d2e2f1] text-[#0c2d4a]'}`}
+    >
+      {t(`status.${status}`)}
+    </strong>
+  );
+}

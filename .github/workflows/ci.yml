@@ -22,6 +22,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Throwaway database for the integration tests (npm run test:int).
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: cms_test
+          POSTGRES_PASSWORD: cms_test
+          POSTGRES_DB: cms_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms_test -d cms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgresql://cms_test:cms_test@localhost:5432/cms_test?schema=public
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,6 +54,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:e2e
+      - name: Integration tests against PostgreSQL
+        run: npm run test:int
+      # The integration tests migrated the test database from empty; it must now equal the schema.
+      - name: Migrations match the Prisma schema
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
       - run: npm run build
       - name: Audit production dependencies (high and critical)
         run: npm audit --omit=dev --audit-level=high

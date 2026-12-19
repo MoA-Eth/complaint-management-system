@@ -6,22 +6,23 @@ audit trail until it is resolved and closed.
 
 Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx).
 
-> Status: project skeleton. No features yet.
+> Status: first feature done: the public web portal to submit a complaint, receive a reference
+> number and tracking code, and track it (FR-001, FR-003, FR-004, BR-07, BR-09).
 
 ## Tech stack
 
-| Part | Technology |
-|---|---|
-| Backend API | NestJS 12 (ESM), TypeScript 6, Node.js 26 LTS |
-| Database | PostgreSQL 18 with Prisma 7 (`@prisma/adapter-pg`), versioned migrations |
-| Frontend | React 19, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS 4 |
-| Tests | Vitest (backend unit + e2e with Supertest; frontend with Testing Library) |
-| Code quality | oxlint (type-aware), Prettier, TypeScript strict mode |
-| Logging | Structured JSON logs (pino) with a request id on every request |
-| API docs | Swagger at `/api/docs` (off in production) |
-| Runtime | Docker Compose: `db`, `backend`, `nginx` (serves the app, proxies `/api`, HTTPS) |
-| CI | GitHub Actions: format, lint, typecheck, tests, build, audit, full Docker stack smoke test |
-| Dependencies | Dependabot: weekly grouped updates for npm, Docker images and Actions |
+| Part         | Technology                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Backend API  | NestJS 12 (ESM), TypeScript 6, Node.js 26 LTS                                              |
+| Database     | PostgreSQL 18 with Prisma 7 (`@prisma/adapter-pg`), versioned migrations                   |
+| Frontend     | React 19, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS 4                         |
+| Tests        | Vitest (backend unit + e2e with Supertest; frontend with Testing Library)                  |
+| Code quality | oxlint (type-aware), Prettier, TypeScript strict mode                                      |
+| Logging      | Structured JSON logs (pino) with a request id on every request                             |
+| API docs     | Swagger at `/api/docs` (off in production)                                                 |
+| Runtime      | Docker Compose: `db`, `backend`, `nginx` (serves the app, proxies `/api`, HTTPS)           |
+| CI           | GitHub Actions: format, lint, typecheck, tests, build, audit, full Docker stack smoke test |
+| Dependencies | Dependabot: weekly grouped updates for npm, Docker images and Actions                      |
 
 ## Layout
 
@@ -64,15 +65,16 @@ npm run dev                   # http://localhost:3010 (proxies /api to the backe
 
 Run in `backend/` or `frontend/`:
 
-| Command | Does |
-|---|---|
-| `npm run lint` / `npm run lint:fix` | Lint (fails on any warning) / fix what can be fixed |
-| `npm run format` / `npm run format:check` | Format with Prettier / check formatting |
-| `npm run typecheck` | Type check |
-| `npm test` | Unit and component tests |
-| `npm run test:e2e` | Backend only: API tests through the full Nest app |
-| `npm run build` | Production build |
-| `npm run prisma:migrate` | Backend only: create and apply a migration in development |
+| Command                                   | Does                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run lint` / `npm run lint:fix`       | Lint (fails on any warning) / fix what can be fixed                                                       |
+| `npm run format` / `npm run format:check` | Format with Prettier / check formatting                                                                   |
+| `npm run typecheck`                       | Type check                                                                                                |
+| `npm test`                                | Unit and component tests                                                                                  |
+| `npm run test:e2e`                        | Backend only: API tests through the full Nest app (database mocked)                                       |
+| `npm run test:int`                        | Backend only: API tests against a real PostgreSQL; needs `TEST_DATABASE_URL` (see `backend/.env.example`) |
+| `npm run build`                           | Production build                                                                                          |
+| `npm run prisma:migrate`                  | Backend only: create and apply a migration in development                                                 |
 
 From the root: `npm run docker:local` builds and runs all containers.
 

@@ -1,0 +1,89 @@
+enum ComplaintChannel {
+  WEB
+  SMS
+
+  @@map("complaint_channel")
+}
+
+// BRD section 10. Only SUBMITTED is used by the web intake; staff workflows add the rest.
+enum ComplaintStatus {
+  SUBMITTED
+  REGISTERED
+  UNDER_REVIEW
+  ASSIGNED
+  UNDER_INVESTIGATION
+  AWAITING_INFORMATION
+  RESOLUTION_PROPOSED
+  RESOLVED
+  CLOSED
+  ESCALATED
+  REOPENED
+  REJECTED
+  WITHDRAWN
+  DUPLICATE
+  REFERRED
+  APPEALED
+
+  @@map("complaint_status")
+}
+
+enum ContactMethod {
+  SMS
+  EMAIL
+  NONE
+
+  @@map("contact_method")
+}
+
+// One case per complaint, whatever the channel (BRD section 7).
+model Complaint {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  /// e.g. CMP-2026-00001256 (FR-003, BR-01). Unique and never reused.
+  referenceNumber String           @unique @map("reference_number") @db.VarChar(32)
+  channel         ComplaintChannel
+  status          ComplaintStatus  @default(SUBMITTED)
+  /// When the status last changed. Shown to complainants as "last updated".
+  statusChangedAt DateTime         @default(now()) @map("status_changed_at") @db.Timestamptz(3)
+  receivedAt      DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  categoryId     String   @map("category_id") @db.Uuid
+  category       Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subject        String   @db.VarChar(200)
+  description    String
+  /// Region or city administration code, see src/complaints/regions.ts.
+  region         String   @db.VarChar(40)
+  locationDetail String?  @map("location_detail") @db.VarChar(300)
+  relatedOffice  String?  @map("related_office") @db.VarChar(200)
+
+  isAnonymous       Boolean       @map("is_anonymous")
+  complainantName   String?       @map("complainant_name") @db.VarChar(150)
+  /// E.164, e.g. +251911234567
+  complainantPhone  String?       @map("complainant_phone") @db.VarChar(16)
+  complainantEmail  String?       @map("complainant_email") @db.VarChar(254)
+  preferredContact  ContactMethod @default(NONE) @map("preferred_contact")
+  preferredLanguage String        @default("en") @map("preferred_language") @db.VarChar(8)
+  smsConsent        Boolean       @default(false) @map("sms_consent")
+
+  /// scrypt hash of the tracking code shown to the complainant once, at submission.
+  trackingCodeHash       String    @map("tracking_code_hash") @db.VarChar(200)
+  trackingFailedAttempts Int       @default(0) @map("tracking_failed_attempts")
+  trackingLockedUntil    DateTime? @map("tracking_locked_until") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([receivedAt])
+  @@map("complaint")
+}
+
+// Atomic per-scope counter for reference numbers, e.g. scope "CMP-2026". Incremented inside the
+// same transaction that inserts the complaint, so a rolled-back submission does not use a number.
+model ReferenceCounter {
+  scope     String   @id @db.VarChar(40)
+  lastValue Int      @map("last_value")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("reference_counter")
+}

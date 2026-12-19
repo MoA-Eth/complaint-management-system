@@ -1,1 +1,147 @@
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource-variable/noto-sans-ethiopic';
 @import 'tailwindcss';
+
+/*
+ * Design tokens. Colours come from the MoA logo: green for actions, blue for links, and the
+ * yellow as the keyboard focus highlight. Plain, high-contrast and square by intent: this is a
+ * public service people use to get something done, often on a small phone.
+ */
+@theme {
+  --font-sans: 'Noto Sans Variable', 'Noto Sans Ethiopic Variable', system-ui, sans-serif;
+
+  --color-ink: #0b0c0c;
+  --color-ink-muted: #4b5459;
+  --color-rule: #b1b4b6;
+  --color-rule-strong: #0b0c0c;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f2f1;
+
+  --color-brand: #00703c;
+  --color-brand-dark: #005a30;
+  --color-brand-darker: #002d18;
+  --color-link: #1d5a9e;
+  --color-link-hover: #0f3a6b;
+  --color-focus: #fcdd09;
+  --color-error: #c0281c;
+  --color-info: #1d5a9e;
+
+  --color-logo-yellow: #f2c230;
+  --color-logo-green: #2e8b3a;
+  --color-logo-blue: #1f5fa8;
+
+  --radius-control: 0px;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-surface);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 40rem) {
+    body {
+      font-size: 1.1875rem; /* 19px: comfortable reading for long forms */
+    }
+  }
+
+  /* One focus style everywhere: yellow fill with a dark underline, visible on any background. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 0;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.0625em);
+    text-underline-offset: 0.15em;
+  }
+
+  a:hover {
+    color: var(--color-link-hover);
+    text-decoration-thickness: max(3px, 0.1875em);
+  }
+
+  a:focus-visible {
+    outline: 3px solid transparent;
+    color: var(--color-ink);
+    background-color: var(--color-focus);
+    box-shadow:
+      0 -2px var(--color-focus),
+      0 4px var(--color-ink);
+    text-decoration: none;
+  }
+}
+
+/* Same rule React Aria would inject inline (blocked by our CSP); see the marker in index.html.
+   Avoids the double-tap-to-zoom delay on pressable elements. */
+@layer base {
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+}
+
+@layer components {
+  .page-width {
+    margin-inline: auto;
+    max-width: 60rem;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .page-width {
+      padding-inline: 1.875rem;
+    }
+  }
+
+  .heading-xl {
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .heading-l {
+    font-size: 1.5rem;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+
+  .heading-m {
+    font-size: 1.125rem;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  @media (min-width: 40rem) {
+    .heading-xl {
+      font-size: 3rem;
+    }
+    .heading-l {
+      font-size: 2.25rem;
+    }
+    .heading-m {
+      font-size: 1.5rem;
+    }
+  }
+
+  .lead {
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+
+  @media (min-width: 40rem) {
+    .lead {
+      font-size: 1.5rem;
+    }
+  }
+}

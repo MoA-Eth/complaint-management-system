@@ -4,6 +4,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { AuditModule } from './audit/audit.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { ComplaintsModule } from './complaints/complaints.module.js';
 import { validateEnv, type Env } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -37,10 +40,20 @@ import { PrismaModule } from './prisma/prisma.module.js';
         },
       }),
     }),
-    // Default limit for every route: 100 requests per minute per client IP.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    // Default limit for every route: 100 requests per minute per client IP. Routes such as
+    // complaint submission set stricter limits with @Throttle.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        throttlers: [{ ttl: 60_000, limit: 100 }],
+        skipIf: () => !config.get('RATE_LIMIT_ENABLED'),
+      }),
+    }),
     PrismaModule,
+    AuditModule,
     HealthModule,
+    CategoriesModule,
+    ComplaintsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
