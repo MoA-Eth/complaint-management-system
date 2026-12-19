@@ -19,7 +19,7 @@ function BrandStripe() {
 }
 
 /**
- * Sign-in and first-password pages. Wide screens: a navy panel about the workspace beside the
+ * Sign-in and first-password pages. Wide screens: a MoA green panel about the workspace beside the
  * form. Phones: the panel shrinks to a header with the service name.
  */
 export function StaffAuthLayout() {
@@ -33,7 +33,7 @@ export function StaffAuthLayout() {
         {t('common.skipToContent')}
       </a>
 
-      <aside className="bg-nav relative flex flex-col overflow-hidden text-white lg:sticky lg:top-0 lg:h-screen lg:w-[44%] lg:max-w-[40rem]">
+      <aside className="bg-panel relative flex flex-col overflow-hidden text-white lg:sticky lg:top-0 lg:h-screen lg:w-[44%] lg:max-w-[40rem]">
         <BrandStripe />
         {/* Soft rings behind the text, drawn in CSS only. */}
         <div
@@ -49,7 +49,7 @@ export function StaffAuthLayout() {
           <div className="flex items-center gap-3">
             <img src="/moa-logo.png" alt="" width={44} height={44} className="size-10 lg:size-11" />
             <span className="leading-tight">
-              <span className="text-nav-text block text-sm">{t('common.ministry')}</span>
+              <span className="text-panel-text block text-sm">{t('common.ministry')}</span>
               <span className="block text-lg font-bold">
                 {t('common.serviceName')}: {t('staffNav.workspace')}
               </span>
@@ -58,18 +58,18 @@ export function StaffAuthLayout() {
 
           <div className="mt-auto hidden max-w-md py-12 lg:block">
             <p className="text-3xl leading-tight font-bold">{t('staffAuth.headline')}</p>
-            <p className="text-nav-text mt-4 text-lg">{t('staffAuth.lead')}</p>
+            <p className="text-panel-text mt-4 text-lg">{t('staffAuth.lead')}</p>
             <ul className="mt-10 space-y-5">
               {POINTS.map((point) => (
                 <li key={point.key} className="flex items-start gap-4">
-                  <span className="bg-nav-hover inline-flex size-10 shrink-0 items-center justify-center rounded-[5px]">
+                  <span className="bg-panel-raised inline-flex size-10 shrink-0 items-center justify-center rounded-[5px]">
                     <Icon name={point.icon} className="size-5" />
                   </span>
                   <span>
                     <span className="block font-semibold">
                       {t(`staffAuth.points.${point.key}.title`)}
                     </span>
-                    <span className="text-nav-text block text-sm">
+                    <span className="text-panel-text block text-sm">
                       {t(`staffAuth.points.${point.key}.body`)}
                     </span>
                   </span>
@@ -78,7 +78,9 @@ export function StaffAuthLayout() {
             </ul>
           </div>
 
-          <p className="text-nav-muted mt-auto hidden text-xs lg:block">{t('staffAuth.country')}</p>
+          <p className="text-panel-muted mt-auto hidden text-xs lg:block">
+            {t('staffAuth.country')}
+          </p>
         </div>
       </aside>
 

@@ -42,16 +42,23 @@
   --color-logo-green: #2e8b3a;
   --color-logo-blue: #1f5fa8;
 
-  /* Staff workspace: dark navy side menu with a pale pill for the current page, on a grey-blue
-     page where the content sits on white rounded cards. */
+  /* Staff workspace: a soft blue-grey side menu with a pale blue pill for the current page, on a
+     grey-blue page where the content sits on white rounded cards. */
   --color-page: #e2e8ee;
-  --color-nav: #202a3a;
-  --color-nav-hover: #2c3849;
-  --color-nav-active: #c1cfdc;
-  --color-nav-rule: #34415a;
-  --color-nav-text: #a0aec0;
-  --color-nav-active-text: #192229;
-  --color-nav-muted: #8d9bb0;
+  --color-nav: #f1f4f9;
+  --color-nav-hover: #e2e9f3;
+  --color-nav-active: #c9d9ed;
+  --color-nav-rule: #d0d4e2;
+  --color-nav-text: #323339;
+  --color-nav-strong: #122a49;
+  --color-nav-active-text: #122a49;
+  --color-nav-muted: #5c606e;
+
+  /* The MoA green panel beside the sign-in form; its pale green text keeps 4.5:1 or more. */
+  --color-panel: #00703c;
+  --color-panel-raised: #005a30;
+  --color-panel-text: #d4ebdd;
+  --color-panel-muted: #d4ebdd;
 
   --radius-control: 3px;
   --radius-card: 10px;

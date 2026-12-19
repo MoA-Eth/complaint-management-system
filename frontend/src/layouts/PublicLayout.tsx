@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatches } from 'react-router';
 import type { Me } from '@/api/auth';
 import { ME_KEY } from '@/api/keys';
+import { Icon } from '@/components/staff/Icon';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
 
@@ -33,15 +34,23 @@ function useFullBleed(): boolean {
  * Way in for Ministry staff. It reads the session only from the cache, so public visitors never
  * trigger a sign-in check; /app/login sends anyone already signed in on to the workspace.
  */
+/** A small outlined button: green text and a light edge that turns green on hover. */
+const staffLinkClass =
+  'border-line bg-surface hover:border-brand inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] ' +
+  'border px-3.5 text-base font-semibold whitespace-nowrap !text-brand !no-underline transition-colors ' +
+  'hover:bg-[#f2f8f4] hover:!text-brand-dark focus-visible:!border-ink focus-visible:!bg-focus focus-visible:!text-ink';
+
 function StaffLink() {
   const { t } = useTranslation();
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return me ? (
-    <Link to="/app" className="text-base">
+    <Link to="/app" className={staffLinkClass}>
+      <Icon name="dashboard" className="size-4" />
       {t('header.staffWorkspace')}
     </Link>
   ) : (
-    <Link to="/app/login" className="text-base">
+    <Link to="/app/login" className={staffLinkClass}>
+      <Icon name="lock" className="size-4" />
       {t('header.staffSignIn')}
     </Link>
   );
