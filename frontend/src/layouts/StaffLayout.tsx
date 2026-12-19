@@ -43,22 +43,22 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   };
 }
 
-/** Links on the dark menu: the current page is a pale pill; the rest brighten on hover. */
-const navFocus = 'focus-visible:!outline-white focus-visible:!outline-offset-0';
+/** Menu links: the current page is a pale blue pill; the rest darken on hover. */
+const navFocus = 'focus-visible:!outline-offset-0';
 
 const itemClass = ({ isActive }: { isActive: boolean }) =>
   `mx-3 flex h-10 items-center gap-3 rounded-[5px] px-3 text-base !no-underline transition-colors ${navFocus} ${
     isActive
       ? 'bg-nav-active !text-nav-active-text font-semibold'
-      : '!text-nav-text hover:bg-nav-hover hover:!text-white'
+      : '!text-nav-text hover:bg-nav-hover hover:!text-nav-strong'
   }`;
 
-/** Sub-pages hang off a thin line; the current one is white and bold, with a white marker. */
+/** Sub-pages hang off a thin line; the current one is bold, with a dark marker on the line. */
 const subItemClass = ({ isActive }: { isActive: boolean }) =>
   `-ml-px block border-l-2 py-2 pr-3 pl-4 text-base !no-underline transition-colors ${navFocus} ${
     isActive
-      ? 'border-white font-semibold !text-white'
-      : 'border-transparent !text-nav-text hover:!text-white'
+      ? 'border-nav-strong font-semibold !text-nav-strong'
+      : 'border-transparent !text-nav-text hover:!text-nav-strong'
   }`;
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
@@ -119,12 +119,12 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
         <div className="flex items-start gap-3">
           <span
             aria-hidden
-            className="bg-nav-hover inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+            className="bg-nav-active text-nav-strong inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
           >
             {initials(user.fullName)}
           </span>
           <div className="min-w-0">
-            <p className="text-sm leading-tight font-semibold break-words text-white">
+            <p className="text-nav-strong text-sm leading-tight font-semibold break-words">
               {user.fullName}
             </p>
             <p className="text-nav-muted text-xs break-all">{user.email}</p>
@@ -135,7 +135,7 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
           <Link
             to="/app/change-password"
             onClick={onNavigate}
-            className={`!text-nav-text inline-flex items-center gap-2 rounded-[3px] hover:!text-white ${navFocus}`}
+            className={`!text-nav-text hover:!text-nav-strong inline-flex items-center gap-2 rounded-[3px] ${navFocus}`}
           >
             <Icon name="key" className="size-4" />
             {t('staffNav.changePassword')}
@@ -147,7 +147,7 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
               })
             }
             isDisabled={logout.isPending}
-            className="text-nav-text inline-flex cursor-default items-center gap-2 rounded-[3px] outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-white data-[hovered]:text-white"
+            className="text-nav-text data-[focus-visible]:outline-focus-ring data-[hovered]:text-nav-strong inline-flex cursor-default items-center gap-2 rounded-[3px] outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
           >
             <Icon name="logout" className="size-4" />
             {t('staffNav.signOut')}
@@ -169,7 +169,7 @@ function Brand({ onDark = false }: { onDark?: boolean }) {
   return (
     <Link
       to="/app"
-      className={`${onDark ? `!text-white ${navFocus}` : '!text-ink'} flex items-center gap-3 rounded-[3px] !no-underline`}
+      className={`${onDark ? `!text-nav-strong ${navFocus}` : '!text-ink'} flex items-center gap-3 rounded-[3px] !no-underline`}
     >
       <img src="/moa-logo.png" alt="" width={36} height={36} className="size-9" />
       <span className="leading-tight">
@@ -277,7 +277,7 @@ export function StaffLayout() {
       </a>
 
       {/* Wide screens: fixed side menu */}
-      <aside className="bg-nav text-nav-text hidden w-64 shrink-0 flex-col shadow-[2px_0_8px_rgba(0,0,0,0.1)] lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen">
         <BrandStripe />
         <div className="border-nav-rule border-b px-4 py-4">
           <Brand onDark />
@@ -317,7 +317,7 @@ export function StaffLayout() {
                 icon="close"
                 label={t('staffNav.closeMenu')}
                 onPress={() => setMenuOpen(false)}
-                className="!text-nav-text data-[hovered]:!bg-nav-hover data-[pressed]:!bg-nav-hover data-[focus-visible]:!outline-white data-[hovered]:!text-white"
+                className="!text-nav-text data-[hovered]:!bg-nav-hover data-[pressed]:!bg-nav-active data-[hovered]:!text-nav-strong"
               />
             </div>
             <SideNav user={user} onNavigate={() => setMenuOpen(false)} />
