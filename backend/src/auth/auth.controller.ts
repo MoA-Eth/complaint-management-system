@@ -123,6 +123,7 @@ export class AuthController {
         email: staff.email,
         fullName: staff.fullName,
         role: staff.role,
+        workUnitId: staff.workUnitId,
         mustChangePassword: staff.mustChangePassword,
       },
       sessionExpiresAt: staff.sessionExpiresAt.toISOString(),

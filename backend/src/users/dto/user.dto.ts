@@ -7,6 +7,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   MaxLength,
 } from 'class-validator';
@@ -31,6 +32,14 @@ export class CreateUserDto {
   @ApiProperty({ enum: StaffRole })
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role: StaffRole;
+
+  @ApiPropertyOptional({
+    description: 'Required for investigators and supervisors; ignored for other roles',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'Choose a work unit' })
+  workUnitId?: string | null;
 }
 
 export class UpdateUserDto {
@@ -45,6 +54,14 @@ export class UpdateUserDto {
   @IsOptional()
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role?: StaffRole;
+
+  @ApiPropertyOptional({
+    description: 'Required for investigators and supervisors; ignored for other roles',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'Choose a work unit' })
+  workUnitId?: string | null;
 
   @ApiPropertyOptional({ description: 'false disables the account and signs it out' })
   @IsOptional()

@@ -6,6 +6,7 @@ import type {
   IncidentStatus,
 } from '../../../generated/prisma/index.js';
 import type { LocalizedName } from '../../categories/categories.service.js';
+import type { CaseAction } from '../workflow.js';
 
 export interface StaffTipTypeRef {
   id: string;
@@ -30,6 +31,24 @@ export interface StaffComplaintListItem {
   tipTypes: StaffTipTypeRef[];
   otherTipType: string | null;
   workUnit: StaffWorkUnitRef;
+  /** The unit handling it, once assigned. */
+  responsibleUnit: StaffWorkUnitRef | null;
+  assignee: StaffPersonRef | null;
+}
+
+export interface StaffPersonRef {
+  id: string;
+  name: string;
+}
+
+/** An internal note; never shown to the complainant (BR-08). */
+export interface CaseNote {
+  id: string;
+  /** The step it gives the reason for, e.g. "reject"; null for a plain note. */
+  action: CaseAction | null;
+  body: string;
+  author: StaffPersonRef;
+  createdAt: string;
 }
 
 export type { Page } from '../../common/paging.js';
@@ -71,7 +90,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   reportedElsewhereTo: string | null;
   hasConflictOfInterest: boolean;
   statusChangedAt: string;
-  /** Null for anonymous reports (BR-09). */
+  /** Null for anonymous reports (BR-09), and when identityHidden. */
   complainant: {
     name: string | null;
     phone: string | null;
@@ -80,5 +99,17 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     smsConsent: boolean;
   } | null;
   preferredLanguage: string;
+  /** True when this user may not see who reported it (auditors). */
+  identityHidden: boolean;
+  resolution: {
+    summary: string | null;
+    response: string | null;
+    resolvedAt: string | null;
+    closedAt: string | null;
+  };
+  notes: CaseNote[];
+  /** The workflow steps this user can take now. */
+  allowedActions: CaseAction[];
+  canAddNote: boolean;
   history: HistoryEntry[];
 }

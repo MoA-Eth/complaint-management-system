@@ -76,6 +76,7 @@ export const officer = {
     email: 'officer@moa.test',
     fullName: 'Hanna Bekele',
     role: 'OFFICER',
+    workUnitId: null,
     mustChangePassword: false,
   },
   sessionExpiresAt: '2026-12-19T18:00:00.000Z',

@@ -45,13 +45,18 @@ describe('Staff sign-in, users and modules (real database)', () => {
   const agent = () => request.agent(app.getHttpServer());
 
   /** A ready-to-use account (password already chosen). Emails are unique per test run. */
-  async function createStaff(role: StaffRole, name = `${role} ${run}`) {
+  async function createStaff(
+    role: StaffRole,
+    name = `${role} ${run}`,
+    workUnitId: string | null = null,
+  ) {
     const email = `${role.toLowerCase()}.${randomUUID().slice(0, 8)}@moa.test`;
     const user = await prisma.staffUser.create({
       data: {
         email,
         fullName: name,
         role,
+        workUnitId,
         passwordHash: await hashPassword(PASSWORD),
         mustChangePassword: false,
       },
@@ -310,6 +315,200 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const officer = await signIn((await createStaff('OFFICER')).email);
       await officer.get('/api/staff/dashboard').expect(200);
       await officer.get('/api/staff/complaints').expect(200);
+    });
+  });
+
+  describe('roles and the case workflow', () => {
+    const caseId = async (referenceNumber: string) =>
+      (await prisma.complaint.findUniqueOrThrow({ where: { referenceNumber } })).id;
+    const step = (session: TestAgent, id: string, body: Record<string, unknown>) =>
+      session.post(`/api/staff/complaints/${id}/actions`).set(CSRF).send(body);
+
+    it('takes a case from registration to closure, with the right person at each step', async () => {
+      const submitted = await submitComplaint({ ...confidential });
+      const id = await caseId(submitted.referenceNumber);
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      const investigatorUser = await createStaff(
+        'INVESTIGATOR',
+        `Investigator ${run}`,
+        ids.finance,
+      );
+      const investigator = await signIn(investigatorUser.email);
+      const supervisor = await signIn(
+        (await createStaff('SUPERVISOR', undefined, ids.finance)).email,
+      );
+      const otherInvestigator = await signIn(
+        (await createStaff('INVESTIGATOR', undefined, ids.finance)).email,
+      );
+
+      // Investigators see nothing until a case is theirs.
+      await investigator.get(`/api/staff/complaints/${id}`).expect(404);
+
+      await step(officer, id, { action: 'register' }).expect(200);
+      const people = await officer
+        .get('/api/staff/complaints/assignees')
+        .query({ workUnitId: ids.finance })
+        .expect(200);
+      expect(people.body.map((p: { id: string }) => p.id)).toContain(investigatorUser.id);
+      // Someone from another unit cannot be given a Finance case.
+      const wrongUnit = await step(officer, id, {
+        action: 'assign',
+        workUnitId: ids.humanResources,
+        assigneeId: investigatorUser.id,
+      }).expect(400);
+      expect(wrongUnit.body.errors.assigneeId).toBeDefined();
+      await step(officer, id, {
+        action: 'assign',
+        workUnitId: ids.finance,
+        assigneeId: investigatorUser.id,
+        note: 'Please start this week.',
+      }).expect(200);
+
+      const mine = await investigator.get('/api/staff/complaints').query({ assignee: 'me' });
+      expect(mine.body.items.map((c: { id: string }) => c.id)).toEqual([id]);
+      await otherInvestigator.get(`/api/staff/complaints/${id}`).expect(404);
+
+      // Only the assignee investigates.
+      await step(officer, id, { action: 'start' }).expect(403);
+      await step(investigator, id, { action: 'start' }).expect(200);
+      await investigator
+        .post(`/api/staff/complaints/${id}/notes`)
+        .set(CSRF)
+        .send({ body: 'Visited the store; two farmers confirmed it.' })
+        .expect(204);
+      const missing = await step(investigator, id, { action: 'propose' }).expect(400);
+      expect(Object.keys(missing.body.errors).sort()).toEqual(['response', 'summary']);
+      await step(investigator, id, {
+        action: 'propose',
+        summary: 'The store keeper took payments; referred for discipline.',
+        response: 'We looked into your report and action has been taken. Thank you.',
+      }).expect(200);
+
+      // The investigator cannot approve their own resolution; the unit's supervisor can.
+      await step(investigator, id, { action: 'approve' }).expect(403);
+      await step(supervisor, id, { action: 'approve' }).expect(200);
+      await step(supervisor, id, { action: 'close' }).expect(403);
+      await step(officer, id, { action: 'close' }).expect(200);
+      // A step on a case that has moved on is a conflict, not a silent change.
+      await step(officer, id, { action: 'close' }).expect(409);
+
+      const detail = await officer.get(`/api/staff/complaints/${id}`).expect(200);
+      const c: StaffComplaintDetail = detail.body;
+      expect(c.status).toBe('CLOSED');
+      expect(c.assignee).toEqual({ id: investigatorUser.id, name: `Investigator ${run}` });
+      expect(c.notes.map((n) => n.action)).toEqual(['assign', null]);
+      expect(c.resolution.closedAt).not.toBeNull();
+      expect(c.allowedActions).toEqual(['reopen']);
+      expect(c.history.map((h) => h.action)).toEqual(
+        expect.arrayContaining([
+          'complaint.assigned',
+          'complaint.status_changed',
+          'complaint.note_added',
+        ]),
+      );
+
+      // The complainant sees the response, never the findings or notes.
+      const tracked = await http()
+        .post('/api/public/complaints/track')
+        .send({ referenceNumber: submitted.referenceNumber, trackingCode: submitted.trackingCode })
+        .expect(200);
+      expect(tracked.body.status).toBe('CLOSED');
+      expect(tracked.body.response).toBe(
+        'We looked into your report and action has been taken. Thank you.',
+      );
+      expect(JSON.stringify(tracked.body)).not.toContain('store keeper took');
+      expect(JSON.stringify(tracked.body)).not.toContain('Visited the store');
+    });
+
+    it('needs a reason to reject, and lets officers reopen', async () => {
+      const id = await caseId((await submitComplaint()).referenceNumber);
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      const noReason = await step(officer, id, { action: 'reject' }).expect(400);
+      expect(noReason.body.errors.note).toBeDefined();
+      await step(officer, id, { action: 'reject', note: 'Not about the Ministry.' }).expect(200);
+      await step(officer, id, { action: 'reopen', note: 'New evidence arrived.' }).expect(200);
+      const c: StaffComplaintDetail = (await officer.get(`/api/staff/complaints/${id}`)).body;
+      expect(c.status).toBe('REOPENED');
+      expect(c.allowedActions).toContain('assign');
+    });
+
+    it('limits supervisors to their own work unit', async () => {
+      const id = await caseId((await submitComplaint()).referenceNumber);
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      const hrInvestigator = await createStaff('INVESTIGATOR', undefined, ids.humanResources);
+      const financeSupervisor = await signIn(
+        (await createStaff('SUPERVISOR', undefined, ids.finance)).email,
+      );
+      await step(officer, id, { action: 'register' }).expect(200);
+      await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
+      await step(officer, id, {
+        action: 'assign',
+        workUnitId: ids.humanResources,
+        assigneeId: hrInvestigator.id,
+      }).expect(200);
+      await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
+      await financeSupervisor
+        .get('/api/staff/complaints/assignees')
+        .query({ workUnitId: ids.humanResources })
+        .expect(400);
+    });
+
+    it('lets auditors read cases without the reporter, and viewers only see figures', async () => {
+      const { referenceNumber } = await submitComplaint({ ...confidential });
+      const id = await caseId(referenceNumber);
+      const auditor = await signIn((await createStaff('AUDITOR')).email);
+      const c: StaffComplaintDetail = (await auditor.get(`/api/staff/complaints/${id}`).expect(200))
+        .body;
+      expect(c.identityHidden).toBe(true);
+      expect(c.complainant).toBeNull();
+      expect(JSON.stringify(c)).not.toContain('Abebe');
+      expect(c.allowedActions).toEqual([]);
+      await auditor
+        .post(`/api/staff/complaints/${id}/notes`)
+        .set(CSRF)
+        .send({ body: 'x' })
+        .expect(403);
+      await auditor.get('/api/staff/audit').expect(200);
+      await auditor.get('/api/staff/users').expect(403);
+
+      const viewer = await signIn((await createStaff('VIEWER')).email);
+      await viewer.get('/api/staff/dashboard').expect(200);
+      await viewer
+        .get('/api/staff/reports/summary')
+        .query({ from: '2026-12-01', to: '2026-12-02' })
+        .expect(200);
+      await viewer.get('/api/staff/complaints').expect(403);
+      await viewer.get('/api/staff/audit').expect(403);
+
+      const investigator = await signIn(
+        (await createStaff('INVESTIGATOR', undefined, ids.finance)).email,
+      );
+      await investigator.get('/api/staff/dashboard').expect(403);
+    });
+
+    it('requires a work unit for investigators and supervisors', async () => {
+      const admin = await signIn((await createStaff('ADMIN')).email);
+      const res = await admin
+        .post('/api/staff/users')
+        .set(CSRF)
+        .send({
+          email: `inv.${randomUUID().slice(0, 8)}@moa.test`,
+          fullName: 'New Investigator',
+          role: 'INVESTIGATOR',
+        })
+        .expect(400);
+      expect(res.body.errors.workUnitId).toBeDefined();
+      const ok = await admin
+        .post('/api/staff/users')
+        .set(CSRF)
+        .send({
+          email: `inv.${randomUUID().slice(0, 8)}@moa.test`,
+          fullName: 'New Investigator',
+          role: 'INVESTIGATOR',
+          workUnitId: ids.finance,
+        })
+        .expect(201);
+      expect(ok.body.user.workUnitId).toBe(ids.finance);
     });
   });
 

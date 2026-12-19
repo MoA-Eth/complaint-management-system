@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { ComplaintStatus } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { addisDate } from '../common/addis-time.js';
 import { CategoriesService } from '../categories/categories.service.js';
@@ -42,6 +43,9 @@ export const TRACKING_LOCK_MINUTES = 15;
 
 const NOT_FOUND_MESSAGE =
   'We could not find a complaint with that reference number and tracking code. Check both and try again.';
+
+/** Statuses where the organization's response is shown to the complainant. */
+const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = ['RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE'];
 
 @Injectable()
 export class ComplaintsService {
@@ -279,7 +283,10 @@ export class ComplaintsService {
       otherTipType: complaint.otherTipType,
       workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
       expectedResolutionAt: null,
-      response: null,
+      // Shown once the case is decided; internal notes and findings never are.
+      response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
+        ? complaint.publicResponse
+        : null,
     };
   }
 

@@ -23,6 +23,8 @@ const pageOf = <T,>(items: T[], pageSize = 25) => ({
 });
 
 const complaint = {
+  responsibleUnit: null,
+  assignee: null,
   id: '0193f0aa-0000-7000-8000-000000000001',
   referenceNumber: 'CMP-2026-00000042',
   summary: 'The store keeper asks farmers for money before releasing fertilizer.',
@@ -197,6 +199,11 @@ describe('complaints inbox', () => {
           smsConsent: false,
         },
         preferredLanguage: 'en',
+        identityHidden: false,
+        resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
+        notes: [],
+        allowedActions: ['register', 'reject', 'mark_duplicate'],
+        canAddNote: true,
         history: [
           {
             id: '7',
@@ -369,7 +376,8 @@ describe('users and roles', () => {
 
     await user.type(within(dialog).getByLabelText('Full name'), 'Sara Haile');
     await user.type(within(dialog).getByLabelText('Work email address'), 'sara@moa.test');
-    await user.click(within(dialog).getByRole('radio', { name: /Complaints officer/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Role/ }));
+    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
     await user.click(within(dialog).getByRole('button', { name: 'Add user' }));
 
     const issued = await screen.findByRole('dialog', { name: 'Temporary password' });
@@ -380,6 +388,7 @@ describe('users and roles', () => {
       email: 'sara@moa.test',
       fullName: 'Sara Haile',
       role: 'OFFICER',
+      workUnitId: null,
     });
 
     // Escape does not close it: the password would be lost.
@@ -402,7 +411,8 @@ describe('users and roles', () => {
     const { user } = renderRoute('/app/settings/users');
     await user.click(await screen.findByRole('button', { name: 'Change Other Admin' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change user' });
-    await user.click(within(dialog).getByRole('radio', { name: /Complaints officer/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Role/ }));
+    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'This is the only active administrator',

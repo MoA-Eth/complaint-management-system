@@ -1,7 +1,8 @@
 import { Controller, Get, Header, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiCookieAuth, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
-import { CurrentStaff, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { DASHBOARD_ROLES } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
@@ -11,6 +12,7 @@ import { ReportsService, type ReportSummary } from './reports.service.js';
 
 @ApiTags('Staff: reports')
 @ApiCookieAuth(SESSION_COOKIE)
+@Roles(...DASHBOARD_ROLES)
 @Controller('staff/reports')
 export class ReportsController {
   constructor(

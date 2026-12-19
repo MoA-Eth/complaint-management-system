@@ -30,6 +30,7 @@ export interface StaffUserView {
   email: string;
   fullName: string;
   role: StaffUser['role'];
+  workUnitId: string | null;
   mustChangePassword: boolean;
 }
 
@@ -48,6 +49,7 @@ const toView = (user: StaffUser): StaffUserView => ({
   email: user.email,
   fullName: user.fullName,
   role: user.role,
+  workUnitId: user.workUnitId,
   mustChangePassword: user.mustChangePassword,
 });
 
@@ -200,6 +202,7 @@ export class AuthService {
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      workUnitId: user.workUnitId,
       mustChangePassword: user.mustChangePassword,
       sessionId: id,
       sessionExpiresAt: session.expiresAt,

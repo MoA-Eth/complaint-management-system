@@ -37,11 +37,11 @@
   "submit": {
     "title": "Report corruption or maladministration",
     "lead": "Tell the Ministry about corruption, abuse of power or other wrongdoing. You can report anonymously, or give your name and phone number in confidence.",
-    "basicsTitle": "1. About the wrongdoing",
-    "tipTypes": "What kind of wrongdoing is it?",
+    "basicsTitle": "1. About the complaint",
+    "tipTypes": "What type of complaint is it?",
     "tipTypesHint": "Select all that apply.",
     "otherTipType": "Other",
-    "otherTipTypeLabel": "Describe the kind of wrongdoing",
+    "otherTipTypeLabel": "Describe the type of complaint",
     "workUnit": "Where did it happen?",
     "workUnitPlaceholder": "Choose a work unit",
     "occurredOn": "When did it happen?",
@@ -109,8 +109,8 @@
     "submitting": "Submitting…"
   },
   "errors": {
-    "tipTypes": "Choose at least one kind of wrongdoing, or choose Other and describe it",
-    "otherTipType": "Describe the other kind of wrongdoing in 2 to 200 characters",
+    "tipTypes": "Choose at least one complaint type, or choose Other and describe it",
+    "otherTipType": "Describe the other complaint type in 2 to 200 characters",
     "workUnit": "Choose where it happened",
     "occurredOn": "Enter a real date",
     "occurredOnFuture": "The date it happened cannot be in the future",
@@ -178,7 +178,7 @@
     "response": "Our response",
     "noResponseYet": "No response yet",
     "checkAnother": "Check another report",
-    "tipTypes": "Kind of wrongdoing",
+    "tipTypes": "Complaint type",
     "workUnit": "Where it happened"
   },
   "status": {
@@ -219,6 +219,8 @@
     "workspace": "Staff",
     "dashboard": "Dashboard",
     "complaints": "Complaints",
+    "myCases": "My cases",
+    "unitCases": "Unit cases",
     "reports": "Reports",
     "resetRequests_one": "{{count}} person asked for a new password",
     "resetRequests_other": "{{count}} people asked for a new password",
@@ -226,7 +228,7 @@
     "audit": "Audit log",
     "settings": "Settings",
     "users": "Users and roles",
-    "categories": "Kinds of wrongdoing",
+    "categories": "Complaint types",
     "changePassword": "Change password",
     "signOut": "Sign out",
     "menu": "Menu",
@@ -243,15 +245,23 @@
   },
   "roles": {
     "OFFICER": "Complaints officer",
-    "ADMIN": "Administrator"
+    "INVESTIGATOR": "Investigator",
+    "SUPERVISOR": "Supervisor",
+    "ADMIN": "Administrator",
+    "AUDITOR": "Auditor",
+    "VIEWER": "Management viewer"
   },
   "roleHints": {
-    "OFFICER": "Works on complaints: dashboard, complaints list and case pages.",
-    "ADMIN": "Everything an officer can do, plus users, settings and the audit log."
+    "OFFICER": "Sees every complaint: registers, rejects, assigns, closes and reopens them.",
+    "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
+    "SUPERVISOR": "Sees their work unit's complaints: assigns within the unit and approves or returns resolutions.",
+    "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
+    "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
+    "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it."
   },
   "staffErrors": {
     "forbiddenTitle": "You do not have access to this page",
-    "forbiddenBody": "Only administrators can open this page. Ask an administrator if you need it.",
+    "forbiddenBody": "Your role does not include this page. Ask an administrator if you need it.",
     "notFound": "We could not find that page or record. It may have been moved, or the link is wrong.",
     "backToDashboard": "Go to the dashboard"
   },
@@ -348,6 +358,115 @@
     "print": "Print",
     "downloadNote": "Downloads are recorded in the audit log."
   },
+  "caseActions": {
+    "choose": "Choose…",
+    "unit": "Responsible work unit",
+    "assignee": "Investigator",
+    "nobodyInUnit": "No investigators in this unit yet",
+    "unitError": "Choose the responsible work unit",
+    "assigneeError": "Choose who will investigate",
+    "note": "Note",
+    "noteHint": "Internal: only staff see it.",
+    "noteError": "Give the reason",
+    "summary": "Findings and action taken",
+    "summaryHint": "Internal: what you found and what was done.",
+    "summaryError": "Write what was found and what was done",
+    "response": "Response to the complainant",
+    "responseHint": "The complainant sees this when they track their complaint. Do not name the reporter or witnesses.",
+    "responseError": "Write the response the complainant will see",
+    "reassign": "Reassign",
+    "conflict": "Someone else changed this case while you were working on it. Close this window and check the case again.",
+    "notAllowed": "You cannot do this on this case.",
+    "register": {
+      "label": "Register",
+      "title": "Register this complaint",
+      "body": "Confirms it is a report the Ministry will handle. Next, assign it to a work unit and an investigator.",
+      "confirm": "Register",
+      "done": "Registered"
+    },
+    "assign": {
+      "label": "Assign",
+      "title": "Assign the investigation",
+      "body": "Choose the work unit responsible and the investigator. They will see it under My cases.",
+      "confirm": "Assign",
+      "done": "Assigned"
+    },
+    "start": {
+      "label": "Start investigation",
+      "title": "Start the investigation",
+      "body": "Shows everyone, including the complainant, that the investigation has begun.",
+      "confirm": "Start investigation",
+      "done": "Investigation started"
+    },
+    "await_info": {
+      "label": "Waiting for information",
+      "title": "Wait for information",
+      "body": "Pauses the investigation until the information arrives.",
+      "noteLabel": "What information is needed, and from whom?",
+      "confirm": "Mark as waiting",
+      "done": "Waiting for information"
+    },
+    "resume": {
+      "label": "Resume investigation",
+      "title": "Resume the investigation",
+      "body": "The information has arrived and the investigation continues.",
+      "confirm": "Resume",
+      "done": "Investigation resumed"
+    },
+    "propose": {
+      "label": "Propose resolution",
+      "title": "Propose a resolution",
+      "body": "A supervisor or complaints officer approves it before it reaches the complainant.",
+      "confirm": "Send for approval",
+      "done": "Resolution proposed"
+    },
+    "approve": {
+      "label": "Approve resolution",
+      "title": "Approve the resolution",
+      "body": "The complainant will see the response below when they track their complaint.",
+      "confirm": "Approve",
+      "done": "Resolution approved"
+    },
+    "return": {
+      "label": "Send back",
+      "title": "Send back for more work",
+      "body": "The investigator continues the investigation.",
+      "noteLabel": "What still needs to be done?",
+      "confirm": "Send back",
+      "done": "Sent back for more work"
+    },
+    "close": {
+      "label": "Close case",
+      "title": "Close the case",
+      "body": "Close it only after the complainant has been told the outcome. Only reopening can change it afterwards.",
+      "confirm": "Close case",
+      "done": "Closed"
+    },
+    "reject": {
+      "label": "Reject",
+      "title": "Reject this complaint",
+      "body": "Use this when it is not something the Ministry can handle.",
+      "noteLabel": "Why is it rejected?",
+      "confirm": "Reject",
+      "done": "Rejected"
+    },
+    "mark_duplicate": {
+      "label": "Mark as duplicate",
+      "title": "Mark as a duplicate",
+      "body": "Use this when the same matter is already being handled under another reference number.",
+      "noteLabel": "Which reference number does it duplicate?",
+      "confirm": "Mark as duplicate",
+      "done": "Marked as a duplicate"
+    },
+    "reopen": {
+      "label": "Reopen",
+      "title": "Reopen this case",
+      "body": "It goes back to be assigned again. The earlier decision stays in the history.",
+      "noteLabel": "Why is it reopened?",
+      "confirm": "Reopen",
+      "done": "Reopened"
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "updatedAt": "Hello {{name}}. Figures as of {{time}}.",
@@ -371,7 +490,7 @@
     "byStatus": "By status",
     "byChannel": "By channel",
     "none": "No complaints yet.",
-    "byTipType": "By kind of wrongdoing",
+    "byTipType": "By complaint type",
     "otherOnly": "Other (described by the reporter)",
     "byWorkUnit": "By work unit"
   },
@@ -384,6 +503,11 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "CMP-2026-00001256, a word or a name",
+    "leadInvestigator": "The complaints assigned to you. Only you, your supervisor and the complaints officers can see them.",
+    "leadSupervisor": "The complaints your work unit is responsible for, and any assigned to you.",
+    "assignedTo": "Assigned to",
+    "assignedToMe": "Me",
+    "notAssigned": "Not assigned",
     "status": "Status",
     "channel": "Channel",
     "all": "All",
@@ -396,12 +520,28 @@
     "sensitive": "Sensitive",
     "anonymous": "Anonymous",
     "backToList": "Back to complaints",
-    "tipType": "Kind of wrongdoing",
+    "tipType": "Complaint type",
     "workUnit": "Work unit"
   },
   "caseView": {
+    "handling": "Handling",
+    "responsibleUnit": "Responsible work unit",
+    "assignee": "Investigator",
+    "notAssigned": "Not assigned yet",
+    "resolvedAt": "Resolved",
+    "closedAt": "Closed",
+    "noSteps": "There is nothing for you to do on this case now.",
+    "resolution": "Resolution",
+    "findings": "Findings and action taken (internal)",
+    "response": "Response to the complainant",
+    "notes": "Internal notes",
+    "notesLead": "Only staff see these. The complainant never does.",
+    "noNotes": "No notes yet.",
+    "addNote": "Add a note",
+    "saveNote": "Save note",
+    "identityHidden": "Your role does not show who reported this complaint.",
     "description": "What happened",
-    "wrongdoing": "The wrongdoing",
+    "wrongdoing": "The complaint",
     "workUnit": "Where it happened",
     "occurredOn": "When it happened",
     "incidentStatus": "Stopped or still going on",
@@ -442,7 +582,10 @@
       "submitted": "Complaint submitted",
       "viewed": "Complaint opened",
       "tracking_locked": "Tracking paused after wrong codes",
-      "attachment_downloaded": "Evidence file downloaded"
+      "attachment_downloaded": "Evidence file downloaded",
+      "assigned": "Complaint assigned",
+      "status_changed": "Complaint status changed",
+      "note_added": "Internal note added"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -541,6 +684,9 @@
     "emailError": "Enter an email address like name@moa.gov.et",
     "nameError": "Enter the full name",
     "roleError": "Choose a role",
+    "chooseRole": "Choose a role",
+    "workUnit": "Work unit",
+    "unitError": "Choose the work unit this person belongs to",
     "ownAccess": "You cannot change your own role or disable your own account. Ask another administrator.",
     "lastAdmin": "This is the only active administrator. Make someone else an administrator first.",
     "resetBody": "Give {{name}} a new temporary password?",
@@ -562,16 +708,16 @@
     "noneFound": "No users match your search."
   },
   "categories": {
-    "title": "Kinds of wrongdoing",
-    "lead": "The kinds of wrongdoing people choose from on the tip-off form. A report can name several.",
-    "howItWorks": "Hiding a kind removes it from the form; reports that already name it keep it. Sensitive kinds are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
-    "addTop": "Add a kind",
-    "addTopTitle": "Add a kind of wrongdoing",
+    "title": "Complaint types",
+    "lead": "The complaint types people choose from on the tip-off form. A report can name several.",
+    "howItWorks": "Hiding a type removes it from the form; reports that already name it keep it. Sensitive types are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
+    "addTop": "Add a type",
+    "addTopTitle": "Add a complaint type",
     "addSub": "Add subcategory",
     "addSubTitle": "Add a subcategory",
     "add": "Add",
     "edit": "Change",
-    "editTitle": "Change kind of wrongdoing",
+    "editTitle": "Change complaint type",
     "save": "Save changes",
     "hide": "Hide",
     "show": "Show",
@@ -608,8 +754,8 @@
       "body": "Add officers and administrators, change roles, disable accounts and reset passwords."
     },
     "categories": {
-      "title": "Kinds of wrongdoing",
-      "body": "The kinds of wrongdoing reporters choose from (question 1), their Amharic names and which are sensitive."
+      "title": "Complaint types",
+      "body": "The complaint types reporters choose from (question 1), their Amharic names and which are sensitive."
     },
     "plannedTitle": "Coming next",
     "planned": {

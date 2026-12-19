@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ComplaintChannel, ComplaintStatus } from '../../../generated/prisma/index.js';
 import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
@@ -37,4 +37,16 @@ export class ListComplaintsDto extends PageQueryDto {
   @Transform(trimOrUndefined)
   @IsUUID()
   workUnitId?: string;
+
+  @ApiPropertyOptional({ enum: ['me', 'none'], description: 'Assigned to me, or not assigned yet' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsIn(['me', 'none'])
+  assignee?: 'me' | 'none';
+
+  @ApiPropertyOptional({ description: 'Cases this work unit is responsible for' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsUUID()
+  responsibleUnitId?: string;
 }

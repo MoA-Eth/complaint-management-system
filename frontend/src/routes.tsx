@@ -70,7 +70,7 @@ export const routes: RouteObject[] = [
         ],
       },
       {
-        // Everything else needs a signed-in officer or administrator.
+        // Everything else needs a signed-in staff member.
         lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).StaffLayout }),
         children: [
           {
@@ -79,27 +79,43 @@ export const routes: RouteObject[] = [
               Component: (await import('@/pages/staff/DashboardPage')).DashboardPage,
             }),
           },
+          // Each group is limited to the roles that may use it. The API enforces this too;
+          // these just explain it.
           {
-            path: 'complaints',
-            lazy: async () => ({
-              Component: (await import('@/pages/staff/ComplaintsPage')).ComplaintsPage,
-            }),
+            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).CaseAccess }),
+            children: [
+              {
+                path: 'complaints',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/ComplaintsPage')).ComplaintsPage,
+                }),
+              },
+              {
+                path: 'complaints/:id',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/ComplaintDetailPage'))
+                    .ComplaintDetailPage,
+                }),
+              },
+            ],
           },
           {
-            path: 'reports',
             lazy: async () => ({
-              Component: (await import('@/pages/staff/ReportsPage')).ReportsPage,
+              Component: (await import('@/layouts/StaffLayout')).FiguresAccess,
             }),
+            children: [
+              {
+                path: 'reports',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/ReportsPage')).ReportsPage,
+                }),
+              },
+            ],
           },
           {
-            path: 'complaints/:id',
             lazy: async () => ({
-              Component: (await import('@/pages/staff/ComplaintDetailPage')).ComplaintDetailPage,
+              Component: (await import('@/layouts/StaffLayout')).AuditLogAccess,
             }),
-          },
-          {
-            // Administrators only. The API enforces this too; this just explains it.
-            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).AdminOnly }),
             children: [
               {
                 path: 'audit',
@@ -107,6 +123,11 @@ export const routes: RouteObject[] = [
                   Component: (await import('@/pages/staff/AuditLogPage')).AuditLogPage,
                 }),
               },
+            ],
+          },
+          {
+            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).AdminOnly }),
+            children: [
               {
                 path: 'settings',
                 lazy: async () => ({

@@ -8,6 +8,8 @@ export interface StaffPrincipal {
   email: string;
   fullName: string;
   role: StaffRole;
+  /** Investigators' and supervisors' work unit. */
+  workUnitId: string | null;
   mustChangePassword: boolean;
   /** Hash of the current session token (the session row id). */
   sessionId: string;

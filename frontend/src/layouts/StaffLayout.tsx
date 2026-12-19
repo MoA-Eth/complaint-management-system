@@ -20,6 +20,13 @@ import { IconButton, SmallButton } from '@/components/staff/controls';
 import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from '@/components/staff/Icon';
 import { ToolbarSlotContext } from '@/features/lists/PageToolbar';
+import {
+  ADMIN_ROLES,
+  AUDIT_LOG_ROLES,
+  CASE_READERS,
+  DASHBOARD_ROLES,
+} from '@/features/staff/permissions';
+import type { StaffRole } from '@/api/auth';
 import { isRecord } from '@/lib/guards';
 import { PageLoading } from '@/pages/PageLoading';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
@@ -64,18 +71,26 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   };
   return {
     work: [
-      { to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard', end: true },
-      { to: '/app/complaints', label: t('staffNav.complaints'), icon: 'inbox' },
-      { to: '/app/reports', label: t('staffNav.reports'), icon: 'report' },
+      ...(DASHBOARD_ROLES.includes(user.role)
+        ? [{ to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard' as const, end: true }]
+        : []),
+      ...(CASE_READERS.includes(user.role)
+        ? [{ to: '/app/complaints', label: t(casesLabelKey(user.role)), icon: 'inbox' as const }]
+        : []),
+      ...(DASHBOARD_ROLES.includes(user.role)
+        ? [{ to: '/app/reports', label: t('staffNav.reports'), icon: 'report' as const }]
+        : []),
     ],
-    admin:
-      user.role === 'ADMIN'
+    admin: [
+      ...(AUDIT_LOG_ROLES.includes(user.role)
+        ? [{ to: '/app/audit', label: t('staffNav.audit'), icon: 'audit' as const }]
+        : []),
+      ...(user.role === 'ADMIN'
         ? [
-            { to: '/app/audit', label: t('staffNav.audit'), icon: 'audit' },
             {
               to: '/app/settings',
               label: t('staffNav.settings'),
-              icon: 'settings',
+              icon: 'settings' as const,
               badge: requestsBadge,
               children: [
                 { to: '/app/settings/users', label: t('staffNav.users'), badge: requestsBadge },
@@ -84,8 +99,16 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
               ],
             },
           ]
-        : [],
+        : []),
+    ],
   };
+}
+
+/** Investigators see only their own cases, supervisors their unit's: the menu says so. */
+function casesLabelKey(role: StaffRole) {
+  if (role === 'INVESTIGATOR') return 'staffNav.myCases' as const;
+  if (role === 'SUPERVISOR') return 'staffNav.unitCases' as const;
+  return 'staffNav.complaints' as const;
 }
 
 /** Menu links: the current page is a pale blue pill; the rest darken on hover. */
@@ -439,7 +462,7 @@ function TopBar({
       <div className="border-line-soft hidden max-w-[40%] min-w-0 shrink-0 border-r pr-4 sm:block">
         <Breadcrumbs user={user} />
       </div>
-      {!claimed && <QuickSearch />}
+      {!claimed && CASE_READERS.includes(user.role) && <QuickSearch />}
       <div
         ref={setSlot}
         className={claimed ? 'flex max-w-3xl min-w-0 flex-1 items-center gap-2' : 'hidden'}
@@ -555,10 +578,11 @@ export function StaffLayout() {
 }
 
 /** Wraps administrator-only pages. Officers who follow a link get a clear message, not a crash. */
-export function AdminOnly() {
+/** Explains a page the role cannot use. The API refuses it as well. */
+function RoleGate({ roles }: { roles: StaffRole[] }) {
   const { t } = useTranslation();
   const me = useMe();
-  if (me.data?.user.role !== 'ADMIN') {
+  if (!me.data || !roles.includes(me.data.user.role)) {
     return (
       <section>
         <h1 className="text-2xl font-bold sm:text-3xl">{t('staffErrors.forbiddenTitle')}</h1>
@@ -571,3 +595,8 @@ export function AdminOnly() {
   }
   return <Outlet />;
 }
+
+export const AdminOnly = () => <RoleGate roles={ADMIN_ROLES} />;
+export const AuditLogAccess = () => <RoleGate roles={AUDIT_LOG_ROLES} />;
+export const CaseAccess = () => <RoleGate roles={CASE_READERS} />;
+export const FiguresAccess = () => <RoleGate roles={DASHBOARD_ROLES} />;

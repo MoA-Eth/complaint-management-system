@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useMe } from '@/api/auth';
 import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
 import {
   CHANNELS,
@@ -23,7 +24,7 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
 import { formatDateTime, localized } from '@/lib/format';
 
-const FILTERS = ['status', 'tipTypeId', 'workUnitId', 'channel'] as const;
+const FILTERS = ['status', 'assignee', 'tipTypeId', 'workUnitId', 'channel'] as const;
 
 /** The kinds of wrongdoing the report names. */
 function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
@@ -51,6 +52,8 @@ export function ComplaintsPage() {
   const { t, i18n } = useTranslation();
   const list = useListParams(FILTERS);
   const { filter, update } = list;
+  const role = useMe().data?.user.role;
+  const isInvestigator = role === 'INVESTIGATOR';
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -78,6 +81,23 @@ export function ComplaintsPage() {
       onChange: (status) => update({ status }),
       options: COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
     },
+    // Investigators only ever see their own cases, so the choice would mean nothing to them.
+    ...(isInvestigator
+      ? []
+      : [
+          {
+            kind: 'select' as const,
+            id: 'assignee',
+            label: t('complaints.assignedTo'),
+            allLabel: t('complaints.all'),
+            value: filter('assignee'),
+            onChange: (assignee: string) => update({ assignee }),
+            options: [
+              { value: 'me', label: t('complaints.assignedToMe') },
+              { value: 'none', label: t('complaints.notAssigned') },
+            ],
+          },
+        ]),
     {
       kind: 'select',
       id: 'tipTypeId',
@@ -111,7 +131,22 @@ export function ComplaintsPage() {
 
   return (
     <>
-      <PageHeader title={t('complaints.title')} description={t('complaints.lead')} />
+      <PageHeader
+        title={
+          isInvestigator
+            ? t('staffNav.myCases')
+            : role === 'SUPERVISOR'
+              ? t('staffNav.unitCases')
+              : t('complaints.title')
+        }
+        description={
+          isInvestigator
+            ? t('complaints.leadInvestigator')
+            : role === 'SUPERVISOR'
+              ? t('complaints.leadSupervisor')
+              : t('complaints.lead')
+        }
+      />
 
       <PageToolbar
         search={{
@@ -156,6 +191,7 @@ export function ComplaintsPage() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <StatusTag status={complaint.status} />
                   <span>{localized(complaint.workUnit.name, i18n.language)}</span>
+                  {complaint.assignee && <span>· {complaint.assignee.name}</span>}
                   <span className="text-ink-muted">
                     {formatDateTime(complaint.receivedAt, i18n.language)}
                   </span>
@@ -173,7 +209,7 @@ export function ComplaintsPage() {
                 <th className={thClass}>{t('complaints.subject')}</th>
                 <th className={thClass}>{t('complaints.status')}</th>
                 <th className={thClass}>{t('complaints.workUnit')}</th>
-                <th className={thClass}>{t('complaints.channel')}</th>
+                <th className={thClass}>{t('complaints.assignedTo')}</th>
                 <th className={thClass}>{t('complaints.received')}</th>
               </tr>
             </thead>
@@ -194,7 +230,11 @@ export function ComplaintsPage() {
                     <StatusTag status={complaint.status} />
                   </td>
                   <td className={tdClass}>{localized(complaint.workUnit.name, i18n.language)}</td>
-                  <td className={tdClass}>{t(`channels.${complaint.channel}`)}</td>
+                  <td className={tdClass}>
+                    {complaint.assignee?.name ?? (
+                      <span className="text-ink-muted">{t('complaints.notAssigned')}</span>
+                    )}
+                  </td>
                   <td className={`${tdClass} text-sm whitespace-nowrap`}>
                     {formatDateTime(complaint.receivedAt, i18n.language)}
                   </td>

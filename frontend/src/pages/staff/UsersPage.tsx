@@ -11,6 +11,7 @@ import {
   type UserListItem,
   type UserWithTemporaryPassword,
   useResetRequestCount,
+  useAdminWorkUnits,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
@@ -27,12 +28,13 @@ import {
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
-import { RadioGroup } from '@/components/ui/RadioGroup';
 import { TextField } from '@/components/ui/TextField';
 import { useListParams } from '@/features/lists/useListParams';
 import { TemporaryPassword } from '@/features/users/TemporaryPassword';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, localized } from '@/lib/format';
 import { isOneOf } from '@/lib/guards';
+import { Select } from '@/components/ui/Select';
+import { UNIT_ROLES } from '@/features/staff/permissions';
 
 const FILTERS = ['role', 'status'] as const;
 
@@ -49,6 +51,75 @@ type Mode =
   | { kind: 'edit'; user: UserListItem }
   | { kind: 'reset'; user: UserListItem }
   | { kind: 'issued'; result: UserWithTemporaryPassword };
+
+/** Role as a dropdown, with what the chosen role can do written under it. */
+function RolePicker({
+  id,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  value: StaffRole | null;
+  onChange: (role: StaffRole) => void;
+  error?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Select
+        id={id}
+        label={t('users.role')}
+        placeholder={t('users.chooseRole')}
+        options={STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
+        value={value}
+        onChange={(next) => isOneOf(STAFF_ROLES, next) && onChange(next)}
+        error={error}
+      />
+      {value && (
+        <p
+          id={`${id}-hint`}
+          aria-live="polite"
+          className="text-ink-muted -mt-4 mb-6 text-sm sm:max-w-sm"
+        >
+          {t(`roleHints.${value}`)}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Investigators and supervisors belong to a work unit; the picker shows only for them. */
+function WorkUnitPicker({
+  id,
+  role,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  role: StaffRole | null;
+  value: string | null;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const units = useAdminWorkUnits();
+  if (!role || !UNIT_ROLES.includes(role)) return null;
+  return (
+    <Select
+      id={id}
+      label={t('users.workUnit')}
+      placeholder={t('caseActions.choose')}
+      options={(units.data ?? [])
+        .filter((unit) => unit.isActive || unit.id === value)
+        .map((unit) => ({ value: unit.id, label: localized(unit.name, i18n.language) }))}
+      value={value}
+      onChange={onChange}
+      error={error}
+    />
+  );
+}
 
 function UserStatus({ user }: { user: UserListItem }) {
   const { t } = useTranslation();
@@ -81,6 +152,7 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<StaffRole | null>(null);
+  const [workUnitId, setWorkUnitId] = useState<string | null>(null);
   const [errors, setErrors] = useState<SummaryError[]>([]);
   const failure = useFormFailure(create.error);
 
@@ -92,16 +164,27 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
     }
     if (fullName.trim().length < 2) found.push({ id: 'user-name', message: t('users.nameError') });
     if (!role) found.push({ id: 'user-role', message: t('users.roleError') });
+    if (role && UNIT_ROLES.includes(role) && !workUnitId) {
+      found.push({ id: 'user-unit', message: t('users.unitError') });
+    }
     setErrors(found);
     if (found.length > 0 || !role) return;
 
     create.mutate(
-      { email: email.trim(), fullName: fullName.trim(), role },
+      {
+        email: email.trim(),
+        fullName: fullName.trim(),
+        role,
+        workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
+      },
       {
         onSuccess: onCreated,
         onError: (error) => {
           if (error instanceof ApiError && error.fieldErrors.email) {
             setErrors([{ id: 'user-email', message: error.fieldErrors.email[0] ?? '' }]);
+          }
+          if (error instanceof ApiError && error.fieldErrors.workUnitId) {
+            setErrors([{ id: 'user-unit', message: error.fieldErrors.workUnitId[0] ?? '' }]);
           }
         },
       },
@@ -131,18 +214,13 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
         spellCheck={false}
         error={fieldError('user-email')}
       />
-      <RadioGroup
-        id="user-role"
-        label={t('users.role')}
-        labelSize="normal"
-        value={role}
-        onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
-        error={fieldError('user-role')}
-        options={STAFF_ROLES.map((value) => ({
-          value,
-          label: t(`roles.${value}`),
-          hint: t(`roleHints.${value}`),
-        }))}
+      <RolePicker id="user-role" value={role} onChange={setRole} error={fieldError('user-role')} />
+      <WorkUnitPicker
+        id="user-unit"
+        role={role}
+        value={workUnitId}
+        onChange={setWorkUnitId}
+        error={fieldError('user-unit')}
       />
       <SmallButton type="submit" variant="primary" isDisabled={create.isPending}>
         {create.isPending ? t('users.creating') : t('users.create')}
@@ -164,6 +242,7 @@ function EditUserForm({
   const update = useUpdateUser();
   const [fullName, setFullName] = useState(user.fullName);
   const [role, setRole] = useState<StaffRole>(user.role);
+  const [workUnitId, setWorkUnitId] = useState<string | null>(user.workUnitId);
   const [isActive, setIsActive] = useState(user.isActive);
   const [errors, setErrors] = useState<SummaryError[]>([]);
   const failure = useFormFailure(update.error);
@@ -174,9 +253,19 @@ function EditUserForm({
       setErrors([{ id: 'edit-name', message: t('users.nameError') }]);
       return;
     }
+    if (UNIT_ROLES.includes(role) && !workUnitId) {
+      setErrors([{ id: 'edit-unit', message: t('users.unitError') }]);
+      return;
+    }
     setErrors([]);
     update.mutate(
-      { id: user.id, fullName: fullName.trim(), role, isActive },
+      {
+        id: user.id,
+        fullName: fullName.trim(),
+        role,
+        workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
+        isActive,
+      },
       { onSuccess: onSaved },
     );
   };
@@ -191,7 +280,7 @@ function EditUserForm({
         value={fullName}
         onChange={setFullName}
         autoComplete="off"
-        error={errors[0]?.message}
+        error={errors.find((x) => x.id === 'edit-name')?.message}
       />
       {isSelf ? (
         <p className="bg-surface-muted text-ink-muted mb-6 rounded-[var(--radius-control)] px-4 py-3">
@@ -199,17 +288,13 @@ function EditUserForm({
         </p>
       ) : (
         <>
-          <RadioGroup
-            id="edit-role"
-            label={t('users.role')}
-            labelSize="normal"
-            value={role}
-            onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
-            options={STAFF_ROLES.map((value) => ({
-              value,
-              label: t(`roles.${value}`),
-              hint: t(`roleHints.${value}`),
-            }))}
+          <RolePicker id="edit-role" value={role} onChange={setRole} />
+          <WorkUnitPicker
+            id="edit-unit"
+            role={role}
+            value={workUnitId}
+            onChange={setWorkUnitId}
+            error={errors.find((x) => x.id === 'edit-unit')?.message}
           />
           <Checkbox
             id="edit-active"
@@ -284,6 +369,11 @@ export function UsersPage() {
   });
   const showing = useShowing(users.data);
   const resetRequests = useResetRequestCount(true).data ?? 0;
+  const units = useAdminWorkUnits();
+  const unitName = (id: string) => {
+    const unit = units.data?.find((u) => u.id === id);
+    return unit ? localized(unit.name, i18n.language) : '';
+  };
   const [mode, setMode] = useState<Mode | null>(null);
   const close = () => setMode(null);
 
@@ -393,7 +483,14 @@ export function UsersPage() {
                       </span>
                       <span className="text-ink-muted block text-sm break-all">{user.email}</span>
                     </td>
-                    <td className={tdClass}>{t(`roles.${user.role}`)}</td>
+                    <td className={tdClass}>
+                      {t(`roles.${user.role}`)}
+                      {user.workUnitId && (
+                        <span className="text-ink-muted block text-sm">
+                          {unitName(user.workUnitId)}
+                        </span>
+                      )}
+                    </td>
                     <td className={tdClass}>
                       <UserStatus user={user} />
                     </td>

@@ -188,7 +188,7 @@ describe('side menu and roles', () => {
     expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
     await user.click(chevron);
     expect(chevron).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Users and roles', 'Kinds of wrongdoing', 'Work units']) {
+    for (const name of ['Users and roles', 'Complaint types', 'Work units']) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
     await user.click(chevron);

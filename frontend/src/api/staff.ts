@@ -25,9 +25,10 @@ export interface DashboardSummary {
   generatedAt: string;
 }
 
-export function useDashboard() {
+export function useDashboard(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'dashboard'],
+    enabled,
     queryFn: () => api.get<DashboardSummary>('/staff/dashboard'),
     refetchInterval: 5 * 60_000,
   });
@@ -89,6 +90,40 @@ export interface StaffComplaintListItem {
   tipTypes: StaffTipTypeRef[];
   otherTipType: string | null;
   workUnit: StaffWorkUnitRef;
+  /** The unit handling it, once assigned. */
+  responsibleUnit: StaffWorkUnitRef | null;
+  assignee: StaffPersonRef | null;
+}
+
+export interface StaffPersonRef {
+  id: string;
+  name: string;
+}
+
+/** Workflow steps, in the order they usually happen. */
+export const CASE_ACTIONS = [
+  'register',
+  'assign',
+  'start',
+  'await_info',
+  'resume',
+  'propose',
+  'approve',
+  'return',
+  'close',
+  'reject',
+  'mark_duplicate',
+  'reopen',
+] as const;
+export type CaseAction = (typeof CASE_ACTIONS)[number];
+
+/** Internal; never shown to the complainant. */
+export interface CaseNote {
+  id: string;
+  action: CaseAction | null;
+  body: string;
+  author: StaffPersonRef;
+  createdAt: string;
 }
 
 export interface Page<T> {
@@ -142,6 +177,17 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     smsConsent: boolean;
   } | null;
   preferredLanguage: string;
+  /** This user may not see who reported it (auditors). */
+  identityHidden: boolean;
+  resolution: {
+    summary: string | null;
+    response: string | null;
+    resolvedAt: string | null;
+    closedAt: string | null;
+  };
+  notes: CaseNote[];
+  allowedActions: CaseAction[];
+  canAddNote: boolean;
   history: HistoryEntry[];
 }
 
@@ -151,6 +197,7 @@ export interface ComplaintFilters {
   channel?: string;
   tipTypeId?: string;
   workUnitId?: string;
+  assignee?: string;
   page?: number;
 }
 
@@ -178,6 +225,43 @@ export function useStaffComplaint(id: string) {
     queryFn: () => api.get<StaffComplaintDetail>(`/staff/complaints/${encodeURIComponent(id)}`),
     // Each fetch is an audited view; do not refetch silently.
     staleTime: Infinity,
+  });
+}
+
+export interface CaseActionBody {
+  action: CaseAction;
+  note?: string;
+  workUnitId?: string;
+  assigneeId?: string;
+  summary?: string;
+  response?: string;
+}
+
+/** A workflow step. Afterwards the case and the lists are fetched again. */
+export function useCaseAction(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CaseActionBody) =>
+      api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+export function useAddNote(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      api.post<void>(`/staff/complaints/${encodeURIComponent(id)}/notes`, { body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
+  });
+}
+
+/** Investigators and supervisors of a work unit, to assign a case to. */
+export function useAssignees(workUnitId: string | null) {
+  return useQuery({
+    queryKey: ['staff', 'assignees', workUnitId],
+    queryFn: () => api.get<StaffPersonRef[]>('/staff/complaints/assignees', { workUnitId }),
+    enabled: Boolean(workUnitId),
   });
 }
 
@@ -228,6 +312,7 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffRole;
+  workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
   lockedUntil: string | null;
@@ -285,8 +370,12 @@ export function useUsers(filters: UserFilters) {
 export function useCreateUser() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; fullName: string; role: StaffRole }) =>
-      api.post<UserWithTemporaryPassword>('/staff/users', body),
+    mutationFn: (body: {
+      email: string;
+      fullName: string;
+      role: StaffRole;
+      workUnitId?: string | null;
+    }) => api.post<UserWithTemporaryPassword>('/staff/users', body),
     onSuccess: () => client.invalidateQueries({ queryKey: USERS_KEY }),
   });
 }
@@ -301,6 +390,7 @@ export function useUpdateUser() {
       id: string;
       fullName?: string;
       role?: StaffRole;
+      workUnitId?: string | null;
       isActive?: boolean;
     }) => api.patch<UserListItem>(`/staff/users/${id}`, body),
     onSuccess: () => client.invalidateQueries({ queryKey: USERS_KEY }),

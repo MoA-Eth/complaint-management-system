@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
+import { DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
 import { useDashboard } from '@/api/staff';
 import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
@@ -10,8 +11,11 @@ import { formatTime, localized } from '@/lib/format';
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
-  const dashboard = useDashboard();
+  const role = me.data?.user.role;
+  const dashboard = useDashboard(role !== undefined && DASHBOARD_ROLES.includes(role));
   const firstName = me.data?.user.fullName.split(/\s+/)[0] ?? '';
+  // Investigators have no dashboard: their home is their own cases.
+  if (role && !DASHBOARD_ROLES.includes(role)) return <Navigate to={homeFor(role)} replace />;
 
   return (
     <>

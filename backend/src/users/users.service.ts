@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, type StaffUser } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
+import { UNIT_ROLES } from '../auth/permissions.js';
 import { normalizeEmail } from '../auth/auth.service.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import { pageWindow, type Page } from '../common/paging.js';
@@ -15,6 +16,8 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffUser['role'];
+  /** Investigators' and supervisors' work unit. */
+  workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
   lockedUntil: string | null;
@@ -35,6 +38,7 @@ const toItem = (user: StaffUser, now = new Date()): UserListItem => ({
   email: user.email,
   fullName: user.fullName,
   role: user.role,
+  workUnitId: user.workUnitId,
   isActive: user.isActive,
   mustChangePassword: user.mustChangePassword,
   lockedUntil: user.lockedUntil && user.lockedUntil > now ? user.lockedUntil.toISOString() : null,
@@ -108,6 +112,7 @@ export class UsersService {
     meta?: RequestMeta,
   ): Promise<UserWithTemporaryPassword> {
     const email = normalizeEmail(dto.email);
+    const workUnitId = await this.unitFor(dto.role, dto.workUnitId);
     const temporaryPassword = generateTemporaryPassword();
     const passwordHash = await hashPassword(temporaryPassword);
 
@@ -118,6 +123,7 @@ export class UsersService {
             email,
             fullName: dto.fullName,
             role: dto.role,
+            workUnitId,
             passwordHash,
             mustChangePassword: true,
           },
@@ -128,7 +134,7 @@ export class UsersService {
           action: 'user.created',
           entityType: 'staff_user',
           entityId: created.id,
-          after: { email, fullName: dto.fullName, role: dto.role },
+          after: { email, fullName: dto.fullName, role: dto.role, workUnitId },
           meta,
         });
         return created;
@@ -190,6 +196,20 @@ export class UsersService {
         changes.role = dto.role;
         before.role = user.role;
         after.role = dto.role;
+      }
+      const role = dto.role ?? user.role;
+      const unitGiven = dto.workUnitId !== undefined || dto.role !== undefined;
+      if (unitGiven) {
+        const workUnitId = await this.unitFor(
+          role,
+          dto.workUnitId !== undefined ? dto.workUnitId : user.workUnitId,
+          tx,
+        );
+        if (workUnitId !== user.workUnitId) {
+          changes.workUnit = workUnitId ? { connect: { id: workUnitId } } : { disconnect: true };
+          before.workUnitId = user.workUnitId ?? '';
+          after.workUnitId = workUnitId ?? '';
+        }
       }
       if (dto.isActive !== undefined && dto.isActive !== user.isActive) {
         changes.isActive = dto.isActive;
@@ -254,6 +274,21 @@ export class UsersService {
       return updated;
     });
     return { user: toItem(user), temporaryPassword };
+  }
+
+  /** Investigators and supervisors need an active work unit; other roles have none. */
+  private async unitFor(
+    role: StaffUser['role'],
+    workUnitId: string | null | undefined,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<string | null> {
+    if (!UNIT_ROLES.includes(role)) return null;
+    if (!workUnitId) {
+      throw validationFailed({ workUnitId: ['Choose the work unit this person belongs to'] });
+    }
+    const unit = await tx.workUnit.findFirst({ where: { id: workUnitId, isActive: true } });
+    if (!unit) throw validationFailed({ workUnitId: ['Choose an active work unit'] });
+    return unit.id;
   }
 }
 

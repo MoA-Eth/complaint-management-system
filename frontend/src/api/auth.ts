@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './client';
 import { ME_KEY } from './keys';
 
-export const STAFF_ROLES = ['OFFICER', 'ADMIN'] as const;
+export const STAFF_ROLES = [
+  'OFFICER',
+  'INVESTIGATOR',
+  'SUPERVISOR',
+  'ADMIN',
+  'AUDITOR',
+  'VIEWER',
+] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export interface StaffUser {
@@ -10,6 +17,8 @@ export interface StaffUser {
   email: string;
   fullName: string;
   role: StaffRole;
+  /** Investigators' and supervisors' work unit. */
+  workUnitId: string | null;
   mustChangePassword: boolean;
 }
 
