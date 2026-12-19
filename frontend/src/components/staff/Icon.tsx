@@ -21,6 +21,7 @@ const paths = {
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   filter: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+  chevronUpDown: 'M8 9l4-4 4 4M8 15l4 4 4-4',
 } as const;
 
 export type IconName = keyof typeof paths;

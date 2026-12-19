@@ -246,10 +246,14 @@ describe('top bar', () => {
     });
     const { user, router } = renderRoute('/app/settings');
 
-    const publicSite = await screen.findByRole('link', { name: /Public site/ });
+    // The public site link is in the account menu, and opens in a new tab.
+    await user.click(await screen.findByRole('button', { name: 'Account: Dawit Alemu' }));
+    const publicSite = await screen.findByRole('menuitem', { name: /Public site/ });
     expect(publicSite).toHaveAttribute('href', '/');
     expect(publicSite).toHaveAttribute('target', '_blank');
     expect(publicSite).toHaveAccessibleName('Public site (opens in a new tab)');
+    await user.keyboard('{Escape}');
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
 
     await user.type(
       screen.getByRole('searchbox', { name: 'Search complaints' }),

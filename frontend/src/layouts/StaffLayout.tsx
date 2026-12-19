@@ -5,8 +5,12 @@ import {
   Dialog,
   Input,
   Label,
+  Menu,
+  MenuItem,
+  MenuTrigger,
   Modal,
   ModalOverlay,
+  Popover,
   SearchField,
 } from 'react-aria-components';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -109,8 +113,6 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
 function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => void }) {
   const { t } = useTranslation();
   const { work, admin } = useNavItems(user);
-  const logout = useLogout();
-  const navigate = useNavigate();
 
   return (
     <div className="flex h-full flex-col">
@@ -125,45 +127,8 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
           </>
         )}
       </nav>
-      <div className="border-nav-rule border-t px-4 py-4">
-        <div className="flex items-start gap-3">
-          <span
-            aria-hidden
-            className="bg-nav-active text-nav-strong inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-          >
-            {initials(user.fullName)}
-          </span>
-          <div className="min-w-0">
-            <p className="text-nav-strong text-sm leading-tight font-semibold break-words">
-              {user.fullName}
-            </p>
-            <p className="text-nav-muted text-xs break-all">{user.email}</p>
-            <p className="text-nav-muted text-xs">{t(`roles.${user.role}`)}</p>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-col items-start gap-1.5 text-sm">
-          <Link
-            to="/app/change-password"
-            onClick={onNavigate}
-            className={`!text-nav-text hover:!text-nav-strong inline-flex items-center gap-2 rounded-[3px] ${navFocus}`}
-          >
-            <Icon name="key" className="size-4" />
-            {t('staffNav.changePassword')}
-          </Link>
-          <PublicSiteLink />
-          <Button
-            onPress={() =>
-              logout.mutate(undefined, {
-                onSettled: () => void navigate('/app/login', { replace: true }),
-              })
-            }
-            isDisabled={logout.isPending}
-            className="text-nav-text data-[focus-visible]:outline-focus-ring data-[hovered]:text-nav-strong inline-flex cursor-default items-center gap-2 rounded-[3px] outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
-          >
-            <Icon name="logout" className="size-4" />
-            {t('staffNav.signOut')}
-          </Button>
-        </div>
+      <div className="border-nav-rule border-t p-3">
+        <UserMenu user={user} onNavigate={onNavigate} />
       </div>
     </div>
   );
@@ -294,19 +259,94 @@ function QuickSearch() {
   );
 }
 
-/** In the menu footer: opens the public complaints site in a new tab, to see what reporters see. */
-function PublicSiteLink() {
+const menuItemClass =
+  'text-ink data-[focused]:bg-ghost-hover flex cursor-default items-center gap-2.5 px-3 py-2 text-sm outline-none';
+
+/**
+ * The signed-in person at the foot of the menu: initials, name and role on one row. Pressing it
+ * opens a menu with the email address and the account actions.
+ */
+function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => void }) {
   const { t } = useTranslation();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const role = t(`roles.${user.role}`);
   return (
-    <a
-      href="/"
-      target="_blank"
-      rel="noopener"
-      className={`!text-nav-text hover:!text-nav-strong inline-flex items-center gap-2 rounded-[3px] ${navFocus}`}
-    >
-      <Icon name="external" className="size-4" />
-      {t('staffNav.publicSite')} <span className="sr-only">{t('staffNav.opensInNewTab')}</span>
-    </a>
+    <MenuTrigger>
+      <Button
+        aria-label={t('staffNav.accountMenu', { name: user.fullName })}
+        className="data-[hovered]:bg-nav-hover data-[pressed]:bg-nav-hover data-[focus-visible]:outline-focus-ring flex w-full cursor-default items-center gap-3 rounded-[5px] p-2 text-left outline-none data-[focus-visible]:outline-2"
+      >
+        <span
+          aria-hidden
+          className="bg-nav-active text-nav-strong inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+        >
+          {initials(user.fullName)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="text-nav-strong block truncate text-sm leading-tight font-semibold">
+            {user.fullName}
+          </span>
+          <span className="text-nav-muted block truncate text-xs">{role}</span>
+        </span>
+        <Icon name="chevronUpDown" className="text-nav-muted size-4" />
+      </Button>
+      <Popover
+        placement="top start"
+        offset={6}
+        className="border-line bg-surface w-(--trigger-width) min-w-60 rounded-[var(--radius-card)] border py-1 shadow-[0_12px_32px_rgba(25,33,43,0.18)]"
+      >
+        <div className="border-rule mb-1 border-b px-3 pt-2 pb-3">
+          <p className="text-sm font-semibold break-words">{user.fullName}</p>
+          <p className="text-ink-muted text-xs break-all">{user.email}</p>
+          <p className="text-ink-muted text-xs">{role}</p>
+        </div>
+        <Menu
+          aria-label={t('staffNav.accountMenu', { name: user.fullName })}
+          className="outline-none"
+          onAction={(key) => {
+            if (key === 'password') {
+              onNavigate?.();
+              void navigate('/app/change-password');
+            } else if (key === 'signOut') {
+              logout.mutate(undefined, {
+                onSettled: () => void navigate('/app/login', { replace: true }),
+              });
+            }
+          }}
+        >
+          <MenuItem
+            id="password"
+            textValue={t('staffNav.changePassword')}
+            className={menuItemClass}
+          >
+            <Icon name="key" className="text-ink-muted size-4" />
+            {t('staffNav.changePassword')}
+          </MenuItem>
+          <MenuItem
+            id="public"
+            href="/"
+            target="_blank"
+            rel="noopener"
+            textValue={t('staffNav.publicSite')}
+            className={menuItemClass}
+          >
+            <Icon name="external" className="text-ink-muted size-4" />
+            {t('staffNav.publicSite')}{' '}
+            <span className="sr-only">{t('staffNav.opensInNewTab')}</span>
+          </MenuItem>
+          <MenuItem
+            id="signOut"
+            textValue={t('staffNav.signOut')}
+            isDisabled={logout.isPending}
+            className={`${menuItemClass} border-rule mt-1 border-t`}
+          >
+            <Icon name="logout" className="text-ink-muted size-4" />
+            {t('staffNav.signOut')}
+          </MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
   );
 }
 

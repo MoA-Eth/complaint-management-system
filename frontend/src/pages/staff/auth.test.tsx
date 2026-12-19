@@ -209,8 +209,11 @@ describe('side menu and roles', () => {
       },
     });
     const { user, router } = renderRoute('/app');
-    const [signOut] = await screen.findAllByRole('button', { name: 'Sign out' });
-    await user.click(signOut);
+    // Sign out is in the account menu at the foot of the side menu.
+    await user.click(await screen.findByRole('button', { name: 'Account: Hanna Bekele' }));
+    const menu = await screen.findByRole('menu', { name: 'Account: Hanna Bekele' });
+    expect(screen.getByText('officer@moa.test')).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/app/login');
   });
