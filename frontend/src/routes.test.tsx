@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
-import { mockApi, renderRoute, signedOut } from '@/test/render';
+import { ME_KEY } from '@/api/keys';
+import { mockApi, officer, renderRoute, signedOut } from '@/test/render';
 
 describe('routes', () => {
   it('shows the public start page at /', () => {
@@ -16,10 +17,23 @@ describe('routes', () => {
       'href',
       '/complaints/new',
     );
-    expect(screen.getByRole('link', { name: 'Check the status of a complaint' })).toHaveAttribute(
-      'href',
-      '/complaints/track',
-    );
+    const trackLinks = screen.getAllByRole('link', { name: 'Check the status of a complaint' });
+    expect(trackLinks.length).toBeGreaterThan(0);
+    for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
+  });
+
+  it('offers staff sign-in on the start page without asking the server who is signed in', () => {
+    const api = mockApi({});
+    renderRoute('/');
+    const staffLinks = screen.getAllByRole('link', { name: 'Staff sign-in' });
+    expect(staffLinks).toHaveLength(2);
+    for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it('links signed-in staff straight to their workspace', () => {
+    renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, officer));
+    expect(screen.getByRole('link', { name: 'Staff workspace' })).toHaveAttribute('href', '/app');
   });
 
   it('asks for sign-in at /app when nobody is signed in', async () => {
