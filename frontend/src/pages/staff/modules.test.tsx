@@ -125,8 +125,8 @@ describe('complaints inbox', () => {
     expect(within(table).getByText('Sensitive')).toBeInTheDocument();
     expect(screen.getByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'fertiliser');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    // The page's search sits in the top bar; Enter searches.
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'fertiliser{Enter}');
 
     expect(router.state.location.search).toBe('?q=fertiliser');
     await vi.waitFor(() =>
@@ -134,6 +134,22 @@ describe('complaints inbox', () => {
         '/api/staff/complaints?q=fertiliser&page=1&pageSize=25',
       ),
     );
+
+    // The filters sit behind the filter button; the ones in use show as removable chips.
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const panel = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(panel).getByRole('button', { name: /Status/ }));
+    await user.click(await screen.findByRole('option', { name: 'Received' }));
+    expect(router.state.location.search).toBe('?q=fertiliser&status=SUBMITTED');
+    await user.click(within(panel).getByRole('button', { name: 'Done' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Filters, 1 in use' })).toBeInTheDocument();
+
+    const inUse = screen.getByRole('list', { name: 'Search and filters in use' });
+    expect(within(inUse).getByText('Search: “fertiliser”')).toBeInTheDocument();
+    await user.click(within(inUse).getByRole('button', { name: 'Remove Status: Received' }));
+    expect(router.state.location.search).toBe('?q=fertiliser');
+
     await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
     expect(router.state.location.search).toBe('');
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
@@ -228,7 +244,7 @@ describe('top bar', () => {
       'GET /api/staff/work-units': ok(adminWorkUnits),
       'GET /api/staff/complaints': ok(pageOf([complaint])),
     });
-    const { user, router } = renderRoute('/app/settings/work-units');
+    const { user, router } = renderRoute('/app/settings');
 
     const publicSite = await screen.findByRole('link', { name: /Public site/ });
     expect(publicSite).toHaveAttribute('href', '/');
@@ -242,9 +258,10 @@ describe('top bar', () => {
     expect(router.state.location.pathname).toBe('/app/complaints');
     expect(router.state.location.search).toBe('?q=CMP-2026-00000042');
 
-    // On the inbox, the top bar search is the list's search and shows what was searched.
+    // On the inbox, the page's own search takes the top bar's place and shows what was searched.
     expect(await screen.findByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
-    const topSearch = screen.getByRole('searchbox', { name: 'Search complaints' });
+    expect(screen.queryByRole('searchbox', { name: 'Search complaints' })).not.toBeInTheDocument();
+    const topSearch = screen.getByRole('searchbox', { name: 'Search' });
     expect(topSearch).toHaveValue('CMP-2026-00000042');
 
     // A new search there keeps the filters and goes back to page 1.
@@ -293,8 +310,7 @@ describe('users and roles', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(router.state.location.search).toBe('?role=ADMIN&status=locked&page=2');
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dawit');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dawit{Enter}');
     // A new search starts again from the first page and keeps the filters.
     expect(router.state.location.search).toBe('?role=ADMIN&status=locked&q=dawit');
 
@@ -607,8 +623,7 @@ describe('audit log', () => {
     const { user, router } = renderRoute('/app/audit');
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042{Enter}');
     expect(await screen.findByText('Showing 1 to 50 of 120 entries')).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
 

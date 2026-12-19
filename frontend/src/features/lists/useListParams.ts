@@ -41,6 +41,8 @@ export function useListParams<K extends string>(filterKeys: readonly K[]) {
       event?.preventDefault();
       write({ q: search.trim() });
     },
+    /** Removes the search, keeping the filters. */
+    clearSearch: () => write({ q: '' }),
     /** Sets filters; an empty value removes one. */
     update: (changes: Partial<Record<K, string>>) => write(changes),
     setPage: (to: number) => write({ page: to > 1 ? String(to) : '' }),

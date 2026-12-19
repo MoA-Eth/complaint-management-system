@@ -15,9 +15,7 @@ import { Dialog } from '@/components/staff/Dialog';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
-  FilterSelect,
   PageHeader,
-  SearchInput,
   SmallButton,
   Tag,
   tableClass,
@@ -25,6 +23,7 @@ import {
   thClass,
   rowClass,
 } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { RadioGroup } from '@/components/ui/RadioGroup';
@@ -273,6 +272,30 @@ export function UsersPage() {
   const [mode, setMode] = useState<Mode | null>(null);
   const close = () => setMode(null);
 
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'role',
+      label: t('users.role'),
+      allLabel: t('lists.all'),
+      value: list.filter('role'),
+      onChange: (role) => list.update({ role }),
+      options: STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'status',
+      label: t('users.status'),
+      allLabel: t('lists.all'),
+      value: list.filter('status'),
+      onChange: (status) => list.update({ status }),
+      options: USER_STATUSES.map((status) => ({
+        value: status,
+        label: t(STATUS_LABELS[status]),
+      })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const titles: Record<Mode['kind'], string> = {
     create: t('users.addTitle'),
     edit: t('users.editTitle'),
@@ -292,43 +315,16 @@ export function UsersPage() {
         }
       />
 
-      <search>
-        <form
-          onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
-        >
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label={t('users.search')}
-                placeholder={t('users.searchPlaceholder')}
-                value={list.search}
-                onChange={list.setSearch}
-              />
-            </div>
-            <SmallButton type="submit" variant="primary">
-              {t('lists.searchButton')}
-            </SmallButton>
-          </div>
-          <FilterSelect
-            label={t('users.role')}
-            allLabel={t('lists.all')}
-            value={list.filter('role')}
-            onChange={(role) => list.update({ role })}
-            options={STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
-          />
-          <FilterSelect
-            label={t('users.status')}
-            allLabel={t('lists.all')}
-            value={list.filter('status')}
-            onChange={(status) => list.update({ status })}
-            options={USER_STATUSES.map((status) => ({
-              value: status,
-              label: t(STATUS_LABELS[status]),
-            }))}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('users.search'),
+          placeholder: t('users.searchPlaceholder'),
+          value: list.search,
+          onChange: list.setSearch,
+          onSubmit: list.onSearch,
+        }}
+        filters={toolbarFilters}
+      />
 
       <ResultBar
         summary={
@@ -341,6 +337,7 @@ export function UsersPage() {
               : ''
         }
         onClear={list.hasFilters ? list.clear : undefined}
+        chips={chips}
       />
       {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
       {users.data && users.data.items.length > 0 && (

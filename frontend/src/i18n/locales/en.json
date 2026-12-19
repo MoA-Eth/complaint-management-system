@@ -593,7 +593,15 @@
     "pagination": "Pages",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {{page}} of {{pages}}"
+    "pageOf": "Page {{page}} of {{pages}}",
+    "filters": "Filters",
+    "filtersActive_one": "Filters, {{count}} in use",
+    "filtersActive_other": "Filters, {{count}} in use",
+    "clearFilters": "Clear filters",
+    "done": "Done",
+    "inUse": "Search and filters in use",
+    "searchChip": "Search: “{{q}}”",
+    "removeFilter": "Remove {{label}}"
   },
   "workUnits": {
     "title": "Work units",

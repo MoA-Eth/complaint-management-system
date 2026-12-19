@@ -6,9 +6,7 @@ import { Dialog } from '@/components/staff/Dialog';
 import { ResultBar } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
-  FilterSelect,
   PageHeader,
-  SearchInput,
   SmallButton,
   Tag,
   tableClass,
@@ -16,6 +14,7 @@ import {
   thClass,
   rowClass,
 } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
 import { formatNumber } from '@/lib/format';
@@ -168,6 +167,18 @@ export function WorkUnitsPage() {
   const all = units.data ?? [];
   const shown = filterWorkUnits(all, search, status);
   const filtering = Boolean(search.trim()) || Boolean(status);
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'status',
+      label: t('categories.status'),
+      allLabel: t('lists.all'),
+      value: status,
+      onChange: (value) => setStatus(isOneOf(STATUSES, value) ? value : ''),
+      options: STATUSES.map((value) => ({ value, label: t(`categories.${value}`) })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: search, onRemove: () => setSearch('') });
 
   return (
     <>
@@ -184,26 +195,15 @@ export function WorkUnitsPage() {
         {t('workUnits.howItWorks')}
       </p>
 
-      <search>
-        <form
-          onSubmit={(event) => event.preventDefault()}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-        >
-          <SearchInput
-            label={t('categories.search')}
-            placeholder={t('categories.searchPlaceholder')}
-            value={search}
-            onChange={setSearch}
-          />
-          <FilterSelect
-            label={t('categories.status')}
-            allLabel={t('lists.all')}
-            value={status}
-            onChange={(value) => setStatus(isOneOf(STATUSES, value) ? value : '')}
-            options={STATUSES.map((value) => ({ value, label: t(`categories.${value}`) }))}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('categories.search'),
+          placeholder: t('categories.searchPlaceholder'),
+          value: search,
+          onChange: setSearch,
+        }}
+        filters={toolbarFilters}
+      />
 
       {units.data && filtering && (
         <ResultBar
@@ -220,6 +220,7 @@ export function WorkUnitsPage() {
             setSearch('');
             setStatus('');
           }}
+          chips={chips}
         />
       )}
       {units.isPending && <p>{t('common.loading')}</p>}

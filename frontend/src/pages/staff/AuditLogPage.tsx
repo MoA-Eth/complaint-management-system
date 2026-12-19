@@ -3,17 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from 'react-aria-components';
 import { useAuditLog, type AuditItem } from '@/api/staff';
-import {
-  DateInput,
-  FilterSelect,
-  PageHeader,
-  SearchInput,
-  SmallButton,
-  tableClass,
-  tdClass,
-  thClass,
-  rowClass,
-} from '@/components/staff/controls';
+import { PageHeader, tableClass, tdClass, thClass, rowClass } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Icon } from '@/components/staff/Icon';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
@@ -109,61 +100,60 @@ export function AuditLogPage() {
       return next;
     });
 
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'action',
+      label: t('audit.what'),
+      allLabel: t('audit.allActivity'),
+      value: list.filter('action'),
+      onChange: (action) => list.update({ action }),
+      options: AUDIT_GROUPS.map((group) => ({
+        value: group.value,
+        label: t(`auditGroups.${group.key}`),
+      })),
+    },
+    {
+      kind: 'select',
+      id: 'actorType',
+      label: t('audit.who'),
+      allLabel: t('audit.everyone'),
+      value: list.filter('actorType'),
+      onChange: (actorType) => list.update({ actorType }),
+      options: ACTOR_TYPES.map((type) => ({ value: type, label: t(`actorTypes.${type}`) })),
+    },
+    {
+      kind: 'date',
+      id: 'audit-from',
+      label: t('audit.from'),
+      value: list.filter('from'),
+      onChange: (from) => list.update({ from }),
+    },
+    {
+      kind: 'date',
+      id: 'audit-to',
+      label: t('audit.to'),
+      value: list.filter('to'),
+      onChange: (to) => list.update({ to }),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const items = audit.data?.items ?? [];
 
   return (
     <>
       <PageHeader title={t('audit.title')} description={t('audit.lead')} />
 
-      <search>
-        <form
-          onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
-        >
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label={t('audit.search')}
-                placeholder={t('audit.searchPlaceholder')}
-                value={list.search}
-                onChange={list.setSearch}
-              />
-            </div>
-            <SmallButton type="submit" variant="primary">
-              {t('lists.searchButton')}
-            </SmallButton>
-          </div>
-          <FilterSelect
-            label={t('audit.what')}
-            allLabel={t('audit.allActivity')}
-            value={list.filter('action')}
-            onChange={(action) => list.update({ action })}
-            options={AUDIT_GROUPS.map((group) => ({
-              value: group.value,
-              label: t(`auditGroups.${group.key}`),
-            }))}
-          />
-          <FilterSelect
-            label={t('audit.who')}
-            allLabel={t('audit.everyone')}
-            value={list.filter('actorType')}
-            onChange={(actorType) => list.update({ actorType })}
-            options={ACTOR_TYPES.map((type) => ({ value: type, label: t(`actorTypes.${type}`) }))}
-          />
-          <DateInput
-            id="audit-from"
-            label={t('audit.from')}
-            value={list.filter('from')}
-            onChange={(from) => list.update({ from })}
-          />
-          <DateInput
-            id="audit-to"
-            label={t('audit.to')}
-            value={list.filter('to')}
-            onChange={(to) => list.update({ to })}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('audit.search'),
+          placeholder: t('audit.searchPlaceholder'),
+          value: list.search,
+          onChange: list.setSearch,
+          onSubmit: list.onSearch,
+        }}
+        filters={toolbarFilters}
+      />
 
       <ResultBar
         summary={
@@ -176,6 +166,7 @@ export function AuditLogPage() {
               : ''
         }
         onClear={list.hasFilters ? list.clear : undefined}
+        chips={chips}
       />
       {audit.isError && <QueryError error={audit.error} onRetry={() => void audit.refetch()} />}
 

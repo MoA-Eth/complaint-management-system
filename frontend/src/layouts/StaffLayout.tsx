@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -9,19 +9,12 @@ import {
   ModalOverlay,
   SearchField,
 } from 'react-aria-components';
-import {
-  Link,
-  Navigate,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
 import { IconButton, SmallButton } from '@/components/staff/controls';
 import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from '@/components/staff/Icon';
+import { ToolbarSlotContext } from '@/features/lists/PageToolbar';
 import { isRecord } from '@/lib/guards';
 import { PageLoading } from '@/pages/PageLoading';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
@@ -267,44 +260,24 @@ function Breadcrumbs({ user }: { user: StaffUser }) {
 }
 
 /**
- * Search complaints from any staff page: Enter opens the inbox with that search.
- *
- * On the inbox itself this is the list's search: it shows the current search, and Enter changes
- * it while keeping the filters (an empty search clears it). The inbox's own box is for phones,
- * where this bar is hidden.
+ * Search complaints from any staff page: Enter opens the inbox with that search. List pages put
+ * their own search and filters here instead (PageToolbar).
  */
-function QuickSearch({ onInbox }: { onInbox: boolean }) {
+function QuickSearch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const q = onInbox ? (params.get('q') ?? '') : '';
-  const [value, setValue] = useState(q);
-  // Show the URL's search again when it changes (Clear, back button), without an effect.
-  const [shownQ, setShownQ] = useState(q);
-  if (q !== shownQ) {
-    setShownQ(q);
-    setValue(q);
-  }
+  const [value, setValue] = useState('');
   return (
     <SearchField
       value={value}
       onChange={setValue}
       onSubmit={(typed) => {
         const query = typed.trim();
-        if (onInbox) {
-          const next = new URLSearchParams(params);
-          if (query) next.set('q', query);
-          else next.delete('q');
-          next.delete('page');
-          const search = next.toString();
-          void navigate(`/app/complaints${search ? `?${search}` : ''}`);
-          return;
-        }
         if (!query) return;
         setValue('');
         void navigate(`/app/complaints?q=${encodeURIComponent(query)}`);
       }}
-      className="max-w-2xl min-w-0 flex-1"
+      className="max-w-3xl min-w-0 flex-1"
     >
       <Label className="sr-only">{t('staffNav.quickSearch')}</Label>
       <div className="relative">
@@ -337,16 +310,29 @@ function PublicSiteLink() {
   );
 }
 
-function TopBar({ user }: { user: StaffUser }) {
-  const { pathname } = useLocation();
-  const onInbox = pathname.replace(/\/+$/, '') === '/app/complaints';
+/**
+ * The bar above each page: where you are, then a search. On list pages the page's own search and
+ * filter button take the search's place (rendered into the slot below by PageToolbar).
+ */
+function TopBar({
+  user,
+  setSlot,
+  claimed,
+}: {
+  user: StaffUser;
+  setSlot: (element: HTMLDivElement | null) => void;
+  claimed: boolean;
+}) {
   return (
-    <div className="bg-surface hidden h-16 items-center gap-4 rounded-[var(--radius-card)] px-5 sm:flex sm:px-6">
-      {/* Breadcrumbs, then a thin divider and the search filling the rest. */}
-      <div className="border-line-soft max-w-[40%] min-w-0 shrink-0 border-r pr-4">
+    <div className="bg-surface flex h-16 items-center gap-3 rounded-[var(--radius-card)] px-4 sm:gap-4 sm:px-6">
+      <div className="border-line-soft hidden max-w-[40%] min-w-0 shrink-0 border-r pr-4 sm:block">
         <Breadcrumbs user={user} />
       </div>
-      <QuickSearch key={onInbox ? 'inbox' : 'elsewhere'} onInbox={onInbox} />
+      {!claimed && <QuickSearch />}
+      <div
+        ref={setSlot}
+        className={claimed ? 'flex max-w-3xl min-w-0 flex-1 items-center gap-2' : 'hidden'}
+      />
     </div>
   );
 }
@@ -360,6 +346,14 @@ export function StaffLayout() {
   const location = useLocation();
   const me = useMe();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Where a list page's search and filters go in the top bar, and whether a page is using it.
+  const [slotElement, setSlotElement] = useState<HTMLDivElement | null>(null);
+  const [claims, setClaims] = useState(0);
+  const claim = useCallback(() => {
+    setClaims((n) => n + 1);
+    return () => setClaims((n) => n - 1);
+  }, []);
+  const slot = useMemo(() => ({ element: slotElement, claim }), [slotElement, claim]);
 
   if (me.isPending) return <PageLoading />;
   if (me.isError) return <RouteErrorPage />;
@@ -430,14 +424,16 @@ export function StaffLayout() {
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <div className="mx-auto w-full max-w-[80rem] space-y-3 p-3 sm:space-y-4 sm:p-4">
-          <TopBar user={user} />
+          <TopBar user={user} setSlot={setSlotElement} claimed={claims > 0} />
           <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
             {isRecord(location.state) && location.state.flash === 'passwordChanged' && (
               <output className="mb-6 block rounded-[var(--radius-control)] border-l-4 border-[#1a7f4b] bg-[#e7f5ee] px-4 py-3">
                 {t('password.changed')}
               </output>
             )}
-            <Outlet />
+            <ToolbarSlotContext value={slot}>
+              <Outlet />
+            </ToolbarSlotContext>
           </div>
         </div>
       </main>

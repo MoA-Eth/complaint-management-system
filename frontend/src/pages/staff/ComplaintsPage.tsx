@@ -8,10 +8,7 @@ import {
   type StaffComplaintListItem,
 } from '@/api/staff';
 import {
-  FilterSelect,
   PageHeader,
-  SearchInput,
-  SmallButton,
   Tag,
   tableClass,
   tdClass,
@@ -19,6 +16,7 @@ import {
   type Option,
   rowClass,
 } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -70,61 +68,61 @@ export function ComplaintsPage() {
     value: unit.id,
     label: localized(unit.name, i18n.language),
   }));
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'status',
+      label: t('complaints.status'),
+      allLabel: t('complaints.all'),
+      value: filter('status'),
+      onChange: (status) => update({ status }),
+      options: COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'tipTypeId',
+      label: t('complaints.tipType'),
+      allLabel: t('complaints.all'),
+      value: filter('tipTypeId'),
+      onChange: (tipTypeId) => update({ tipTypeId }),
+      options: tipTypeOptions,
+    },
+    {
+      kind: 'select',
+      id: 'workUnitId',
+      label: t('complaints.workUnit'),
+      allLabel: t('complaints.all'),
+      value: filter('workUnitId'),
+      onChange: (workUnitId) => update({ workUnitId }),
+      options: workUnitOptions,
+    },
+    {
+      kind: 'select',
+      id: 'channel',
+      label: t('complaints.channel'),
+      allLabel: t('complaints.all'),
+      value: filter('channel'),
+      onChange: (channel) => update({ channel }),
+      options: CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const data = complaints.data;
 
   return (
     <>
       <PageHeader title={t('complaints.title')} description={t('complaints.lead')} />
 
-      <search>
-        <form
-          onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {/* Phones only: on wider screens the search in the top bar is this list's search. */}
-          <div className="flex items-end gap-2 sm:hidden">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label={t('complaints.search')}
-                placeholder={t('complaints.searchPlaceholder')}
-                value={list.search}
-                onChange={list.setSearch}
-              />
-            </div>
-            <SmallButton type="submit" variant="primary">
-              {t('lists.searchButton')}
-            </SmallButton>
-          </div>
-          <FilterSelect
-            label={t('complaints.status')}
-            allLabel={t('complaints.all')}
-            value={filter('status')}
-            onChange={(status) => update({ status })}
-            options={COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}
-          />
-          <FilterSelect
-            label={t('complaints.tipType')}
-            allLabel={t('complaints.all')}
-            value={filter('tipTypeId')}
-            onChange={(tipTypeId) => update({ tipTypeId })}
-            options={tipTypeOptions}
-          />
-          <FilterSelect
-            label={t('complaints.workUnit')}
-            allLabel={t('complaints.all')}
-            value={filter('workUnitId')}
-            onChange={(workUnitId) => update({ workUnitId })}
-            options={workUnitOptions}
-          />
-          <FilterSelect
-            label={t('complaints.channel')}
-            allLabel={t('complaints.all')}
-            value={filter('channel')}
-            onChange={(channel) => update({ channel })}
-            options={CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) }))}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('complaints.search'),
+          placeholder: t('complaints.searchPlaceholder'),
+          value: list.search,
+          onChange: list.setSearch,
+          onSubmit: list.onSearch,
+        }}
+        filters={toolbarFilters}
+      />
 
       <ResultBar
         summary={
@@ -137,6 +135,7 @@ export function ComplaintsPage() {
               : ''
         }
         onClear={list.hasFilters ? list.clear : undefined}
+        chips={chips}
       />
 
       {complaints.isError && (
