@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import {
   Checkbox,
@@ -37,6 +38,7 @@ export function CheckboxGroup({
   error,
   labelSize = 'large',
 }: CheckboxGroupProps) {
+  const { t } = useTranslation();
   const invalid = Boolean(error);
   const revealed = options.filter((option) => option.reveal && value.includes(option.value));
   return (
@@ -55,7 +57,7 @@ export function CheckboxGroup({
           </Text>
         )}
         <FieldError className={errorClass}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </FieldError>
         <div className="mt-3 flex flex-col gap-2.5">

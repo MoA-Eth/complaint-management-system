@@ -67,7 +67,7 @@ export function FileUpload({
       )}
       {error && (
         <p id={errorId} className={errorClass}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </p>
       )}
