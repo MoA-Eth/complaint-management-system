@@ -74,7 +74,7 @@ export function TextField({
           </Text>
         )}
         <FieldError className={errorClass}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </FieldError>
         {multiline ? (

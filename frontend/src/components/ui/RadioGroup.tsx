@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, type ReactNode } from 'react';
 import {
   FieldError,
@@ -38,6 +39,7 @@ export function RadioGroup({
   error,
   labelSize = 'large',
 }: RadioGroupProps) {
+  const { t } = useTranslation();
   const invalid = Boolean(error);
   const baseId = useId();
   const revealed = options.find((option) => option.value === value)?.reveal;
@@ -57,7 +59,7 @@ export function RadioGroup({
           </Text>
         )}
         <FieldError className={errorClass}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </FieldError>
         <div className="mt-3 flex flex-col gap-2.5">

@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/PublicLayout';
+import { StaffLanguage } from '@/layouts/StaffLanguage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PageLoading } from '@/pages/PageLoading';
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/app',
+    element: <StaffLanguage />,
     errorElement: <RouteErrorPage />,
     HydrateFallback: PageLoading,
     children: [

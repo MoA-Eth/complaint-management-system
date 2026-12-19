@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Checkbox as AriaCheckbox } from 'react-aria-components';
 import { errorClass, fieldGroup } from './fieldStyles';
 
@@ -10,12 +11,13 @@ export interface CheckboxProps {
 }
 
 export function Checkbox({ id, label, checked, onChange, error }: CheckboxProps) {
+  const { t } = useTranslation();
   const invalid = Boolean(error);
   return (
     <div id={`${id}-field`} className={fieldGroup(invalid)}>
       {error && (
         <p className={`${errorClass} mb-2`}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </p>
       )}

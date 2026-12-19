@@ -1,8 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatches } from 'react-router';
 import type { Me } from '@/api/auth';
 import { ME_KEY } from '@/api/keys';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import { storedLanguage } from '@/i18n';
 
 /** The three bands of the MoA logo, as a thin stripe across the top of every page. */
 function BrandStripe() {
@@ -34,18 +37,23 @@ function StaffLink() {
   const { t } = useTranslation();
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return me ? (
-    <Link to="/app" className="ml-auto text-base">
+    <Link to="/app" className="text-base">
       {t('header.staffWorkspace')}
     </Link>
   ) : (
-    <Link to="/app/login" className="ml-auto text-base">
+    <Link to="/app/login" className="text-base">
       {t('header.staffSignIn')}
     </Link>
   );
 }
 
 export function PublicLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Coming back from the staff workspace (always English): restore the visitor's choice.
+  useEffect(() => {
+    const chosen = storedLanguage();
+    if (i18n.language !== chosen) void i18n.changeLanguage(chosen);
+  }, [i18n]);
   const fullBleed = useFullBleed();
   return (
     <div className="flex min-h-screen flex-col">
@@ -65,6 +73,7 @@ export function PublicLayout() {
               <span className="block text-lg font-bold sm:text-2xl">{t('common.serviceName')}</span>
             </span>
           </Link>
+          <LanguageSwitcher />
           <StaffLink />
         </div>
       </header>

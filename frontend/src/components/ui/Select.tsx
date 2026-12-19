@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   FieldError,
@@ -26,6 +27,7 @@ export interface SelectProps {
 }
 
 export function Select({ id, label, placeholder, options, value, onChange, error }: SelectProps) {
+  const { t } = useTranslation();
   const invalid = Boolean(error);
   return (
     <div id={`${id}-field`} className={fieldGroup(invalid)}>
@@ -37,7 +39,7 @@ export function Select({ id, label, placeholder, options, value, onChange, error
       >
         <Label className={labelClass}>{label}</Label>
         <FieldError className={errorClass}>
-          <span className="sr-only">Error: </span>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </FieldError>
         <Button

@@ -11,11 +11,17 @@
     "serverError": "Sorry, something went wrong on our side. Try again in a few minutes.",
     "errorSummaryTitle": "There is a problem",
     "notSetYet": "Not set yet",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "errorPrefix": "Error: "
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "am": "አማርኛ"
   },
   "footer": {
-    "about": "Complaints service of the Ministry of Agriculture, Federal Democratic Republic of Ethiopia.",
-    "privacy": "We only use your details to handle your complaint."
+    "about": "Complaints and tip-off service of the Ministry of Agriculture, Federal Democratic Republic of Ethiopia.",
+    "privacy": "We only use your details to handle your report."
   },
   "home": {
     "title": "Report corruption or wrongdoing",
@@ -148,7 +154,7 @@
     "trackLink": "Check the status of your report",
     "submittedOn": "Submitted on {{date}}",
     "goneTitle": "This page is no longer available",
-    "goneBody": "For your security, the confirmation is only shown once. If you wrote down your reference number and tracking code, you can check your complaint.",
+    "goneBody": "For your security, the confirmation is only shown once. If you wrote down your reference number and tracking code, you can check your report.",
     "another": "Make another report"
   },
   "track": {
