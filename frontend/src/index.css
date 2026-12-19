@@ -30,6 +30,16 @@
   --color-logo-green: #2e8b3a;
   --color-logo-blue: #1f5fa8;
 
+  /* Staff workspace: soft blue-grey side menu on an off-white page; content stays dark ink. */
+  --color-page: #f6f6f9;
+  --color-nav: #f1f4f9;
+  --color-nav-hover: #e2e9f3;
+  --color-nav-active: #c9d9ed;
+  --color-nav-rule: #d0d4e2;
+  --color-nav-text: #323339;
+  --color-nav-active-text: #122a49;
+  --color-nav-muted: #5c606e;
+
   --radius-control: 0px;
 }
 

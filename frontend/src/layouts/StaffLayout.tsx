@@ -42,21 +42,26 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
 }
 
 const itemClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-3 border-l-4 py-2 pr-3 pl-3 text-base no-underline !text-ink hover:bg-surface-muted ${
-    isActive ? 'border-brand bg-surface-muted font-bold' : 'border-transparent'
+  `mx-3 flex items-center gap-3 rounded-lg px-3 py-2 text-base no-underline hover:bg-nav-hover focus-visible:!text-ink ${
+    isActive ? 'bg-nav-active !text-nav-active-text font-bold' : '!text-nav-text'
   }`;
 
 const subItemClass = ({ isActive }: { isActive: boolean }) =>
-  `block border-l-4 py-1.5 pr-3 pl-11 text-base no-underline !text-ink hover:bg-surface-muted ${
-    isActive ? 'border-brand font-bold' : 'border-transparent'
+  `mx-3 mt-0.5 block rounded-lg py-1.5 pr-3 pl-11 text-base no-underline hover:bg-nav-hover focus-visible:!text-ink ${
+    isActive ? 'bg-nav-active !text-nav-active-text font-bold' : '!text-nav-text'
   }`;
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   return (
-    <ul>
+    <ul className="space-y-1">
       {items.map((item) => (
         <li key={item.to}>
-          <NavLink to={item.to} end={item.end} className={itemClass} onClick={onNavigate}>
+          <NavLink
+            to={item.to}
+            end={item.end ?? Boolean(item.children)}
+            className={itemClass}
+            onClick={onNavigate}
+          >
             <Icon name={item.icon} />
             {item.label}
           </NavLink>
@@ -89,22 +94,22 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
         <NavList items={work} onNavigate={onNavigate} />
         {admin.length > 0 && (
           <>
-            <p className="text-ink-muted mt-6 mb-1 px-4 text-xs font-bold tracking-wider uppercase">
+            <p className="text-nav-muted mt-6 mb-1 px-6 text-xs font-bold tracking-wider uppercase">
               {t('staffNav.administration')}
             </p>
             <NavList items={admin} onNavigate={onNavigate} />
           </>
         )}
       </nav>
-      <div className="border-rule border-t px-4 py-4">
+      <div className="border-nav-rule border-t px-4 py-4">
         <p className="leading-tight font-bold break-words">{user.fullName}</p>
-        <p className="text-ink-muted text-sm break-all">{user.email}</p>
-        <p className="text-ink-muted text-sm">{t(`roles.${user.role}`)}</p>
+        <p className="text-nav-muted text-sm break-all">{user.email}</p>
+        <p className="text-nav-muted text-sm">{t(`roles.${user.role}`)}</p>
         <div className="mt-3 flex flex-col items-start gap-1 text-base">
           <Link
             to="/app/change-password"
             onClick={onNavigate}
-            className="inline-flex items-center gap-2"
+            className="!text-nav-text hover:!text-nav-text focus-visible:!text-ink inline-flex items-center gap-2"
           >
             <Icon name="key" className="size-4" />
             {t('staffNav.changePassword')}
@@ -116,7 +121,7 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
               })
             }
             isDisabled={logout.isPending}
-            className="text-link data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex cursor-default items-center gap-2 underline underline-offset-2 outline-none"
+            className="text-nav-text data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex cursor-default items-center gap-2 underline underline-offset-2 outline-none"
           >
             <Icon name="logout" className="size-4" />
             {t('staffNav.signOut')}
@@ -127,14 +132,19 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
   );
 }
 
-function Brand() {
+function Brand({ onDark = false }: { onDark?: boolean }) {
   const { t } = useTranslation();
   return (
-    <Link to="/app" className="!text-ink flex items-center gap-3 no-underline">
+    <Link
+      to="/app"
+      className={`${onDark ? '!text-nav-text' : '!text-ink'} focus-visible:!text-ink flex items-center gap-3 no-underline`}
+    >
       <img src="/moa-logo.png" alt="" width={36} height={36} className="size-9" />
       <span className="leading-tight">
         <span className="block text-base font-bold">{t('common.serviceName')}</span>
-        <span className="text-ink-muted block text-sm">{t('staffNav.workspace')}</span>
+        <span className={`${onDark ? 'text-nav-muted' : 'text-ink-muted'} block text-sm`}>
+          {t('staffNav.workspace')}
+        </span>
       </span>
     </Link>
   );
@@ -170,7 +180,7 @@ export function StaffLayout() {
 
   const { user } = me.data;
   return (
-    <div className="bg-surface min-h-screen text-base lg:flex">
+    <div className="bg-page min-h-screen text-base lg:flex">
       <a
         href="#main-content"
         className="focus:bg-focus focus:text-ink sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-50 focus:p-3"
@@ -179,10 +189,10 @@ export function StaffLayout() {
       </a>
 
       {/* Wide screens: fixed side menu */}
-      <aside className="border-rule bg-surface hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen">
         <BrandStripe />
-        <div className="border-rule border-b px-4 py-4">
-          <Brand />
+        <div className="border-nav-rule border-b px-4 py-4">
+          <Brand onDark />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <SideNav user={user} />
@@ -210,15 +220,15 @@ export function StaffLayout() {
         isDismissable
         className="fixed inset-0 z-50 bg-[rgba(11,12,12,0.55)] lg:hidden"
       >
-        <Modal className="bg-surface fixed inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto shadow-[4px_0_0_rgba(0,0,0,0.15)]">
+        <Modal className="bg-nav text-nav-text fixed inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto shadow-[4px_0_0_rgba(0,0,0,0.15)]">
           <Dialog aria-label={t('staffNav.label')} className="flex h-full flex-col outline-none">
             <BrandStripe />
-            <div className="border-rule flex items-center justify-between border-b px-4 py-3">
-              <Brand />
+            <div className="border-nav-rule flex items-center justify-between border-b px-4 py-3">
+              <Brand onDark />
               <Button
                 onPress={() => setMenuOpen(false)}
                 aria-label={t('staffNav.closeMenu')}
-                className="data-[focus-visible]:bg-focus inline-flex size-10 cursor-default items-center justify-center outline-none"
+                className="data-[focus-visible]:bg-focus data-[focus-visible]:text-ink inline-flex size-10 cursor-default items-center justify-center outline-none"
               >
                 <Icon name="close" />
               </Button>
