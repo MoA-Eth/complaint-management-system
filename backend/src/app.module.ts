@@ -13,6 +13,7 @@ import { validateEnv, type Env } from './config/env.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { WorkUnitsModule } from './work-units/work-units.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -61,6 +62,7 @@ import { UsersModule } from './users/users.module.js';
     CategoriesModule,
     ComplaintsModule,
     DashboardModule,
+    WorkUnitsModule,
   ],
   // Order matters: rate limits apply before the session lookup, so floods never reach the database.
   // SessionGuard denies every route not marked @Public().

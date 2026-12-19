@@ -1,13 +1,7 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StaffRole } from './auth';
 import { api } from './client';
-import type { ComplaintStatus, LocalizedName, RegionCode } from './complaints';
+import type { ComplaintStatus, EvidenceOption, IncidentStatus, LocalizedName } from './complaints';
 
 export const CHANNELS = ['WEB', 'SMS'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -24,8 +18,9 @@ export interface DashboardSummary {
   };
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: Channel; count: number }[];
-  byCategory: { categoryId: string; name: LocalizedName; count: number }[];
-  byRegion: { region: RegionCode; count: number }[];
+  /** A report can name several types; null = described only under "Other". */
+  byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];
+  byWorkUnit: { workUnitId: string; name: LocalizedName; count: number }[];
   receivedPerDay: { date: string; count: number }[];
   generatedAt: string;
 }
@@ -40,23 +35,29 @@ export function useDashboard() {
 
 // ---- Complaints ---------------------------------------------------------------------------
 
-export interface StaffCategoryRef {
+export interface StaffTipTypeRef {
   id: string;
   name: LocalizedName;
   isSensitive: boolean;
-  parent: { id: string; name: LocalizedName } | null;
+}
+
+export interface StaffWorkUnitRef {
+  id: string;
+  name: LocalizedName;
 }
 
 export interface StaffComplaintListItem {
   id: string;
   referenceNumber: string;
-  subject: string;
+  /** The start of the description. */
+  summary: string;
   status: ComplaintStatus;
   channel: Channel;
-  region: RegionCode;
   receivedAt: string;
   isAnonymous: boolean;
-  category: StaffCategoryRef;
+  tipTypes: StaffTipTypeRef[];
+  otherTipType: string | null;
+  workUnit: StaffWorkUnitRef;
 }
 
 export interface Page<T> {
@@ -75,10 +76,32 @@ export interface HistoryEntry {
   after: unknown;
 }
 
+export interface StaffAttachment {
+  id: string;
+  name: string;
+  mediaType: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
 export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
-  locationDetail: string | null;
-  relatedOffice: string | null;
+  occurredOn: string | null;
+  incidentStatus: IncidentStatus;
+  suspectNames: string | null;
+  suspectWorkUnit: StaffWorkUnitRef | null;
+  /** Birr as a decimal string, e.g. "125000.00". */
+  estimatedLossBirr: string | null;
+  harmToInstitution: boolean;
+  harmToPeople: boolean;
+  otherHarm: string | null;
+  evidence: EvidenceOption;
+  evidenceNote: string | null;
+  attachments: StaffAttachment[];
+  hasWitnesses: boolean;
+  reportedElsewhere: boolean;
+  reportedElsewhereTo: string | null;
+  hasConflictOfInterest: boolean;
   statusChangedAt: string;
   complainant: {
     name: string | null;
@@ -95,8 +118,8 @@ export interface ComplaintFilters {
   q?: string;
   status?: string;
   channel?: string;
-  categoryId?: string;
-  region?: string;
+  tipTypeId?: string;
+  workUnitId?: string;
   page?: number;
 }
 
@@ -113,6 +136,10 @@ export function useStaffComplaints(filters: ComplaintFilters) {
     placeholderData: keepPreviousData,
   });
 }
+
+/** Downloads go straight to the browser (a link), so the API can stream the file. */
+export const attachmentUrl = (complaintId: string, attachmentId: string) =>
+  `/api/staff/complaints/${encodeURIComponent(complaintId)}/attachments/${encodeURIComponent(attachmentId)}`;
 
 export function useStaffComplaint(id: string) {
   return useQuery({
@@ -142,6 +169,8 @@ export interface AuditItem {
 }
 
 export interface AuditFilters {
+  q?: string;
+  page?: number;
   action?: string;
   actorType?: string;
   entityType?: string;
@@ -150,17 +179,14 @@ export interface AuditFilters {
   to?: string;
 }
 
+export const AUDIT_PAGE_SIZE = 50;
+
 export function useAuditLog(filters: AuditFilters) {
-  return useInfiniteQuery({
+  return useQuery({
     queryKey: ['staff', 'audit', filters],
-    queryFn: ({ pageParam }) =>
-      api.get<{ items: AuditItem[]; nextCursor: string | null }>('/staff/audit', {
-        ...filters,
-        cursor: pageParam,
-        limit: 50,
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    queryFn: () =>
+      api.get<Page<AuditItem>>('/staff/audit', { ...filters, pageSize: AUDIT_PAGE_SIZE }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -185,10 +211,23 @@ export interface UserWithTemporaryPassword {
 
 const USERS_KEY = ['staff', 'users'] as const;
 
-export function useUsers() {
+/** Account states an administrator can filter by; locked and not-signed-in-yet are active accounts. */
+export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export const USERS_PAGE_SIZE = 25;
+
+export interface UserFilters {
+  q?: string;
+  role?: string;
+  status?: string;
+  page?: number;
+}
+
+export function useUsers(filters: UserFilters) {
   return useQuery({
-    queryKey: USERS_KEY,
-    queryFn: () => api.get<UserListItem[]>('/staff/users'),
+    queryKey: [...USERS_KEY, filters],
+    queryFn: () =>
+      api.get<Page<UserListItem>>('/staff/users', { ...filters, pageSize: USERS_PAGE_SIZE }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -286,6 +325,55 @@ export function useToggleCategory() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: CATEGORIES_KEY });
       void client.invalidateQueries({ queryKey: ['public', 'categories'] });
+    },
+  });
+}
+
+// ---- Work units ---------------------------------------------------------------------------
+
+export interface AdminWorkUnit {
+  id: string;
+  code: string;
+  name: LocalizedName;
+  isActive: boolean;
+  sortOrder: number;
+  reportCount: number;
+}
+
+const WORK_UNITS_KEY = ['staff', 'work-units'] as const;
+
+export function useAdminWorkUnits() {
+  return useQuery({
+    queryKey: WORK_UNITS_KEY,
+    queryFn: () => api.get<AdminWorkUnit[]>('/staff/work-units'),
+  });
+}
+
+export interface WorkUnitInput {
+  nameEn: string;
+  nameAm: string | null;
+  sortOrder: number;
+}
+
+export function useSaveWorkUnit() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input:
+        | ({ mode: 'create' } & WorkUnitInput)
+        | ({ mode: 'update'; id: string } & Partial<WorkUnitInput> & { isActive?: boolean }),
+    ) => {
+      if (input.mode === 'create') {
+        const { mode: _mode, ...body } = input;
+        return api.post<{ id: string; code: string }>('/staff/work-units', body);
+      }
+      const { mode: _mode, id, ...body } = input;
+      return api.patch<{ id: string; code: string }>(`/staff/work-units/${id}`, body);
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: WORK_UNITS_KEY });
+      // The public form caches the list for 5 minutes.
+      void client.invalidateQueries({ queryKey: ['public', 'work-units'] });
     },
   });
 }

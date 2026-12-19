@@ -1,25 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 
-/** Mirrors backend/src/complaints/regions.ts. */
-export const REGION_CODES = [
-  'ADDIS_ABABA',
-  'AFAR',
-  'AMHARA',
-  'BENISHANGUL_GUMUZ',
-  'CENTRAL_ETHIOPIA',
-  'DIRE_DAWA',
-  'GAMBELA',
-  'HARARI',
-  'OROMIA',
-  'SIDAMA',
-  'SOMALI',
-  'SOUTH_ETHIOPIA',
-  'SOUTH_WEST_ETHIOPIA',
-  'TIGRAY',
-] as const;
-export type RegionCode = (typeof REGION_CODES)[number];
-
 export const COMPLAINT_STATUSES = [
   'SUBMITTED',
   'REGISTERED',
@@ -52,22 +33,50 @@ export interface Category {
   children: Category[];
 }
 
-export const CONTACT_METHODS = ['SMS', 'EMAIL', 'NONE'] as const;
-export type ContactMethod = (typeof CONTACT_METHODS)[number];
+export interface WorkUnit {
+  id: string;
+  code: string;
+  name: LocalizedName;
+}
 
+/** Mirrors backend/src/complaints/dto/submit-complaint.dto.ts. */
+export const INCIDENT_STATUSES = ['COMPLETED', 'ONGOING'] as const;
+export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
+export const EVIDENCE_OPTIONS = ['HAS_EVIDENCE', 'NO_EVIDENCE', 'KNOWS_LOCATION'] as const;
+export type EvidenceOption = (typeof EVIDENCE_OPTIONS)[number];
+
+/** Mirrors backend/src/complaints/evidence-files.ts. */
+export const EVIDENCE_LIMITS = {
+  files: 5,
+  bytes: 10 * 1024 * 1024,
+  extensions: ['.pdf', '.jpg', '.jpeg', '.png', '.docx'],
+} as const;
+
+/** The answers on the tip-off form. Sent as JSON next to the evidence files. */
 export interface SubmitComplaintRequest {
-  categoryId: string;
-  subject: string;
+  tipTypeIds: string[];
+  otherTipType?: string;
+  workUnitId: string;
+  occurredOn?: string;
+  incidentStatus: IncidentStatus;
   description: string;
-  region: RegionCode;
-  locationDetail?: string;
-  relatedOffice?: string;
+  suspectNames?: string;
+  suspectWorkUnitId?: string;
+  estimatedLossBirr?: string;
+  harmToInstitution: boolean;
+  harmToPeople: boolean;
+  otherHarm?: string;
+  evidence: EvidenceOption;
+  evidenceNote?: string;
+  hasWitnesses: boolean;
+  reportedElsewhere: boolean;
+  reportedElsewhereTo?: string;
+  hasConflictOfInterest: boolean;
   isAnonymous: boolean;
   complainantName?: string;
-  preferredContact?: ContactMethod;
   complainantPhone?: string;
   complainantEmail?: string;
-  smsConsent?: boolean;
+  declaredTruthful: true;
   preferredLanguage?: 'en' | 'am';
 }
 
@@ -87,9 +96,9 @@ export interface PublicComplaintStatus {
   status: ComplaintStatus;
   submittedAt: string;
   lastUpdatedAt: string;
-  subject: string;
-  category: LocalizedName;
-  subcategory: LocalizedName | null;
+  tipTypes: LocalizedName[];
+  otherTipType: string | null;
+  workUnit: LocalizedName;
   expectedResolutionAt: string | null;
   response: string | null;
 }
@@ -102,10 +111,22 @@ export function useCategories() {
   });
 }
 
+export function useWorkUnits() {
+  return useQuery({
+    queryKey: ['public', 'work-units'],
+    queryFn: () => api.get<WorkUnit[]>('/public/work-units'),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useSubmitComplaint() {
   return useMutation({
-    mutationFn: (body: SubmitComplaintRequest) =>
-      api.post<SubmittedComplaint>('/public/complaints', body),
+    mutationFn: ({ report, files }: { report: SubmitComplaintRequest; files: File[] }) => {
+      const form = new FormData();
+      form.append('report', JSON.stringify(report));
+      for (const file of files) form.append('files', file, file.name);
+      return api.postForm<SubmittedComplaint>('/public/complaints', form);
+    },
   });
 }
 

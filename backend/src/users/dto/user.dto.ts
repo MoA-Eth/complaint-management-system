@@ -1,7 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+  MaxLength,
+} from 'class-validator';
 import { StaffRole } from '../../../generated/prisma/index.js';
+import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -40,4 +50,31 @@ export class UpdateUserDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+}
+
+export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export type UserStatusFilter = (typeof USER_STATUSES)[number];
+
+export class ListUsersDto extends PageQueryDto {
+  @ApiPropertyOptional({ description: 'Part of a name or email address' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: StaffRole })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsEnum(StaffRole)
+  role?: StaffRole;
+
+  @ApiPropertyOptional({
+    enum: USER_STATUSES,
+    description: 'locked and awaiting_password only match accounts that can still sign in',
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsIn(USER_STATUSES)
+  status?: UserStatusFilter;
 }

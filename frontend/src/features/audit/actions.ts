@@ -5,6 +5,7 @@ import { isOneOf } from '@/lib/guards';
 export const AUDIT_ACTIONS = [
   'complaint.submitted',
   'complaint.viewed',
+  'complaint.attachment_downloaded',
   'complaint.tracking_locked',
   'auth.login_succeeded',
   'auth.login_failed',
@@ -16,6 +17,8 @@ export const AUDIT_ACTIONS = [
   'user.password_reset',
   'category.created',
   'category.updated',
+  'work_unit.created',
+  'work_unit.updated',
 ] as const;
 
 /** Filter groups for the audit log screen; a value ending in "." matches the whole group. */
@@ -24,6 +27,7 @@ export const AUDIT_GROUPS = [
   { value: 'auth.', key: 'auth' },
   { value: 'user.', key: 'user' },
   { value: 'category.', key: 'category' },
+  { value: 'work_unit.', key: 'work_unit' },
 ] as const;
 
 export function actionLabel(t: TFunction, action: string): string {

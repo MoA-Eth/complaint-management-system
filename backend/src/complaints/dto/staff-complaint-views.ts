@@ -2,34 +2,37 @@ import type {
   ComplaintChannel,
   ComplaintStatus,
   ContactMethod,
+  EvidenceAvailability,
+  IncidentStatus,
 } from '../../../generated/prisma/index.js';
 import type { LocalizedName } from '../../categories/categories.service.js';
 
-export interface StaffCategoryRef {
+export interface StaffTipTypeRef {
   id: string;
   name: LocalizedName;
   isSensitive: boolean;
-  parent: { id: string; name: LocalizedName } | null;
+}
+
+export interface StaffWorkUnitRef {
+  id: string;
+  name: LocalizedName;
 }
 
 export interface StaffComplaintListItem {
   id: string;
   referenceNumber: string;
-  subject: string;
+  /** The start of the description, for scanning a list. */
+  summary: string;
   status: ComplaintStatus;
   channel: ComplaintChannel;
-  region: string;
   receivedAt: string;
   isAnonymous: boolean;
-  category: StaffCategoryRef;
+  tipTypes: StaffTipTypeRef[];
+  otherTipType: string | null;
+  workUnit: StaffWorkUnitRef;
 }
 
-export interface Page<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+export type { Page } from '../../common/paging.js';
 
 export interface HistoryEntry {
   id: string;
@@ -40,12 +43,35 @@ export interface HistoryEntry {
   after: unknown;
 }
 
+export interface StaffAttachment {
+  id: string;
+  name: string;
+  mediaType: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
 export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
-  locationDetail: string | null;
-  relatedOffice: string | null;
+  /** YYYY-MM-DD, or null if the reporter did not give a date. */
+  occurredOn: string | null;
+  incidentStatus: IncidentStatus;
+  suspectNames: string | null;
+  suspectWorkUnit: StaffWorkUnitRef | null;
+  /** Birr as a decimal string, e.g. "125000.00". */
+  estimatedLossBirr: string | null;
+  harmToInstitution: boolean;
+  harmToPeople: boolean;
+  otherHarm: string | null;
+  evidence: EvidenceAvailability;
+  evidenceNote: string | null;
+  attachments: StaffAttachment[];
+  hasWitnesses: boolean;
+  reportedElsewhere: boolean;
+  reportedElsewhereTo: string | null;
+  hasConflictOfInterest: boolean;
   statusChangedAt: string;
-  /** Null for anonymous complaints (BR-09). */
+  /** Null for anonymous reports (BR-09). */
   complainant: {
     name: string | null;
     phone: string | null;

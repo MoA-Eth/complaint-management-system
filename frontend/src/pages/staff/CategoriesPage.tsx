@@ -8,9 +8,12 @@ import {
   type AdminCategory,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
+import { ResultBar } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
+  FilterSelect,
   PageHeader,
+  SearchInput,
   SmallButton,
   Tag,
   tableClass,
@@ -20,7 +23,14 @@ import {
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
+import {
+  CATEGORY_STATUSES,
+  countCategories,
+  filterCategories,
+  type CategoryStatus,
+} from '@/features/categories/filterCategories';
 import { formatNumber } from '@/lib/format';
+import { isOneOf } from '@/lib/guards';
 
 type Mode =
   | { kind: 'create'; parent: AdminCategory | null }
@@ -192,10 +202,23 @@ function Row({
   );
 }
 
+const STATUS_LABELS = {
+  shown: 'categories.shown',
+  hidden: 'categories.hidden',
+  sensitive: 'categories.sensitive',
+} as const satisfies Record<CategoryStatus, string>;
+
 export function CategoriesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const categories = useAdminCategories();
   const [mode, setMode] = useState<Mode | null>(null);
+  // The whole tree is loaded at once (a few dozen rows), so search and filter run in the browser,
+  // as you type.
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<CategoryStatus | ''>('');
+  const all = categories.data ? filterCategories(categories.data, '', '') : [];
+  const groups = categories.data ? filterCategories(categories.data, search, status) : [];
+  const filtering = Boolean(search.trim()) || Boolean(status);
 
   return (
     <>
@@ -216,11 +239,52 @@ export function CategoriesPage() {
         {t('categories.howItWorks')}
       </p>
 
+      <search>
+        <form
+          onSubmit={(event) => event.preventDefault()}
+          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        >
+          <SearchInput
+            label={t('categories.search')}
+            placeholder={t('categories.searchPlaceholder')}
+            value={search}
+            onChange={setSearch}
+          />
+          <FilterSelect
+            label={t('categories.status')}
+            allLabel={t('lists.all')}
+            value={status}
+            onChange={(value) => setStatus(isOneOf(CATEGORY_STATUSES, value) ? value : '')}
+            options={CATEGORY_STATUSES.map((value) => ({
+              value,
+              label: t(STATUS_LABELS[value]),
+            }))}
+          />
+        </form>
+      </search>
+
+      {categories.data && filtering && (
+        <ResultBar
+          summary={
+            groups.length === 0
+              ? t('categories.noneFound')
+              : t('categories.showing', {
+                  shown: formatNumber(countCategories(groups), i18n.language),
+                  total: formatNumber(countCategories(all), i18n.language),
+                  count: countCategories(all),
+                })
+          }
+          onClear={() => {
+            setSearch('');
+            setStatus('');
+          }}
+        />
+      )}
       {categories.isPending && <p>{t('common.loading')}</p>}
       {categories.isError && (
         <QueryError error={categories.error} onRetry={() => void categories.refetch()} />
       )}
-      {categories.data && (
+      {groups.length > 0 && (
         <div className="relative overflow-x-auto">
           <table className={`${tableClass} min-w-[48rem]`}>
             <thead>
@@ -235,7 +299,7 @@ export function CategoriesPage() {
               </tr>
             </thead>
             <tbody>
-              {categories.data.map((category) => (
+              {groups.map(({ category, children }) => (
                 <Fragment key={category.id}>
                   <Row
                     category={category}
@@ -243,7 +307,7 @@ export function CategoriesPage() {
                     onEdit={() => setMode({ kind: 'edit', category, parent: null })}
                     onAddChild={() => setMode({ kind: 'create', parent: category })}
                   />
-                  {category.children.map((child) => (
+                  {children.map((child) => (
                     <Row
                       key={child.id}
                       category={child}

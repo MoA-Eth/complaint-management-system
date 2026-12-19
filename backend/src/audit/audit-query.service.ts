@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditLog, Prisma } from '../../generated/prisma/index.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
+import { pageWindow, type Page } from '../common/paging.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListAuditDto } from './dto/list-audit.dto.js';
 
@@ -21,11 +22,10 @@ export interface AuditListItem {
   requestId: string | null;
 }
 
-export interface AuditPage {
-  items: AuditListItem[];
-  /** Pass as `cursor` for the next (older) page; null on the last page. */
-  nextCursor: string | null;
-}
+export type AuditPage = Page<AuditListItem>;
+
+/** At most this many complaints and staff a search term resolves to. */
+const SEARCH_MATCH_LIMIT = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -71,14 +71,12 @@ export class AuditQueryService {
         ...(query.to ? { lt: new Date(addisDayStart(query.to).getTime() + DAY_MS) } : {}),
       };
     }
-    if (query.cursor) where.id = { lt: BigInt(query.cursor) };
+    if (query.q) where.AND = [await this.searchCondition(query.q)];
 
-    const rows = await this.prisma.auditLog.findMany({
-      where,
-      orderBy: { id: 'desc' },
-      take: query.limit + 1,
-    });
-    const page = rows.slice(0, query.limit);
+    const [total, page] = await this.prisma.$transaction([
+      this.prisma.auditLog.count({ where }),
+      this.prisma.auditLog.findMany({ where, orderBy: { id: 'desc' }, ...pageWindow(query) }),
+    ]);
 
     const actorIds = staffActorIds(page);
     const actors = actorIds.length
@@ -133,7 +131,39 @@ export class AuditQueryService {
           requestId: row.requestId,
         };
       }),
-      nextCursor: rows.length > query.limit ? (page.at(-1)?.id.toString() ?? null) : null,
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  /**
+   * Free-text search: entries about complaints whose reference number contains the text, and
+   * entries by or about staff whose name or email contains it. The audit log stores ids, not
+   * names, so the text is first resolved to ids (capped, as a search should be specific).
+   */
+  private async searchCondition(q: string): Promise<Prisma.AuditLogWhereInput> {
+    const text = { contains: q, mode: 'insensitive' as const };
+    const [complaints, staff] = await Promise.all([
+      this.prisma.complaint.findMany({
+        where: { referenceNumber: text },
+        select: { id: true },
+        take: SEARCH_MATCH_LIMIT,
+      }),
+      this.prisma.staffUser.findMany({
+        where: { OR: [{ fullName: text }, { email: text }] },
+        select: { id: true },
+        take: SEARCH_MATCH_LIMIT,
+      }),
+    ]);
+    const complaintIds = complaints.map((c) => c.id);
+    const staffIds = staff.map((u) => u.id);
+    return {
+      OR: [
+        { entityType: 'complaint', entityId: { in: complaintIds } },
+        { entityType: 'staff_user', entityId: { in: staffIds } },
+        { actorId: { in: staffIds } },
+      ],
     };
   }
 }

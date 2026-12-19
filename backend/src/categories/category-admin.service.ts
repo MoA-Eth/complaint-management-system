@@ -15,7 +15,7 @@ export interface AdminCategory {
   isSensitive: boolean;
   isActive: boolean;
   sortOrder: number;
-  /** Complaints filed against it, including against its subcategories. */
+  /** Reports naming it as a tip type, including through its subcategories. */
   complaintCount: number;
   children: AdminCategory[];
 }
@@ -46,7 +46,7 @@ export class CategoryAdminService {
   async listAll(): Promise<AdminCategory[]> {
     const [categories, counts] = await Promise.all([
       this.prisma.category.findMany({ orderBy: order }),
-      this.prisma.complaint.groupBy({ by: ['categoryId'], _count: { _all: true } }),
+      this.prisma.complaintTipType.groupBy({ by: ['categoryId'], _count: { _all: true } }),
     ]);
     const countById = new Map(counts.map((row) => [row.categoryId, row._count._all]));
     const view = (category: Category): AdminCategory => ({

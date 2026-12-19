@@ -24,11 +24,16 @@ export function validationFailed(errors: FieldErrors): BadRequestException {
   });
 }
 
-export function createValidationPipe(): ValidationPipe {
+/**
+ * The app-wide validation rules. `validateCustomDecorators` is for pipes on parameters read by
+ * custom decorators, such as the JSON part of a multipart request.
+ */
+export function createValidationPipe(options: { validateCustomDecorators?: boolean } = {}) {
   return new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
     exceptionFactory: (errors) => validationFailed(toFieldErrors(errors)),
+    ...options,
   });
 }

@@ -6,9 +6,9 @@ const status = {
   status: 'SUBMITTED',
   submittedAt: '2026-12-18T09:30:00.000Z',
   lastUpdatedAt: '2026-12-18T09:30:00.000Z',
-  subject: 'Seed delivery delayed',
-  category: { en: 'Service delivery', am: null },
-  subcategory: { en: 'Service was delayed', am: null },
+  tipTypes: [{ en: 'Asking for or accepting a bribe', am: null }],
+  otherTipType: 'Selling donated seed',
+  workUnit: { en: 'Finance and Procurement', am: null },
   expectedResolutionAt: null,
   response: null,
 };
@@ -23,7 +23,7 @@ async function lookUp(
   await user.click(screen.getByRole('button', { name: 'Check status' }));
 }
 
-describe('Check the status of a complaint', () => {
+describe('Check the status of a report', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows the status and details in Addis Ababa time', async () => {
@@ -34,10 +34,13 @@ describe('Check the status of a complaint', () => {
     await lookUp(user, 'CMP-2026-00001256', 'k7mx-4p2r');
 
     expect(
-      await screen.findByRole('heading', { name: 'Complaint CMP-2026-00001256' }),
+      await screen.findByRole('heading', { name: 'Report CMP-2026-00001256' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Received')).toBeInTheDocument();
-    expect(screen.getByText('Service delivery: Service was delayed')).toBeInTheDocument();
+    expect(
+      screen.getByText('Asking for or accepting a bribe, Selling donated seed'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Finance and Procurement')).toBeInTheDocument();
     expect(screen.getAllByText('18 December 2026 at 12:30')).toHaveLength(2);
     expect(screen.getByText('No response yet')).toBeInTheDocument();
     expect(sentBody(fetchMock)).toEqual({
@@ -65,7 +68,7 @@ describe('Check the status of a complaint', () => {
     });
     const { user } = renderRoute('/complaints/track');
     await lookUp(user, 'CMP-2026-00001256', 'AAAA-AAAA');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not find a complaint/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not find a report/);
   });
 
   it('says when tracking is paused after too many wrong codes', async () => {

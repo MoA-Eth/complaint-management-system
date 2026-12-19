@@ -28,6 +28,8 @@ export const envSchema = z.object({
    * the local Docker stack runs over plain HTTP.
    */
   SESSION_COOKIE_SECURE: booleanString,
+  /** Where evidence files sent with reports are stored. A private volume in Docker. */
+  UPLOAD_DIR: z.string().min(1).default('uploads'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });

@@ -10,22 +10,51 @@ import {
   sentBody,
 } from '@/test/render';
 
+/** A one-page list response, as the staff list endpoints return. */
+const pageOf = <T,>(items: T[], pageSize = 25) => ({
+  items,
+  total: items.length,
+  page: 1,
+  pageSize,
+});
+
 const complaint = {
   id: '0193f0aa-0000-7000-8000-000000000001',
   referenceNumber: 'CMP-2026-00000042',
-  subject: 'Fertiliser not delivered to our cooperative',
+  summary: 'The store keeper asks farmers for money before releasing fertilizer.',
   status: 'SUBMITTED',
   channel: 'WEB',
-  region: 'OROMIA',
   receivedAt: '2026-12-18T07:30:00.000Z',
   isAnonymous: false,
-  category: {
-    id: 'sub-delay',
-    name: { en: 'Service was delayed', am: null },
-    isSensitive: true,
-    parent: { id: 'cat-service', name: { en: 'Service delivery', am: null } },
-  },
+  tipTypes: [
+    {
+      id: 'tip-bribery',
+      name: { en: 'Asking for or accepting a bribe', am: null },
+      isSensitive: true,
+    },
+  ],
+  otherTipType: null,
+  workUnit: { id: 'wu-finance', name: { en: 'Finance and Procurement', am: null } },
 };
+
+const adminWorkUnits = [
+  {
+    id: 'wu-finance',
+    code: 'FINANCE_PROCUREMENT',
+    name: { en: 'Finance and Procurement', am: null },
+    isActive: true,
+    sortOrder: 30,
+    reportCount: 12,
+  },
+  {
+    id: 'wu-old',
+    code: 'NOT_RECORDED',
+    name: { en: 'Not recorded (older complaints)', am: null },
+    isActive: false,
+    sortOrder: 999,
+    reportCount: 3,
+  },
+];
 
 describe('dashboard', () => {
   it('leads with open complaints and offers the trend as a table', async () => {
@@ -35,10 +64,21 @@ describe('dashboard', () => {
         totals: { all: 120, open: 87, receivedToday: 4, receivedLast7Days: 31, anonymous: 30 },
         byStatus: [{ status: 'SUBMITTED', count: 87 }],
         byChannel: [{ channel: 'WEB', count: 120 }],
-        byCategory: [
-          { categoryId: 'cat-service', name: { en: 'Service delivery', am: null }, count: 70 },
+        byTipType: [
+          {
+            categoryId: 'tip-bribery',
+            name: { en: 'Asking for or accepting a bribe', am: null },
+            count: 70,
+          },
+          { categoryId: null, name: null, count: 5 },
         ],
-        byRegion: [{ region: 'OROMIA', count: 50 }],
+        byWorkUnit: [
+          {
+            workUnitId: 'wu-finance',
+            name: { en: 'Finance and Procurement', am: null },
+            count: 50,
+          },
+        ],
         receivedPerDay: [
           { date: '2026-12-18', count: 6 },
           { date: '2026-12-19', count: 4 },
@@ -51,10 +91,15 @@ describe('dashboard', () => {
     const hero = (await screen.findByText('Open complaints')).parentElement;
     expect(within(hero!).getByText('87')).toBeInTheDocument();
     expect(screen.getByText('25% of all')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Service delivery' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Asking for or accepting a bribe' })).toHaveAttribute(
       'href',
-      '/app/complaints?categoryId=cat-service',
+      '/app/complaints?tipTypeId=tip-bribery',
     );
+    expect(screen.getByRole('link', { name: 'Finance and Procurement' })).toHaveAttribute(
+      'href',
+      '/app/complaints?workUnitId=wu-finance',
+    );
+    expect(screen.getByText('Other (described by the reporter)')).toBeInTheDocument();
 
     await user.click(screen.getByText('Show the figures as a table'));
     const table = screen.getByRole('table');
@@ -67,6 +112,7 @@ describe('complaints inbox', () => {
     const fetchMock = mockApi({
       'GET /api/auth/me': ok(officer),
       'GET /api/public/categories': ok(categoriesFixture),
+      'GET /api/staff/work-units': ok(adminWorkUnits),
       'GET /api/staff/complaints': ok({ items: [complaint], total: 1, page: 1, pageSize: 25 }),
     });
     const { user, router } = renderRoute('/app/complaints');
@@ -74,7 +120,8 @@ describe('complaints inbox', () => {
     const table = await screen.findByRole('table');
     const link = within(table).getByRole('link', { name: 'CMP-2026-00000042' });
     expect(link).toHaveAttribute('href', `/app/complaints/${complaint.id}`);
-    expect(within(table).getByText('Service delivery: Service was delayed')).toBeInTheDocument();
+    expect(within(table).getByText('Asking for or accepting a bribe')).toBeInTheDocument();
+    expect(within(table).getByText('Finance and Procurement')).toBeInTheDocument();
     expect(within(table).getByText('Sensitive')).toBeInTheDocument();
     expect(screen.getByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
 
@@ -97,16 +144,37 @@ describe('complaints inbox', () => {
       'GET /api/auth/me': ok(officer),
       [`GET /api/staff/complaints/${complaint.id}`]: ok({
         ...complaint,
-        description: 'We paid in March and nothing has arrived.',
-        locationDetail: 'Adama, Kebele 04',
-        relatedOffice: null,
+        description: 'The store keeper asks farmers for money before releasing fertilizer.',
+        occurredOn: '2026-11-30',
+        incidentStatus: 'ONGOING',
+        suspectNames: 'Kebede Alemu, store keeper',
+        suspectWorkUnit: null,
+        estimatedLossBirr: '125000.00',
+        harmToInstitution: false,
+        harmToPeople: true,
+        otherHarm: null,
+        evidence: 'HAS_EVIDENCE',
+        evidenceNote: 'Receipts',
+        attachments: [
+          {
+            id: 'att-1',
+            name: 'ደረሰኝ.pdf',
+            mediaType: 'application/pdf',
+            sizeBytes: 250_000,
+            sha256: 'a'.repeat(64),
+          },
+        ],
+        hasWitnesses: true,
+        reportedElsewhere: true,
+        reportedElsewhereTo: 'Federal Ethics and Anti-Corruption Commission',
+        hasConflictOfInterest: false,
         statusChangedAt: complaint.receivedAt,
         complainant: {
           name: 'Almaz Tesfaye',
           phone: '+251911223344',
           email: null,
-          preferredContact: 'SMS',
-          smsConsent: true,
+          preferredContact: 'NONE',
+          smsConsent: false,
         },
         preferredLanguage: 'en',
         history: [
@@ -124,13 +192,19 @@ describe('complaints inbox', () => {
     renderRoute(`/app/complaints/${complaint.id}`);
 
     expect(
-      await screen.findByRole('heading', { name: 'Fertiliser not delivered to our cooperative' }),
+      await screen.findByRole('heading', { name: 'Asking for or accepting a bribe' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('30 November 2026')).toBeInTheDocument();
+    expect(screen.getByText('125,000 birr')).toBeInTheDocument();
+    expect(screen.getByText('Federal Ethics and Anti-Corruption Commission')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ደረሰኝ.pdf' })).toHaveAttribute(
+      'href',
+      `/api/staff/complaints/${complaint.id}/attachments/att-1`,
+    );
     expect(screen.getByRole('link', { name: '+251911223344' })).toHaveAttribute(
       'href',
       'tel:+251911223344',
     );
-    expect(screen.getByText('Agreed to receive SMS messages')).toBeInTheDocument();
     expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
   });
@@ -151,10 +225,47 @@ describe('users and roles', () => {
     },
   ];
 
+  it('filters by role and status, and pages through the list', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/staff/users': ok({ items: users, total: 60, page: 1, pageSize: 25 }),
+    });
+    const { user, router } = renderRoute('/app/settings/users?role=ADMIN&status=locked');
+
+    expect(await screen.findByText('Showing 1 to 25 of 60 users')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(requestedUrls(fetchMock)).toContain(
+        '/api/staff/users?role=ADMIN&status=locked&page=1&pageSize=25',
+      ),
+    );
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(router.state.location.search).toBe('?role=ADMIN&status=locked&page=2');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dawit');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    // A new search starts again from the first page and keeps the filters.
+    expect(router.state.location.search).toBe('?role=ADMIN&status=locked&q=dawit');
+
+    await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('says so when no user matches', async () => {
+    mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/staff/users': ok(pageOf([])),
+    });
+    renderRoute('/app/settings/users?q=nobody');
+    expect(await screen.findByText('No users match your search.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('adds a user and shows the temporary password once', async () => {
     const fetchMock = mockApi({
       'GET /api/auth/me': ok(admin),
-      'GET /api/staff/users': ok(users),
+      'GET /api/staff/users': ok(pageOf(users)),
       'POST /api/staff/users': () => ({
         status: 201,
         body: {
@@ -208,7 +319,7 @@ describe('users and roles', () => {
     const other = { ...users[0], id: 'u-other', email: 'other@moa.test', fullName: 'Other Admin' };
     mockApi({
       'GET /api/auth/me': ok(admin),
-      'GET /api/staff/users': ok([users[0], other]),
+      'GET /api/staff/users': ok(pageOf([users[0], other])),
       'PATCH /api/staff/users/u-other': () => ({
         status: 400,
         body: { code: 'LAST_ADMIN', message: 'x' },
@@ -235,6 +346,63 @@ describe('settings and categories', () => {
       '/app/settings/users',
     );
     expect(within(main).getByText('Service levels and escalation')).toBeInTheDocument();
+  });
+
+  it('searches categories and subcategories as you type', async () => {
+    const base = { isSensitive: false, isActive: true, sortOrder: 0, complaintCount: 0 };
+    mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/staff/categories': ok([
+        {
+          ...base,
+          id: 'cat-service',
+          code: 'SERVICE_DELIVERY',
+          name: { en: 'Service delivery', am: null },
+          children: [
+            {
+              ...base,
+              id: 'sub-late',
+              code: 'SERVICE_DELIVERY.LATE',
+              name: { en: 'Late payment', am: null },
+              children: [],
+            },
+            {
+              ...base,
+              id: 'sub-rude',
+              code: 'SERVICE_DELIVERY.RUDE',
+              name: { en: 'Rude staff', am: null },
+              children: [],
+            },
+          ],
+        },
+        {
+          ...base,
+          id: 'cat-land',
+          code: 'LAND',
+          name: { en: 'Land', am: null },
+          isActive: false,
+          children: [],
+        },
+      ]),
+    });
+    const { user } = renderRoute('/app/settings/categories');
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Rude staff')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'late');
+    expect(screen.getByText('Showing 1 of 4 categories')).toBeInTheDocument();
+    expect(within(table).getByText('Service delivery')).toBeInTheDocument();
+    expect(within(table).getByText('Late payment')).toBeInTheDocument();
+    expect(within(table).queryByText('Rude staff')).not.toBeInTheDocument();
+    expect(within(table).queryByText('Land')).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'xyz');
+    expect(screen.getByText('No categories match your search.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+    expect(within(await screen.findByRole('table')).getByText('Land')).toBeInTheDocument();
   });
 
   it('adds a subcategory under a category', async () => {
@@ -276,6 +444,38 @@ describe('settings and categories', () => {
   });
 });
 
+describe('work unit settings', () => {
+  it('lists work units with their report counts and adds one', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/staff/work-units': ok(adminWorkUnits),
+      'POST /api/staff/work-units': () => ({ status: 201, body: { id: 'new', code: 'SEED' } }),
+    });
+    const { user } = renderRoute('/app/settings/work-units');
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Finance and Procurement')).toBeInTheDocument();
+    expect(within(table).getByText('12')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'finance');
+    expect(screen.getByText('Showing 1 of 2 work units')).toBeInTheDocument();
+    expect(within(table).queryByText('Not recorded (older complaints)')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a work unit' });
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Seed Quality Directorate');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const post = fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
+    expect(sentBody(fetchMock, post)).toEqual({
+      nameEn: 'Seed Quality Directorate',
+      nameAm: null,
+      sortOrder: 100,
+    });
+  });
+});
+
 describe('audit log', () => {
   it('names actions in plain words and shows the details on request', async () => {
     mockApi({
@@ -298,7 +498,9 @@ describe('audit log', () => {
             requestId: 'req-1',
           },
         ],
-        nextCursor: null,
+        total: 1,
+        page: 1,
+        pageSize: 50,
       }),
     });
     const { user } = renderRoute('/app/audit');
@@ -311,6 +513,50 @@ describe('audit log', () => {
     await user.click(within(row!).getByRole('button', { name: /Details/ }));
     expect(screen.getByText('10.0.0.5')).toBeInTheDocument();
     expect(screen.getByText(/"role": "ADMIN"/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Show older entries' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
+  });
+
+  it('searches by reference number and pages through older entries', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/staff/audit': ok({ items: [], total: 0, page: 1, pageSize: 50 }),
+      'GET /api/staff/audit?q=CMP-2026-00000042&page=1&pageSize=50': ok({
+        items: [
+          {
+            id: '7',
+            occurredAt: '2026-12-19T05:00:00.000Z',
+            actorType: 'PUBLIC',
+            actor: null,
+            action: 'complaint.submitted',
+            entityType: 'complaint',
+            entityId: complaint.id,
+            entityLabel: complaint.referenceNumber,
+            before: null,
+            after: null,
+            ipAddress: null,
+            userAgent: null,
+            requestId: null,
+          },
+        ],
+        total: 120,
+        page: 1,
+        pageSize: 50,
+      }),
+    });
+    const { user, router } = renderRoute('/app/audit');
+    expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Showing 1 to 50 of 120 entries')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(router.state.location.search).toBe('?q=CMP-2026-00000042&page=2');
+    await vi.waitFor(() =>
+      expect(requestedUrls(fetchMock)).toContain(
+        '/api/staff/audit?q=CMP-2026-00000042&page=2&pageSize=50',
+      ),
+    );
   });
 });

@@ -1,27 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import {
-  IsEnum,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ComplaintChannel, ComplaintStatus } from '../../../generated/prisma/index.js';
-import { REGION_CODES } from '../regions.js';
+import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
-const trimOrUndefined = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
-};
-
-export class ListComplaintsDto {
-  @ApiPropertyOptional({ description: 'Reference number (or part of it), or words in the title' })
+export class ListComplaintsDto extends PageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Reference number (or part of it), or words in the description or suspect names',
+  })
   @IsOptional()
   @Transform(trimOrUndefined)
   @IsString()
@@ -40,33 +26,15 @@ export class ListComplaintsDto {
   @IsEnum(ComplaintChannel)
   channel?: ComplaintChannel;
 
-  @ApiPropertyOptional({
-    description: 'A category or subcategory; a category includes its subcategories',
-  })
+  @ApiPropertyOptional({ description: 'Reports that include this kind of wrongdoing' })
   @IsOptional()
   @Transform(trimOrUndefined)
   @IsUUID()
-  categoryId?: string;
+  tipTypeId?: string;
 
-  @ApiPropertyOptional({ enum: REGION_CODES })
+  @ApiPropertyOptional({ description: 'Reports about this work unit' })
   @IsOptional()
   @Transform(trimOrUndefined)
-  @IsIn(REGION_CODES)
-  region?: string;
-
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(10_000)
-  page: number = 1;
-
-  @ApiPropertyOptional({ default: 25, minimum: 1, maximum: 100 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  pageSize: number = 25;
+  @IsUUID()
+  workUnitId?: string;
 }

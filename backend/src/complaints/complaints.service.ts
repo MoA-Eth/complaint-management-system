@@ -1,12 +1,16 @@
 import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { addisDate } from '../common/addis-time.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import { validationFailed } from '../common/validation.js';
+import { validationFailed, type FieldErrors } from '../common/validation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { WorkUnitsService } from '../work-units/work-units.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
+import { cleanFileName, detectEvidenceKind, type EvidenceKind } from './evidence-files.js';
+import { EvidenceStore, type StoredFile } from './evidence-store.js';
 import {
   formatReferenceNumber,
   normalizeReferenceNumber,
@@ -18,6 +22,19 @@ import {
   hashTrackingCode,
   verifyTrackingCode,
 } from './tracking-code.js';
+
+/** A file as received from the browser (the parts of a multer file this service uses). */
+export interface UploadedEvidence {
+  originalname: string;
+  size: number;
+  buffer: Buffer;
+}
+
+interface EvidenceFile {
+  originalName: string;
+  kind: EvidenceKind;
+  bytes: Buffer;
+}
 
 /** Wrong tracking codes allowed per complaint before tracking it is paused. */
 export const MAX_TRACKING_ATTEMPTS = 5;
@@ -34,32 +51,28 @@ export class ComplaintsService {
     private readonly prisma: PrismaService,
     private readonly categories: CategoriesService,
     private readonly audit: AuditService,
+    private readonly workUnits: WorkUnitsService,
+    private readonly store: EvidenceStore,
   ) {}
 
-  /** Registers a web complaint with a new reference number and tracking code (FR-001, FR-003). */
-  async submitWeb(dto: SubmitComplaintDto, meta: RequestMeta): Promise<SubmittedComplaint> {
-    const category = await this.categories.findFilingCategory(dto.categoryId);
-    if (!category) {
-      throw validationFailed({
-        categoryId: ['Choose what your complaint is about from the list'],
-      });
-    }
+  /**
+   * Registers a tip-off report from the web form with a new reference number and tracking code
+   * (FR-001, FR-003), together with any evidence files.
+   */
+  async submitWeb(
+    dto: SubmitComplaintDto,
+    files: UploadedEvidence[],
+    meta: RequestMeta,
+  ): Promise<SubmittedComplaint> {
+    const { tipTypes, workUnit, evidence } = await this.checkAnswers(dto, files);
 
-    // BR-09: an anonymous complaint stores no identity, whatever the request contained.
+    // BR-09: an anonymous report stores no identity, whatever the request contained.
     const identity = dto.isAnonymous
-      ? {
-          complainantName: null,
-          complainantPhone: null,
-          complainantEmail: null,
-          preferredContact: 'NONE' as const,
-          smsConsent: false,
-        }
+      ? { complainantName: null, complainantPhone: null, complainantEmail: null }
       : {
           complainantName: dto.complainantName ?? null,
           complainantPhone: dto.complainantPhone ?? null,
           complainantEmail: dto.complainantEmail ?? null,
-          preferredContact: dto.preferredContact ?? 'NONE',
-          smsConsent: dto.preferredContact === 'SMS' && dto.smsConsent === true,
         };
 
     const trackingCode = generateTrackingCode();
@@ -67,61 +80,102 @@ export class ComplaintsService {
     const receivedAt = new Date();
     const scope = referenceScope(receivedAt);
 
-    const complaint = await this.prisma.$transaction(async (tx) => {
-      // Row-locked increment: concurrent submissions queue here and each gets the next number.
-      // It rolls back with the transaction, so failed submissions do not leave gaps.
-      const [{ last_value: sequence }] = await tx.$queryRaw<[{ last_value: number }]>`
-        INSERT INTO "reference_counter" ("scope", "last_value", "updated_at")
-        VALUES (${scope}, 1, now())
-        ON CONFLICT ("scope") DO UPDATE
-          SET "last_value" = "reference_counter"."last_value" + 1, "updated_at" = now()
-        RETURNING "last_value"`;
+    // Files are written first; if the report is not saved, they are removed again.
+    const stored: (StoredFile & EvidenceFile)[] = [];
+    try {
+      for (const file of evidence) stored.push({ ...file, ...(await this.store.save(file.bytes)) });
+    } catch (error) {
+      await this.removeFiles(stored);
+      throw error;
+    }
 
-      const created = await tx.complaint.create({
-        data: {
-          referenceNumber: formatReferenceNumber(scope, sequence),
-          channel: 'WEB',
-          status: 'SUBMITTED',
-          receivedAt,
-          statusChangedAt: receivedAt,
-          categoryId: category.id,
-          subject: dto.subject,
-          description: dto.description,
-          region: dto.region,
-          locationDetail: dto.locationDetail ?? null,
-          relatedOffice: dto.relatedOffice ?? null,
-          isAnonymous: dto.isAnonymous,
-          ...identity,
-          preferredLanguage: dto.preferredLanguage ?? 'en',
-          trackingCodeHash,
-        },
-        select: { id: true, referenceNumber: true, receivedAt: true },
+    let complaint: { id: string; referenceNumber: string; receivedAt: Date };
+    try {
+      complaint = await this.prisma.$transaction(async (tx) => {
+        // Row-locked increment: concurrent submissions queue here and each gets the next number.
+        // It rolls back with the transaction, so failed submissions do not leave gaps.
+        const [{ last_value: sequence }] = await tx.$queryRaw<[{ last_value: number }]>`
+          INSERT INTO "reference_counter" ("scope", "last_value", "updated_at")
+          VALUES (${scope}, 1, now())
+          ON CONFLICT ("scope") DO UPDATE
+            SET "last_value" = "reference_counter"."last_value" + 1, "updated_at" = now()
+          RETURNING "last_value"`;
+
+        const created = await tx.complaint.create({
+          data: {
+            referenceNumber: formatReferenceNumber(scope, sequence),
+            channel: 'WEB',
+            status: 'SUBMITTED',
+            receivedAt,
+            statusChangedAt: receivedAt,
+            tipTypes: { create: tipTypes.map((tipType) => ({ categoryId: tipType.id })) },
+            otherTipType: dto.otherTipType ?? null,
+            workUnitId: workUnit.id,
+            occurredOn: dto.occurredOn ? new Date(`${dto.occurredOn}T00:00:00Z`) : null,
+            incidentStatus: dto.incidentStatus,
+            description: dto.description,
+            suspectNames: dto.suspectNames ?? null,
+            suspectWorkUnitId: dto.suspectWorkUnitId ?? null,
+            estimatedLossBirr: dto.estimatedLossBirr ?? null,
+            harmToInstitution: dto.harmToInstitution ?? false,
+            harmToPeople: dto.harmToPeople ?? false,
+            otherHarm: dto.otherHarm ?? null,
+            evidence: dto.evidence,
+            evidenceNote: dto.evidence === 'NO_EVIDENCE' ? null : (dto.evidenceNote ?? null),
+            hasWitnesses: dto.hasWitnesses,
+            reportedElsewhere: dto.reportedElsewhere,
+            reportedElsewhereTo: dto.reportedElsewhere ? (dto.reportedElsewhereTo ?? null) : null,
+            hasConflictOfInterest: dto.hasConflictOfInterest,
+            isAnonymous: dto.isAnonymous,
+            ...identity,
+            declaredTruthful: true,
+            preferredLanguage: dto.preferredLanguage ?? 'en',
+            trackingCodeHash,
+            attachments: {
+              create: stored.map((file) => ({
+                originalName: file.originalName,
+                mediaType: file.kind.mediaType,
+                sizeBytes: file.bytes.length,
+                sha256: file.sha256,
+                storageKey: file.storageKey,
+              })),
+            },
+          },
+          select: { id: true, referenceNumber: true, receivedAt: true },
+        });
+
+        await this.audit.record(tx, {
+          actorType: 'PUBLIC',
+          action: 'complaint.submitted',
+          entityType: 'complaint',
+          entityId: created.id,
+          // No personal data or free text in the audit trail; those stay on the report.
+          after: {
+            referenceNumber: created.referenceNumber,
+            channel: 'WEB',
+            status: 'SUBMITTED',
+            tipTypes: tipTypes.map((tipType) => tipType.code),
+            otherTipType: dto.otherTipType !== undefined,
+            workUnit: workUnit.code,
+            sensitive: tipTypes.some((tipType) => tipType.isSensitive),
+            isAnonymous: dto.isAnonymous,
+            evidence: dto.evidence,
+            attachments: stored.map((file) => ({ sha256: file.sha256, bytes: file.bytes.length })),
+          },
+          meta,
+        });
+
+        return created;
       });
+    } catch (error) {
+      await this.removeFiles(stored);
+      throw error;
+    }
 
-      await this.audit.record(tx, {
-        actorType: 'PUBLIC',
-        action: 'complaint.submitted',
-        entityType: 'complaint',
-        entityId: created.id,
-        // No personal data or free text in the audit trail; those stay on the complaint.
-        after: {
-          referenceNumber: created.referenceNumber,
-          channel: 'WEB',
-          status: 'SUBMITTED',
-          categoryId: category.id,
-          categoryCode: category.code,
-          sensitive: category.isSensitive,
-          region: dto.region,
-          isAnonymous: dto.isAnonymous,
-          preferredContact: identity.preferredContact,
-        },
-        meta,
-      });
-
-      return created;
-    });
-
-    this.logger.log({ referenceNumber: complaint.referenceNumber }, 'Web complaint submitted');
+    this.logger.log(
+      { referenceNumber: complaint.referenceNumber, attachments: stored.length },
+      'Web report submitted',
+    );
     return {
       referenceNumber: complaint.referenceNumber,
       trackingCode,
@@ -129,12 +183,66 @@ export class ComplaintsService {
     };
   }
 
+  /** Checks what the field rules cannot: list entries, the date, and the files' real types. */
+  private async checkAnswers(dto: SubmitComplaintDto, files: UploadedEvidence[]) {
+    const errors: FieldErrors = {};
+
+    const tipTypes = await this.categories.findFilingCategories(dto.tipTypeIds);
+    if (!tipTypes) {
+      errors.tipTypeIds = ['Choose what kind of wrongdoing this is from the list'];
+    } else if (tipTypes.length === 0 && !dto.otherTipType) {
+      errors.tipTypeIds = ['Choose at least one kind of wrongdoing, or describe it under Other'];
+    }
+
+    const workUnit = await this.workUnits.findActive(dto.workUnitId);
+    if (!workUnit) errors.workUnitId = ['Choose where it happened from the list'];
+    if (dto.suspectWorkUnitId && !(await this.workUnits.findActive(dto.suspectWorkUnitId))) {
+      errors.suspectWorkUnitId = ['Choose their work unit from the list'];
+    }
+
+    if (dto.occurredOn && dto.occurredOn > addisDate(new Date())) {
+      errors.occurredOn = ['The date it happened cannot be in the future'];
+    }
+
+    const evidence: EvidenceFile[] = [];
+    if (files.length > 0 && dto.evidence !== 'HAS_EVIDENCE') {
+      errors.files = ['Attach files only if you answered that you have evidence'];
+    }
+    for (const file of files) {
+      const originalName = cleanFileName(file.originalname);
+      const kind = file.size > 0 ? detectEvidenceKind(file.buffer, originalName) : null;
+      if (!kind) {
+        (errors.files ??= []).push(
+          `${originalName} is not a PDF, JPG, PNG or Word (.docx) file, or it is empty`,
+        );
+      } else {
+        evidence.push({ originalName, kind, bytes: file.buffer });
+      }
+    }
+
+    if (Object.keys(errors).length > 0 || !tipTypes || !workUnit) throw validationFailed(errors);
+    return { tipTypes, workUnit, evidence };
+  }
+
+  private async removeFiles(files: StoredFile[]): Promise<void> {
+    await Promise.all(
+      files.map((file) =>
+        this.store.remove(file.storageKey).catch((error: unknown) => {
+          this.logger.error({ err: error, storageKey: file.storageKey }, 'Could not remove file');
+        }),
+      ),
+    );
+  }
+
   /** The complainant's view of a complaint, given its reference number and tracking code. */
   async track(dto: TrackComplaintDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
     const referenceNumber = normalizeReferenceNumber(dto.referenceNumber);
     const complaint = await this.prisma.complaint.findUnique({
       where: { referenceNumber },
-      include: { category: { include: { parent: true } } },
+      include: {
+        tipTypes: { include: { category: true }, orderBy: { category: { sortOrder: 'asc' } } },
+        workUnit: true,
+      },
     });
 
     if (!complaint) {
@@ -159,19 +267,17 @@ export class ComplaintsService {
       });
     }
 
-    const { category } = complaint;
-    const leaf = { en: category.nameEn, am: category.nameAm };
-    const parent = category.parent
-      ? { en: category.parent.nameEn, am: category.parent.nameAm }
-      : null;
     return {
       referenceNumber: complaint.referenceNumber,
       status: complaint.status,
       submittedAt: complaint.receivedAt.toISOString(),
       lastUpdatedAt: complaint.statusChangedAt.toISOString(),
-      subject: complaint.subject,
-      category: parent ?? leaf,
-      subcategory: parent ? leaf : null,
+      tipTypes: complaint.tipTypes.map(({ category }) => ({
+        en: category.nameEn,
+        am: category.nameAm,
+      })),
+      otherTipType: complaint.otherTipType,
+      workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
       expectedResolutionAt: null,
       response: null,
     };

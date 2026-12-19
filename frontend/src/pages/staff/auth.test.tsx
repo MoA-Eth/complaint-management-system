@@ -15,8 +15,8 @@ const dashboard = {
   totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0 },
   byStatus: [],
   byChannel: [],
-  byCategory: [],
-  byRegion: [],
+  byTipType: [],
+  byWorkUnit: [],
   receivedPerDay: [],
   generatedAt: '2026-12-19T06:00:00.000Z',
 };
@@ -165,7 +165,13 @@ describe('side menu and roles', () => {
     renderRoute('/app');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
-    for (const name of ['Audit log', 'Settings', 'Users and roles', 'Complaint categories']) {
+    for (const name of [
+      'Audit log',
+      'Settings',
+      'Users and roles',
+      'Kinds of wrongdoing',
+      'Work units',
+    ]) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
   });

@@ -52,6 +52,16 @@ export function formatLongDate(date: string, language: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** "30 November 2026" for a YYYY-MM-DD calendar date. */
+export function formatCalendarDate(date: string, language: string): string {
+  return new Intl.DateTimeFormat(locale(language), {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** The name in the current language, falling back to English until a translation exists. */
 export function localized(name: LocalizedName, language: string): string {
   return (language === 'am' ? name.am : null) ?? name.en;

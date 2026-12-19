@@ -35,7 +35,25 @@ enum ContactMethod {
   @@map("contact_method")
 }
 
-// One case per complaint, whatever the channel (BRD section 7).
+// Whether the reported act is over or still going on (form question 3).
+enum IncidentStatus {
+  COMPLETED
+  ONGOING
+
+  @@map("incident_status")
+}
+
+// Form question 7: does the reporter have evidence?
+enum EvidenceAvailability {
+  HAS_EVIDENCE
+  NO_EVIDENCE
+  KNOWS_LOCATION
+
+  @@map("evidence_availability")
+}
+
+// One case per report, whatever the channel (BRD section 7). The public form is the Ministry's
+// corruption and maladministration tip-off form; the numbers below are its question numbers.
 model Complaint {
   id              String           @id @default(uuid(7)) @db.Uuid
   /// e.g. CMP-2026-00001256 (FR-003, BR-01). Unique and never reused.
@@ -46,15 +64,49 @@ model Complaint {
   statusChangedAt DateTime         @default(now()) @map("status_changed_at") @db.Timestamptz(3)
   receivedAt      DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
 
-  categoryId     String   @map("category_id") @db.Uuid
-  category       Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  subject        String   @db.VarChar(200)
-  description    String
-  /// Region or city administration code, see src/complaints/regions.ts.
-  region         String   @db.VarChar(40)
-  locationDetail String?  @map("location_detail") @db.VarChar(300)
-  relatedOffice  String?  @map("related_office") @db.VarChar(200)
+  // 1.1 Basic information
+  /// Q1: one or more tip types (categories).
+  tipTypes       ComplaintTipType[]
+  /// Q1 "Other": the reporter's own description of the type.
+  otherTipType   String?            @map("other_tip_type") @db.VarChar(200)
+  /// Q2: the work unit where it happened.
+  workUnitId     String             @map("work_unit_id") @db.Uuid
+  workUnit       WorkUnit           @relation("IncidentWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
+  /// Q3: the day it happened, if known.
+  occurredOn     DateTime?          @map("occurred_on") @db.Date
+  incidentStatus IncidentStatus     @map("incident_status")
 
+  // 1.2 Details
+  /// Q4
+  description       String
+  /// Q5: names of the people involved, if known.
+  suspectNames      String?   @map("suspect_names") @db.VarChar(500)
+  suspectWorkUnitId String?   @map("suspect_work_unit_id") @db.Uuid
+  suspectWorkUnit   WorkUnit? @relation("SuspectWorkUnit", fields: [suspectWorkUnitId], references: [id], onDelete: Restrict)
+  /// Q6: estimated money or property lost, in birr.
+  estimatedLossBirr Decimal?  @map("estimated_loss_birr") @db.Decimal(15, 2)
+  harmToInstitution Boolean   @default(false) @map("harm_to_institution")
+  harmToPeople      Boolean   @default(false) @map("harm_to_people")
+  otherHarm         String?   @map("other_harm") @db.VarChar(300)
+
+  // 1.3 Evidence and witnesses
+  /// Q7
+  evidence     EvidenceAvailability
+  /// Q8: what the evidence is, or where it can be found.
+  evidenceNote String?               @map("evidence_note") @db.VarChar(1000)
+  attachments  ComplaintAttachment[]
+  /// Q9
+  hasWitnesses Boolean               @map("has_witnesses")
+
+  // 1.4 Earlier reporting and conflict of interest
+  /// Q10
+  reportedElsewhere     Boolean @map("reported_elsewhere")
+  reportedElsewhereTo   String? @map("reported_elsewhere_to") @db.VarChar(300)
+  /// Q11: the reporter has a personal interest in the matter or the people involved.
+  hasConflictOfInterest Boolean @map("has_conflict_of_interest")
+
+  // 1.5 The reporter
+  /// Q12: true = anonymous (no identity stored), false = confidential.
   isAnonymous       Boolean       @map("is_anonymous")
   complainantName   String?       @map("complainant_name") @db.VarChar(150)
   /// E.164, e.g. +251911234567
@@ -63,6 +115,8 @@ model Complaint {
   preferredContact  ContactMethod @default(NONE) @map("preferred_contact")
   preferredLanguage String        @default("en") @map("preferred_language") @db.VarChar(8)
   smsConsent        Boolean       @default(false) @map("sms_consent")
+  /// Q13: the reporter confirmed the information is true and given in good faith.
+  declaredTruthful  Boolean       @map("declared_truthful")
 
   /// scrypt hash of the tracking code shown to the complainant once, at submission.
   trackingCodeHash       String    @map("tracking_code_hash") @db.VarChar(200)
@@ -73,9 +127,38 @@ model Complaint {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([status])
-  @@index([categoryId])
   @@index([receivedAt])
+  @@index([workUnitId])
   @@map("complaint")
+}
+
+/// Q1: a report can name several tip types.
+model ComplaintTipType {
+  complaintId String    @map("complaint_id") @db.Uuid
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  categoryId  String    @map("category_id") @db.Uuid
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([complaintId, categoryId])
+  @@index([categoryId])
+  @@map("complaint_tip_type")
+}
+
+/// Evidence files sent with a report. The file itself is stored outside the database under
+/// `storageKey` (a random name); the original name is only shown to staff.
+model ComplaintAttachment {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  complaintId  String    @map("complaint_id") @db.Uuid
+  complaint    Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  originalName String    @map("original_name") @db.VarChar(255)
+  mediaType    String    @map("media_type") @db.VarChar(100)
+  sizeBytes    Int       @map("size_bytes")
+  sha256       String    @db.Char(64)
+  storageKey   String    @unique @map("storage_key") @db.VarChar(100)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([complaintId])
+  @@map("complaint_attachment")
 }
 
 // Atomic per-scope counter for reference numbers, e.g. scope "CMP-2026". Incremented inside the

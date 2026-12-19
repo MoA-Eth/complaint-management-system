@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { STAFF_ROLES, useMe, type StaffRole } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import {
+  USER_STATUSES,
   useCreateUser,
   useResetPassword,
   useUpdateUser,
@@ -11,9 +12,12 @@ import {
   type UserWithTemporaryPassword,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
+import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
+  FilterSelect,
   PageHeader,
+  SearchInput,
   SmallButton,
   Tag,
   tableClass,
@@ -24,9 +28,19 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { TextField } from '@/components/ui/TextField';
+import { useListParams } from '@/features/lists/useListParams';
 import { TemporaryPassword } from '@/features/users/TemporaryPassword';
 import { formatDateTime } from '@/lib/format';
 import { isOneOf } from '@/lib/guards';
+
+const FILTERS = ['role', 'status'] as const;
+
+const STATUS_LABELS = {
+  active: 'users.active',
+  disabled: 'users.disabled',
+  locked: 'users.locked',
+  awaiting_password: 'users.awaitingPassword',
+} as const satisfies Record<(typeof USER_STATUSES)[number], string>;
 
 type Mode =
   | { kind: 'create' }
@@ -245,7 +259,14 @@ function ResetConfirm({
 export function UsersPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
-  const users = useUsers();
+  const list = useListParams(FILTERS);
+  const users = useUsers({
+    q: list.q,
+    role: list.filter('role'),
+    status: list.filter('status'),
+    page: list.page,
+  });
+  const showing = useShowing(users.data);
   const [mode, setMode] = useState<Mode | null>(null);
   const close = () => setMode(null);
 
@@ -268,10 +289,59 @@ export function UsersPage() {
         }
       />
 
-      {users.isPending && <p>{t('common.loading')}</p>}
+      <search>
+        <form
+          onSubmit={list.onSearch}
+          className="bg-surface-muted mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
+        >
+          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                label={t('users.search')}
+                placeholder={t('users.searchPlaceholder')}
+                value={list.search}
+                onChange={list.setSearch}
+              />
+            </div>
+            <SmallButton type="submit" variant="primary">
+              {t('lists.searchButton')}
+            </SmallButton>
+          </div>
+          <FilterSelect
+            label={t('users.role')}
+            allLabel={t('lists.all')}
+            value={list.filter('role')}
+            onChange={(role) => list.update({ role })}
+            options={STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
+          />
+          <FilterSelect
+            label={t('users.status')}
+            allLabel={t('lists.all')}
+            value={list.filter('status')}
+            onChange={(status) => list.update({ status })}
+            options={USER_STATUSES.map((status) => ({
+              value: status,
+              label: t(STATUS_LABELS[status]),
+            }))}
+          />
+        </form>
+      </search>
+
+      <ResultBar
+        summary={
+          showing
+            ? showing.count === 0
+              ? t('users.noneFound')
+              : t('users.showing', showing)
+            : users.isPending
+              ? t('common.loading')
+              : ''
+        }
+        onClear={list.hasFilters ? list.clear : undefined}
+      />
       {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
-      {users.data && (
-        <div className="relative overflow-x-auto">
+      {users.data && users.data.items.length > 0 && (
+        <div className={`relative overflow-x-auto ${users.isPlaceholderData ? 'opacity-60' : ''}`}>
           <table className={`${tableClass} min-w-[44rem]`}>
             <thead>
               <tr>
@@ -285,7 +355,7 @@ export function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {users.data.map((user) => {
+              {users.data.items.map((user) => {
                 const isSelf = user.id === me.data?.user.id;
                 return (
                   <tr key={user.id} className={user.isActive ? '' : 'text-ink-muted'}>
@@ -330,6 +400,7 @@ export function UsersPage() {
           </table>
         </div>
       )}
+      {users.data && <Pagination info={users.data} onPage={list.setPage} />}
 
       <Dialog
         title={mode ? titles[mode.kind] : ''}

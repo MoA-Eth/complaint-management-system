@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   FieldError,
   Label,
@@ -39,6 +39,7 @@ export function RadioGroup({
   labelSize = 'large',
 }: RadioGroupProps) {
   const invalid = Boolean(error);
+  const baseId = useId();
   const revealed = options.find((option) => option.value === value)?.reveal;
   return (
     <div id={`${id}-field`} className={fieldGroup(invalid)}>
@@ -64,6 +65,8 @@ export function RadioGroup({
             <Radio
               key={option.value}
               value={option.value}
+              // The hint describes the option; it is not part of its name.
+              aria-describedby={option.hint ? `${baseId}-${option.value}-hint` : undefined}
               className="group flex cursor-default items-start gap-3 py-1 outline-none"
             >
               {({ isSelected, isFocusVisible }) => (
@@ -80,7 +83,15 @@ export function RadioGroup({
                   </span>
                   <span className="pt-1">
                     <span className="block">{option.label}</span>
-                    {option.hint && <span className="text-ink-muted block">{option.hint}</span>}
+                    {option.hint && (
+                      <span
+                        id={`${baseId}-${option.value}-hint`}
+                        aria-hidden
+                        className="text-ink-muted block"
+                      >
+                        {option.hint}
+                      </span>
+                    )}
                   </span>
                 </>
               )}

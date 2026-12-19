@@ -1,13 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { useStaffComplaint, type HistoryEntry } from '@/api/staff';
+import {
+  attachmentUrl,
+  useStaffComplaint,
+  type HistoryEntry,
+  type StaffComplaintDetail,
+} from '@/api/staff';
 import { Icon } from '@/components/staff/Icon';
 import { QueryError } from '@/components/staff/QueryError';
 import { Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
-import { formatDateTime, localized } from '@/lib/format';
+import { formatFileSize } from '@/components/ui/FileUpload';
+import { formatCalendarDate, formatDateTime, formatNumber, localized } from '@/lib/format';
 
 function HistoryList({ entries }: { entries: HistoryEntry[] }) {
   const { t, i18n } = useTranslation();
@@ -28,6 +34,32 @@ function HistoryList({ entries }: { entries: HistoryEntry[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  if (complaint.attachments.length === 0) {
+    return <span className="text-ink-muted">{t('caseView.noFiles')}</span>;
+  }
+  return (
+    <ul className="space-y-2">
+      {complaint.attachments.map((file) => (
+        <li key={file.id} className="break-words">
+          <a
+            href={attachmentUrl(complaint.id, file.id)}
+            download={file.name}
+            className="font-semibold"
+          >
+            {file.name}
+          </a>{' '}
+          <span className="text-ink-muted text-sm">
+            ({formatFileSize(file.sizeBytes, i18n.language)})
+          </span>
+        </li>
+      ))}
+      <li className="text-ink-muted text-sm">{t('caseView.downloadAudited')}</li>
+    </ul>
   );
 }
 
@@ -61,9 +93,18 @@ export function ComplaintDetailPage() {
   }
 
   const c = complaint.data;
-  const category = c.category.parent
-    ? `${localized(c.category.parent.name, i18n.language)}: ${localized(c.category.name, i18n.language)}`
-    : localized(c.category.name, i18n.language);
+  const lang = i18n.language;
+  const notGiven = <span className="text-ink-muted">{t('caseView.notGiven')}</span>;
+  const yesNo = (value: boolean) => (value ? t('submit.yes') : t('submit.no'));
+  const tipTypes = [
+    ...c.tipTypes.map((type) => localized(type.name, lang)),
+    ...(c.otherTipType ? [`${t('submit.otherTipType')}: ${c.otherTipType}`] : []),
+  ];
+  const harms = [
+    ...(c.harmToInstitution ? [t('submit.harmToInstitution')] : []),
+    ...(c.harmToPeople ? [t('submit.harmToPeople')] : []),
+    ...(c.otherHarm ? [c.otherHarm] : []),
+  ];
 
   return (
     <>
@@ -72,12 +113,15 @@ export function ComplaintDetailPage() {
       <div className="mb-6">
         <p className="text-ink-muted text-base font-semibold">{c.referenceNumber}</p>
         <h1 className="mt-1 text-2xl leading-tight font-bold break-words sm:text-3xl">
-          {c.subject}
+          {tipTypes.join(', ')}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusTag status={c.status} />
-          {c.category.isSensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
+          {c.tipTypes.some((type) => type.isSensitive) && (
+            <Tag tone="danger">{t('complaints.sensitive')}</Tag>
+          )}
           {c.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
+          {c.incidentStatus === 'ONGOING' && <Tag tone="danger">{t('caseView.ongoing')}</Tag>}
         </div>
       </div>
 
@@ -86,35 +130,92 @@ export function ComplaintDetailPage() {
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
 
-          <h2 className="mb-2 text-lg font-bold">{t('caseView.details')}</h2>
+          <h2 className="mb-2 text-lg font-bold">{t('caseView.wrongdoing')}</h2>
           <SummaryList
             rows={[
-              { key: 'category', label: t('complaints.category'), value: category },
-              { key: 'region', label: t('complaints.region'), value: t(`regions.${c.region}`) },
               {
-                key: 'location',
-                label: t('caseView.location'),
-                value: c.locationDetail ?? (
-                  <span className="text-ink-muted">{t('caseView.notGiven')}</span>
-                ),
+                key: 'workUnit',
+                label: t('caseView.workUnit'),
+                value: localized(c.workUnit.name, lang),
               },
               {
-                key: 'office',
-                label: t('caseView.office'),
-                value: c.relatedOffice ?? (
-                  <span className="text-ink-muted">{t('caseView.notGiven')}</span>
-                ),
+                key: 'occurredOn',
+                label: t('caseView.occurredOn'),
+                value: c.occurredOn ? formatCalendarDate(c.occurredOn, lang) : notGiven,
+              },
+              {
+                key: 'incidentStatus',
+                label: t('caseView.incidentStatus'),
+                value: t(`submit.incident.${c.incidentStatus}`),
+              },
+              { key: 'suspects', label: t('caseView.suspects'), value: c.suspectNames ?? notGiven },
+              {
+                key: 'suspectWorkUnit',
+                label: t('caseView.suspectWorkUnit'),
+                value: c.suspectWorkUnit ? localized(c.suspectWorkUnit.name, lang) : notGiven,
+              },
+              {
+                key: 'loss',
+                label: t('caseView.estimatedLoss'),
+                value: c.estimatedLossBirr
+                  ? t('caseView.birr', { amount: formatNumber(Number(c.estimatedLossBirr), lang) })
+                  : notGiven,
+              },
+              {
+                key: 'harm',
+                label: t('caseView.harm'),
+                value: harms.length > 0 ? harms.join('; ') : notGiven,
+              },
+            ]}
+          />
+
+          <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.evidenceTitle')}</h2>
+          <SummaryList
+            rows={[
+              {
+                key: 'evidence',
+                label: t('caseView.evidence'),
+                value: t(`submit.evidenceOption.${c.evidence}`),
+              },
+              ...(c.evidenceNote
+                ? [
+                    {
+                      key: 'evidenceNote',
+                      label: t('caseView.evidenceNote'),
+                      value: c.evidenceNote,
+                    },
+                  ]
+                : []),
+              { key: 'files', label: t('caseView.files'), value: <Attachments complaint={c} /> },
+              { key: 'witnesses', label: t('caseView.witnesses'), value: yesNo(c.hasWitnesses) },
+            ]}
+          />
+
+          <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
+          <SummaryList
+            rows={[
+              {
+                key: 'reportedElsewhere',
+                label: t('caseView.reportedElsewhere'),
+                value: c.reportedElsewhere
+                  ? (c.reportedElsewhereTo ?? t('submit.yes'))
+                  : t('submit.no'),
+              },
+              {
+                key: 'conflict',
+                label: t('caseView.conflictOfInterest'),
+                value: yesNo(c.hasConflictOfInterest),
               },
               { key: 'channel', label: t('complaints.channel'), value: t(`channels.${c.channel}`) },
               {
                 key: 'received',
                 label: t('complaints.received'),
-                value: formatDateTime(c.receivedAt, i18n.language),
+                value: formatDateTime(c.receivedAt, lang),
               },
               {
                 key: 'statusChanged',
                 label: t('caseView.statusChanged'),
-                value: formatDateTime(c.statusChangedAt, i18n.language),
+                value: formatDateTime(c.statusChangedAt, lang),
               },
             ]}
           />
@@ -129,20 +230,11 @@ export function ComplaintDetailPage() {
                   <dt className="text-ink-muted text-sm">{t('caseView.name')}</dt>
                   <dd className="break-words">{c.complainant.name ?? t('caseView.notGiven')}</dd>
                 </div>
-                <div>
-                  <dt className="text-ink-muted text-sm">{t('caseView.contactBy')}</dt>
-                  <dd>{t(`caseView.contact.${c.complainant.preferredContact}`)}</dd>
-                </div>
                 {c.complainant.phone && (
                   <div>
                     <dt className="text-ink-muted text-sm">{t('caseView.phone')}</dt>
                     <dd>
                       <a href={`tel:${c.complainant.phone}`}>{c.complainant.phone}</a>
-                      {c.complainant.smsConsent && (
-                        <span className="text-ink-muted block text-sm">
-                          {t('caseView.smsConsent')}
-                        </span>
-                      )}
                     </dd>
                   </div>
                 )}
@@ -157,6 +249,9 @@ export function ComplaintDetailPage() {
               </dl>
             ) : (
               <p>{t('caseView.anonymousBody')}</p>
+            )}
+            {c.complainant && (
+              <p className="mt-3 text-sm font-semibold">{t('caseView.confidentialNote')}</p>
             )}
             <p className="text-ink-muted mt-3 text-sm">{t('caseView.viewAudited')}</p>
           </section>

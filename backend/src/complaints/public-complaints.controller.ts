@@ -1,20 +1,34 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UploadedFiles,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
+  ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/auth.decorators.js';
+import { JsonPart } from '../common/json-part.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { ComplaintsService } from './complaints.service.js';
+import { ComplaintsService, type UploadedEvidence } from './complaints.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import { TrackComplaintDto } from './dto/track-complaint.dto.js';
+import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
 
 @ApiTags('Public portal')
 @Public()
@@ -25,15 +39,44 @@ export class PublicComplaintsController {
   // Generous enough for a shared office or internet café connection, low enough to stop floods.
   @Post()
   @Throttle({ default: { limit: 10, ttl: 10 * 60_000 } })
-  @ApiOperation({ summary: 'Submit a complaint (web channel)' })
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_EVIDENCE_FILES, {
+      // Held in memory: at most 5 × 10 MB, checked, then written to private storage.
+      limits: {
+        fileSize: MAX_EVIDENCE_FILE_BYTES,
+        files: MAX_EVIDENCE_FILES,
+        fields: 1,
+        fieldSize: 64 * 1024,
+      },
+      defParamCharset: 'utf8',
+    }),
+  )
+  @ApiOperation({ summary: 'Submit a tip-off report (web channel), with optional evidence files' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['report'],
+      properties: {
+        report: { type: 'string', description: 'The answers as JSON (SubmitComplaintDto)' },
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          description: 'Up to 5 PDF, JPG, PNG or Word (.docx) files, 10 MB each',
+        },
+      },
+    },
+  })
   @ApiCreatedResponse({ description: 'Reference number and the one-time tracking code' })
   @ApiBadRequestResponse({ description: 'Field-by-field validation errors in `errors`' })
+  @ApiPayloadTooLargeResponse({ description: 'A file is larger than 10 MB' })
   @ApiTooManyRequestsResponse({ description: 'Too many submissions from this address' })
   submit(
-    @Body() dto: SubmitComplaintDto,
+    @JsonPart('report') dto: SubmitComplaintDto,
+    @UploadedFiles() files: UploadedEvidence[] | undefined,
     @ReqMeta() meta: RequestMeta,
   ): Promise<SubmittedComplaint> {
-    return this.complaints.submitWeb(dto, meta);
+    return this.complaints.submitWeb(dto, files ?? [], meta);
   }
 
   @Post('track')
