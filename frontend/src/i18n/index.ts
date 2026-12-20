@@ -5,7 +5,7 @@ import en from './locales/en.json';
 
 /**
  * Every user-facing string goes through i18n. English is complete; Amharic covers the public
- * pages (start page, tip-off form, confirmation and tracking). Anything not translated yet, such
+ * pages (start page, complaint form, confirmation and tracking). Anything not translated yet, such
  * as the staff workspace, falls back to English.
  */
 export const resources = { en: { translation: en }, am: { translation: am } } as const;

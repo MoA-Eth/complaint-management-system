@@ -60,7 +60,7 @@ export class ComplaintsService {
   ) {}
 
   /**
-   * Registers a tip-off report from the web form with a new reference number and tracking code
+   * Registers a complaint from the web form with a new reference number and tracking code
    * (FR-001, FR-003), together with any evidence files.
    */
   async submitWeb(

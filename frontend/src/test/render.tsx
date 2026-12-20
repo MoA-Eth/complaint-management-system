@@ -105,7 +105,7 @@ export function sentBody(fetchMock: ReturnType<typeof mockApi>, call = 0): unkno
   return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 }
 
-/** The tip-off answers and file names of the nth call, when it was sent as multipart. */
+/** The complaint answers and file names of the nth call, when it was sent as multipart. */
 export function sentReport(fetchMock: ReturnType<typeof mockApi>, call = 0) {
   const body = fetchMock.mock.calls[call]?.[1]?.body;
   if (!(body instanceof FormData)) return undefined;

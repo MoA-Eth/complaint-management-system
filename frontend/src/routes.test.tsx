@@ -10,10 +10,10 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Report corruption or wrongdoing',
+        name: 'Report corruption or misconduct',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Start a report/ })).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: /Submit a complaint/ })[0]).toHaveAttribute(
       'href',
       '/complaints/new',
     );
@@ -25,7 +25,7 @@ describe('routes', () => {
   it('offers staff sign-in on the start page without asking the server who is signed in', () => {
     const api = mockApi({});
     renderRoute('/');
-    const staffLinks = screen.getAllByRole('link', { name: 'Staff sign-in' });
+    const staffLinks = screen.getAllByRole('link', { name: 'Sign in' });
     expect(staffLinks).toHaveLength(1);
     for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
     expect(api).not.toHaveBeenCalled();

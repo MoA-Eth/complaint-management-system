@@ -22,7 +22,7 @@ export async function reportIds(prisma: PrismaService): Promise<ReportIds> {
   };
 }
 
-/** A complete anonymous tip-off report; override any answer. */
+/** A complete anonymous complaint; override any answer. */
 export const tipOff = (ids: ReportIds, overrides: Record<string, unknown> = {}) => ({
   tipTypeIds: [ids.bribery],
   workUnitId: ids.finance,

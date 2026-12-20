@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import {
@@ -19,7 +20,7 @@ import { formatFileSize } from '@/components/ui/FileUpload';
 import { formatCalendarDate, formatDateTime, formatNumber, localized } from '@/lib/format';
 
 /** A status change reads as its step ("Registered", "Resolution approved"), not just "status changed". */
-function historyLabel(t: ReturnType<typeof useTranslation>['t'], entry: HistoryEntry): string {
+function historyLabel(t: TFunction, entry: HistoryEntry): string {
   const step = isRecord(entry.after) ? entry.after.step : undefined;
   if (
     entry.action === 'complaint.status_changed' &&

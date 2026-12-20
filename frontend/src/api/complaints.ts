@@ -52,7 +52,7 @@ export const EVIDENCE_LIMITS = {
   extensions: ['.pdf', '.jpg', '.jpeg', '.png', '.docx'],
 } as const;
 
-/** The answers on the tip-off form. Sent as JSON next to the evidence files. */
+/** The answers on the complaint form. Sent as JSON next to the evidence files. */
 export interface SubmitComplaintRequest {
   tipTypeIds: string[];
   otherTipType?: string;

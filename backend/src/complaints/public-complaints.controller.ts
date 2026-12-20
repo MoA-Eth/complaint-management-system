@@ -51,7 +51,7 @@ export class PublicComplaintsController {
       defParamCharset: 'utf8',
     }),
   )
-  @ApiOperation({ summary: 'Submit a tip-off report (web channel), with optional evidence files' })
+  @ApiOperation({ summary: 'Submit a complaint (web channel), with optional evidence files' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

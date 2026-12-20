@@ -185,6 +185,19 @@
     }
   }
 
+  /* The start page and the public header and footer use the full width of wide screens. */
+  .wide-width {
+    margin-inline: auto;
+    max-width: 90rem;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .wide-width {
+      padding-inline: 2.5rem;
+    }
+  }
+
   .heading-xl {
     font-size: 2rem;
     line-height: 1.1;

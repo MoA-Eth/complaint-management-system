@@ -5,8 +5,13 @@ import { Link, Outlet, useMatches } from 'react-router';
 import type { Me } from '@/api/auth';
 import { ME_KEY } from '@/api/keys';
 import { Icon } from '@/components/staff/Icon';
-import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import {
+  HeaderDivider,
+  headerControlClass,
+  LanguageSwitcher,
+} from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
+import { PublicFooter } from './PublicFooter';
 
 /** The three bands of the MoA logo, as a thin stripe across the top of every page. */
 function BrandStripe() {
@@ -34,23 +39,17 @@ function useFullBleed(): boolean {
  * Way in for Ministry staff. It reads the session only from the cache, so public visitors never
  * trigger a sign-in check; /app/login sends anyone already signed in on to the workspace.
  */
-/** A small outlined button: green text and a light edge that turns green on hover. */
-const staffLinkClass =
-  'border-line bg-surface hover:border-brand inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] ' +
-  'border px-3.5 text-base font-semibold whitespace-nowrap !text-brand !no-underline transition-colors ' +
-  'hover:bg-[#f2f8f4] hover:!text-brand-dark focus-visible:!border-ink focus-visible:!bg-focus focus-visible:!text-ink';
-
 function StaffLink() {
   const { t } = useTranslation();
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return me ? (
-    <Link to="/app" className={staffLinkClass}>
+    <Link to="/app" className={headerControlClass}>
       <Icon name="dashboard" className="size-4" />
       {t('header.staffWorkspace')}
     </Link>
   ) : (
-    <Link to="/app/login" className={staffLinkClass}>
-      <Icon name="lock" className="size-4" />
+    <Link to="/app/login" className={headerControlClass}>
+      <Icon name="user" className="size-5" />
       {t('header.staffSignIn')}
     </Link>
   );
@@ -74,16 +73,25 @@ export function PublicLayout() {
       </a>
       <BrandStripe />
       <header className="border-brand bg-surface border-b-8">
-        <div className="page-width flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
-          <Link to="/" className="!text-ink flex items-center gap-3 no-underline hover:underline">
-            <img src="/moa-logo.png" alt="" width={44} height={44} className="size-11" />
-            <span className="leading-tight">
-              <span className="block text-sm sm:text-base">{t('common.ministry')}</span>
-              <span className="block text-lg font-bold sm:text-2xl">{t('common.serviceName')}</span>
+        <div className="wide-width flex flex-wrap items-center gap-x-2 gap-y-2 py-3">
+          <Link to="/" className="!text-ink flex items-center gap-4 no-underline">
+            <img src="/moa-logo.png" alt="" width={52} height={52} className="size-11 sm:size-13" />
+            <span className="sm:border-line leading-tight sm:border-l sm:pl-4">
+              <span className="block text-sm font-semibold sm:text-base">
+                {t('common.ministry')}
+              </span>
+              <span className="hidden text-sm sm:block">{t('common.country')}</span>
+              <span className="block text-lg font-bold sm:hidden">{t('common.serviceName')}</span>
+            </span>
+            <span className="border-line text-brand-darker hidden border-l pl-4 text-3xl font-bold sm:block">
+              {t('common.serviceName')}
             </span>
           </Link>
-          <LanguageSwitcher />
-          <StaffLink />
+          <div className="ml-auto flex items-center gap-1">
+            <LanguageSwitcher />
+            <HeaderDivider />
+            <StaffLink />
+          </div>
         </div>
       </header>
 
@@ -99,12 +107,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-rule bg-surface-muted border-t">
-        <div className="page-width text-ink-muted py-6 text-base sm:py-8">
-          <p>{t('footer.about')}</p>
-          <p className="mt-2">{t('footer.privacy')}</p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

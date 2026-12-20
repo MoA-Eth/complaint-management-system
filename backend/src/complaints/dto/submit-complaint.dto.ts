@@ -69,7 +69,7 @@ const BirrAmount = () =>
   });
 
 /**
- * A report on the corruption and maladministration tip-off form (FR-001). Property comments give
+ * A complaint on the corruption and maladministration complaint form (FR-001). Property comments give
  * the form's question numbers. Sent as the `report` field of a multipart request, next to the
  * evidence files.
  */

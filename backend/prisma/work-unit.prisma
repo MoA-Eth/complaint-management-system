@@ -1,5 +1,5 @@
 // The Ministry's work units (departments, directorates, offices), managed by administrators.
-// The tip-off form asks where the act happened (question 2) and where the people involved work
+// The complaint form asks where the act happened (question 2) and where the people involved work
 // (question 5). Later the base of the organisational structure and case routing.
 model WorkUnit {
   id        String      @id @default(uuid(7)) @db.Uuid

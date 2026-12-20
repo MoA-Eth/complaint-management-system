@@ -1,6 +1,7 @@
 {
   "common": {
     "ministry": "Ministry of Agriculture",
+    "country": "Federal Democratic Republic of Ethiopia",
     "serviceName": "Complaints",
     "skipToContent": "Skip to main content",
     "back": "Back",
@@ -21,22 +22,34 @@
     "am": "አማርኛ"
   },
   "footer": {
-    "about": "Complaints and tip-off service of the Ministry of Agriculture, Federal Democratic Republic of Ethiopia.",
-    "privacy": "We only use your details to handle your report."
+    "tagline": "Promoting agricultural transformation for a prosperous and food-secure Ethiopia.",
+    "quickLinks": "Quick links",
+    "staffLink": "Staff sign in",
+    "contactTitle": "Contact us",
+    "contact": {
+      "address": "Ministry of Agriculture, Addis Ababa, Ethiopia"
+    },
+    "confidential": "Your report is confidential and protected.",
+    "rights": "© {{year}} Ministry of Agriculture. All rights reserved."
   },
   "home": {
-    "title": "Report corruption or wrongdoing",
+    "title": "Report corruption or misconduct",
     "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or maladministration.",
-    "start": "Start a report",
+    "start": "Submit a complaint",
     "alreadyLink": "Check the status of a report",
     "howTitle": "How it works",
-    "step1": "Fill in the form. It takes about 10 minutes, and you can stay anonymous.",
-    "step2": "Get a reference number and tracking code. Keep both.",
-    "step3": "Use them to check your report at any time."
+    "step1Title": "Fill in the form.",
+    "step1Body": "It takes about 10 minutes, and you can stay anonymous.",
+    "step2Title": "Get a reference number and tracking code.",
+    "step2Body": "Keep both.",
+    "step3Title": "Use them to check your report at any time.",
+    "whatTitle": "What you can report",
+    "whatLead": "Any of these, or another kind of misconduct at the Ministry of Agriculture.",
+    "whatAction": "Submit a complaint"
   },
   "submit": {
     "title": "Report corruption or maladministration",
-    "lead": "Tell the Ministry about corruption, abuse of power or other wrongdoing. You can report anonymously, or give your name and phone number in confidence.",
+    "lead": "Tell the Ministry about corruption, abuse of power or other misconduct. You can report anonymously, or give your name and phone number in confidence.",
     "basicsTitle": "1. About the complaint",
     "tipTypes": "What type of complaint is it?",
     "tipTypesHint": "Select all that apply.",
@@ -709,7 +722,7 @@
   },
   "categories": {
     "title": "Complaint types",
-    "lead": "The complaint types people choose from on the tip-off form. A report can name several.",
+    "lead": "The complaint types people choose from on the complaint form. A report can name several.",
     "howItWorks": "Hiding a type removes it from the form; reports that already name it keep it. Sensitive types are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
     "addTop": "Add a type",
     "addTopTitle": "Add a complaint type",
@@ -786,7 +799,7 @@
     }
   },
   "header": {
-    "staffSignIn": "Staff sign-in",
+    "staffSignIn": "Sign in",
     "staffWorkspace": "Staff workspace"
   },
   "lists": {
@@ -808,7 +821,7 @@
   },
   "workUnits": {
     "title": "Work units",
-    "lead": "The offices and directorates people choose from on the tip-off form: where it happened, and where the people involved work.",
+    "lead": "The offices and directorates people choose from on the complaint form: where it happened, and where the people involved work.",
     "howItWorks": "Hiding a work unit removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
     "add": "Add work unit",
     "addTitle": "Add a work unit",

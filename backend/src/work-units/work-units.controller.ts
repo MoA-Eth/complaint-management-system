@@ -13,7 +13,7 @@ export class PublicWorkUnitsController {
 
   @Get()
   @Header('Cache-Control', 'public, max-age=300')
-  @ApiOperation({ summary: 'Active work units for the tip-off form, in display order' })
+  @ApiOperation({ summary: 'Active work units for the complaint form, in display order' })
   list(): Promise<PublicWorkUnit[]> {
     return this.units.listPublic();
   }

@@ -10,7 +10,7 @@ function keys(value: unknown, prefix = ''): string[] {
   );
 }
 
-/** What the public sees: the start page, the tip-off form, its confirmation and tracking. */
+/** What the public sees: the start page, the complaint form, its confirmation and tracking. */
 const PUBLIC_SECTIONS = [
   'common',
   'language',

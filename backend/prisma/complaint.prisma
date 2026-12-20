@@ -53,7 +53,7 @@ enum EvidenceAvailability {
 }
 
 // One case per report, whatever the channel (BRD section 7). The public form is the Ministry's
-// corruption and maladministration tip-off form; the numbers below are its question numbers.
+// corruption and maladministration complaint form; the numbers below are its question numbers.
 model Complaint {
   id              String           @id @default(uuid(7)) @db.Uuid
   /// e.g. CMP-2026-00001256 (FR-003, BR-01). Unique and never reused.
