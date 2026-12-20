@@ -25,11 +25,24 @@ export interface DashboardSummary {
   generatedAt: string;
 }
 
-export function useDashboard(enabled = true) {
+/** Narrows every dashboard figure; empty values are left out. */
+export interface DashboardFilters {
+  from?: string;
+  to?: string;
+  workUnitId?: string;
+  tipTypeId?: string;
+  channel?: string;
+}
+
+export function useDashboard(filters: DashboardFilters = {}, enabled = true) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  ).toString();
   return useQuery({
-    queryKey: ['staff', 'dashboard'],
+    queryKey: ['staff', 'dashboard', query],
     enabled,
-    queryFn: () => api.get<DashboardSummary>('/staff/dashboard'),
+    placeholderData: keepPreviousData,
+    queryFn: () => api.get<DashboardSummary>(`/staff/dashboard${query ? `?${query}` : ''}`),
     refetchInterval: 5 * 60_000,
   });
 }

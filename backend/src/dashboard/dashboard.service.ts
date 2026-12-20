@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintChannel, ComplaintStatus } from '../../generated/prisma/index.js';
+import type { ComplaintChannel, ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
 import type { LocalizedName } from '../categories/categories.service.js';
 import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { DashboardQueryDto } from './dashboard-query.dto.js';
 
 /** Statuses where handling has ended; everything else counts as open. */
 export const FINISHED_STATUSES: ComplaintStatus[] = [
@@ -27,7 +28,7 @@ export interface DashboardSummary {
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: ComplaintChannel; count: number }[];
   /**
-   * Kinds of wrongdoing. A report can name several, so these add up to more than the total.
+   * Complaint types. A report can name several, so these add up to more than the total.
    * Reports described only under "Other" have a null categoryId.
    */
   byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];
@@ -42,32 +43,39 @@ export interface DashboardSummary {
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async summary(now = new Date()): Promise<DashboardSummary> {
+  async summary(filters: DashboardQueryDto = {}, now = new Date()): Promise<DashboardSummary> {
+    const base = whereFor(filters);
+    const and = (extra: Prisma.ComplaintWhereInput): Prisma.ComplaintWhereInput => ({
+      AND: [base, extra],
+    });
     const today = addisDate(now);
     const todayStart = addisDayStart(today);
     const weekStart = new Date(todayStart.getTime() - 6 * DAY_MS);
     const trendStart = new Date(todayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
 
     const [all, open, receivedToday, receivedLast7Days, anonymous] = await Promise.all([
-      this.prisma.complaint.count(),
-      this.prisma.complaint.count({ where: { status: { notIn: FINISHED_STATUSES } } }),
-      this.prisma.complaint.count({ where: { receivedAt: { gte: todayStart } } }),
-      this.prisma.complaint.count({ where: { receivedAt: { gte: weekStart } } }),
-      this.prisma.complaint.count({ where: { isAnonymous: true } }),
+      this.prisma.complaint.count({ where: base }),
+      this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
+      this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
+      this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
+      this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
     ]);
 
     const [byStatus, byChannel, byUnit, byType, otherOnly, perDay] = await Promise.all([
-      this.prisma.complaint.groupBy({ by: ['status'], _count: { _all: true } }),
-      this.prisma.complaint.groupBy({ by: ['channel'], _count: { _all: true } }),
-      this.prisma.complaint.groupBy({ by: ['workUnitId'], _count: { _all: true } }),
-      this.prisma.complaintTipType.groupBy({ by: ['categoryId'], _count: { _all: true } }),
-      this.prisma.complaint.count({ where: { tipTypes: { none: {} } } }),
-      this.prisma.$queryRaw<{ day: string; count: bigint }[]>`
-        SELECT to_char(("received_at" AT TIME ZONE 'Africa/Addis_Ababa')::date, 'YYYY-MM-DD') AS day,
-               COUNT(*) AS count
-        FROM "complaint"
-        WHERE "received_at" >= ${trendStart}
-        GROUP BY day`,
+      this.prisma.complaint.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
+      this.prisma.complaint.groupBy({ by: ['channel'], where: base, _count: { _all: true } }),
+      this.prisma.complaint.groupBy({ by: ['workUnitId'], where: base, _count: { _all: true } }),
+      this.prisma.complaintTipType.groupBy({
+        by: ['categoryId'],
+        where: { complaint: base },
+        _count: { _all: true },
+      }),
+      this.prisma.complaint.count({ where: and({ tipTypes: { none: {} } }) }),
+      // Few enough rows for a fortnight that counting them here is simpler than filtered SQL.
+      this.prisma.complaint.findMany({
+        where: and({ receivedAt: { gte: trendStart } }),
+        select: { receivedAt: true },
+      }),
     ]);
 
     const [types, units] = await Promise.all([
@@ -86,7 +94,11 @@ export class DashboardService {
     };
     const typeName = nameOf(types);
     const unitName = nameOf(units);
-    const countByDay = new Map(perDay.map((row) => [row.day, Number(row.count)]));
+    const countByDay = new Map<string, number>();
+    for (const row of perDay) {
+      const day = addisDate(row.receivedAt);
+      countByDay.set(day, (countByDay.get(day) ?? 0) + 1);
+    }
 
     const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
     return {
@@ -119,4 +131,19 @@ export class DashboardService {
       generatedAt: now.toISOString(),
     };
   }
+}
+
+/** The filters as a Prisma condition; dates are whole Addis Ababa days, both ends included. */
+function whereFor(filters: DashboardQueryDto): Prisma.ComplaintWhereInput {
+  const where: Prisma.ComplaintWhereInput = {};
+  if (filters.from || filters.to) {
+    where.receivedAt = {
+      ...(filters.from ? { gte: addisDayStart(filters.from) } : {}),
+      ...(filters.to ? { lt: new Date(addisDayStart(filters.to).getTime() + DAY_MS) } : {}),
+    };
+  }
+  if (filters.workUnitId) where.workUnitId = filters.workUnitId;
+  if (filters.channel) where.channel = filters.channel;
+  if (filters.tipTypeId) where.tipTypes = { some: { categoryId: filters.tipTypeId } };
+  return where;
 }

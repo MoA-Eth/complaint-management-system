@@ -445,26 +445,35 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
 
 /**
  * The bar above each page: where you are, then a search. On list pages the page's own search and
- * filter button take the search's place (rendered into the slot below by PageToolbar).
+ * filter button take the search's place; a page with filters but no search (the dashboard) adds
+ * just its filter button. Both are rendered into the slot below by PageToolbar.
  */
 function TopBar({
   user,
   setSlot,
   claimed,
+  searchClaimed,
 }: {
   user: StaffUser;
   setSlot: (element: HTMLDivElement | null) => void;
   claimed: boolean;
+  searchClaimed: boolean;
 }) {
   return (
     <div className="bg-surface flex h-16 items-center gap-3 rounded-[var(--radius-card)] px-4 sm:gap-4 sm:px-6">
       <div className="border-line-soft hidden max-w-[40%] min-w-0 shrink-0 border-r pr-4 sm:block">
         <Breadcrumbs user={user} />
       </div>
-      {!claimed && CASE_READERS.includes(user.role) && <QuickSearch />}
+      {!searchClaimed && CASE_READERS.includes(user.role) && <QuickSearch />}
       <div
         ref={setSlot}
-        className={claimed ? 'flex max-w-3xl min-w-0 flex-1 items-center gap-2' : 'hidden'}
+        className={
+          searchClaimed
+            ? 'flex max-w-3xl min-w-0 flex-1 items-center gap-2'
+            : claimed
+              ? 'flex shrink-0 items-center gap-2'
+              : 'hidden'
+        }
       />
     </div>
   );
@@ -481,10 +490,13 @@ export function StaffLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   // Where a list page's search and filters go in the top bar, and whether a page is using it.
   const [slotElement, setSlotElement] = useState<HTMLDivElement | null>(null);
-  const [claims, setClaims] = useState(0);
-  const claim = useCallback(() => {
-    setClaims((n) => n + 1);
-    return () => setClaims((n) => n - 1);
+  // A page's own search replaces the bar's complaint search; a filter button alone sits beside it.
+  const [claims, setClaims] = useState({ any: 0, search: 0 });
+  const claim = useCallback((replacesSearch: boolean) => {
+    const step = (by: number) =>
+      setClaims((n) => ({ any: n.any + by, search: n.search + (replacesSearch ? by : 0) }));
+    step(1);
+    return () => step(-1);
   }, []);
   const slot = useMemo(() => ({ element: slotElement, claim }), [slotElement, claim]);
 
@@ -558,7 +570,12 @@ export function StaffLayout() {
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <div className="mx-auto w-full max-w-[80rem] space-y-3 p-3 sm:space-y-4 sm:p-4">
           <div className="print:hidden">
-            <TopBar user={user} setSlot={setSlotElement} claimed={claims > 0} />
+            <TopBar
+              user={user}
+              setSlot={setSlotElement}
+              claimed={claims.any > 0}
+              searchClaimed={claims.search > 0}
+            />
           </div>
           <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
             {isRecord(location.state) && location.state.flash === 'passwordChanged' && (

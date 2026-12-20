@@ -505,7 +505,10 @@
     "none": "No complaints yet.",
     "byTipType": "By complaint type",
     "otherOnly": "Other (described by the reporter)",
-    "byWorkUnit": "By work unit"
+    "byWorkUnit": "By work unit",
+    "from": "Received from",
+    "to": "Received to",
+    "filtered": "Figures for complaints matching these filters."
   },
   "channels": {
     "WEB": "Website",

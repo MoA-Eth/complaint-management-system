@@ -31,10 +31,13 @@ export function ResultBar({
   summary,
   onClear,
   chips = [],
+  clearLabel,
 }: {
   summary: string;
   onClear?: () => void;
   chips?: FilterChip[];
+  /** Defaults to "Clear search and filters"; pages without a search say "Clear filters". */
+  clearLabel?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -63,7 +66,7 @@ export function ResultBar({
       )}
       {onClear && (
         <SmallButton variant="quiet" onPress={onClear} className="ml-auto">
-          {t('lists.clear')}
+          {clearLabel ?? t('lists.clear')}
         </SmallButton>
       )}
     </div>

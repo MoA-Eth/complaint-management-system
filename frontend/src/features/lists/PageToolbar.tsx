@@ -24,7 +24,7 @@ import { formatCalendarDate } from '@/lib/format';
 export interface ToolbarSlot {
   element: HTMLElement | null;
   /** Called by a page's toolbar while it is shown; returns the function that releases it. */
-  claim: () => () => void;
+  claim: (replacesSearch: boolean) => () => void;
 }
 
 export const ToolbarSlotContext = createContext<ToolbarSlot | null>(null);
@@ -89,33 +89,37 @@ export function PageToolbar({
   search,
   filters = [],
 }: {
-  search: ToolbarSearch;
+  /** Leave out to keep the top bar's own complaint search, adding only the filter button. */
+  search?: ToolbarSearch;
   filters?: ToolbarFilter[];
 }) {
   const slot = useContext(ToolbarSlotContext);
   const claim = slot?.claim;
-  useLayoutEffect(() => claim?.(), [claim]);
+  const hasSearch = search !== undefined;
+  useLayoutEffect(() => claim?.(hasSearch), [claim, hasSearch]);
   if (!slot?.element) return null;
   return createPortal(
     <>
-      <SearchField
-        value={search.value}
-        onChange={search.onChange}
-        onSubmit={() => search.onSubmit?.()}
-        className="min-w-0 flex-1"
-      >
-        <Label className="sr-only">{search.label}</Label>
-        <div className="relative">
-          <Icon
-            name="search"
-            className="text-ink-muted pointer-events-none absolute top-2.5 left-3 size-5"
-          />
-          <Input
-            placeholder={search.placeholder}
-            className={`block h-10 w-full pr-3 pl-10 text-base ${fieldStates(false)} [&::-webkit-search-cancel-button]:hidden`}
-          />
-        </div>
-      </SearchField>
+      {search && (
+        <SearchField
+          value={search.value}
+          onChange={search.onChange}
+          onSubmit={() => search.onSubmit?.()}
+          className="min-w-0 flex-1"
+        >
+          <Label className="sr-only">{search.label}</Label>
+          <div className="relative">
+            <Icon
+              name="search"
+              className="text-ink-muted pointer-events-none absolute top-2.5 left-3 size-5"
+            />
+            <Input
+              placeholder={search.placeholder}
+              className={`block h-10 w-full pr-3 pl-10 text-base ${fieldStates(false)} [&::-webkit-search-cancel-button]:hidden`}
+            />
+          </div>
+        </SearchField>
+      )}
       {filters.length > 0 && <FilterButton filters={filters} />}
     </>,
     slot.element,
@@ -130,21 +134,26 @@ function FilterButton({ filters }: { filters: ToolbarFilter[] }) {
       <AriaButton
         aria-label={active ? t('lists.filtersActive', { count: active }) : t('lists.filters')}
         className={
-          'border-line bg-surface text-ink-muted relative inline-flex size-10 shrink-0 cursor-default items-center justify-center rounded-[var(--radius-control)] border transition-colors ' +
-          'data-[hovered]:border-field-hover data-[hovered]:text-ink data-[pressed]:bg-ghost-active ' +
+          'inline-flex h-10 shrink-0 cursor-default items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold transition-colors ' +
           'data-[focus-visible]:outline-focus-ring outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ' +
-          (active ? '!border-brand !text-brand' : '')
+          (active
+            ? 'border-brand text-brand bg-brand/10 data-[hovered]:bg-brand/15 data-[pressed]:bg-brand/20'
+            : 'border-line bg-surface text-ink data-[hovered]:border-brand data-[hovered]:text-brand data-[pressed]:bg-ghost-active')
         }
       >
         <Icon name="filter" className="size-5" />
+        <span aria-hidden className="hidden sm:inline">
+          {t('lists.filters')}
+        </span>
         {active > 0 && (
           <span
             aria-hidden
-            className="bg-brand absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold text-white"
+            className="bg-brand inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold text-white"
           >
             {active}
           </span>
         )}
+        <Icon name="chevronDown" className="hidden size-4 sm:block" />
       </AriaButton>
       <Popover
         placement="bottom end"

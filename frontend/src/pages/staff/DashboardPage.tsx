@@ -2,17 +2,79 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
-import { useDashboard } from '@/api/staff';
+import { useCategories } from '@/api/complaints';
+import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
+import { ResultBar } from '@/components/staff/Pagination';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
+import { useListParams } from '@/features/lists/useListParams';
 import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
 import { PageHeader } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { formatTime, localized } from '@/lib/format';
 
+const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
+
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   const role = me.data?.user.role;
-  const dashboard = useDashboard(role !== undefined && DASHBOARD_ROLES.includes(role));
+  const list = useListParams(FILTERS);
+  const dashboard = useDashboard(
+    Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
+    role !== undefined && DASHBOARD_ROLES.includes(role),
+  );
+  const categories = useCategories();
+  const workUnits = useAdminWorkUnits();
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'date',
+      id: 'dashboard-from',
+      label: t('dashboard.from'),
+      value: list.filter('from'),
+      onChange: (from) => list.update({ from }),
+    },
+    {
+      kind: 'date',
+      id: 'dashboard-to',
+      label: t('dashboard.to'),
+      value: list.filter('to'),
+      onChange: (to) => list.update({ to }),
+    },
+    {
+      kind: 'select',
+      id: 'tipTypeId',
+      label: t('complaints.tipType'),
+      allLabel: t('complaints.all'),
+      value: list.filter('tipTypeId'),
+      onChange: (tipTypeId) => list.update({ tipTypeId }),
+      options: (categories.data ?? []).map((category) => ({
+        value: category.id,
+        label: localized(category.name, i18n.language),
+      })),
+    },
+    {
+      kind: 'select',
+      id: 'workUnitId',
+      label: t('complaints.workUnit'),
+      allLabel: t('complaints.all'),
+      value: list.filter('workUnitId'),
+      onChange: (workUnitId) => list.update({ workUnitId }),
+      options: (workUnits.data ?? []).map((unit) => ({
+        value: unit.id,
+        label: localized(unit.name, i18n.language),
+      })),
+    },
+    {
+      kind: 'select',
+      id: 'channel',
+      label: t('complaints.channel'),
+      allLabel: t('complaints.all'),
+      value: list.filter('channel'),
+      onChange: (channel) => list.update({ channel }),
+      options: CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters);
   const firstName = me.data?.user.fullName.split(/\s+/)[0] ?? '';
   // Investigators have no dashboard: their home is their own cases.
   if (role && !DASHBOARD_ROLES.includes(role)) return <Navigate to={homeFor(role)} replace />;
@@ -30,6 +92,16 @@ export function DashboardPage() {
             : undefined
         }
       />
+
+      <PageToolbar filters={toolbarFilters} />
+      {chips.length > 0 && (
+        <ResultBar
+          summary={t('dashboard.filtered')}
+          onClear={list.clear}
+          clearLabel={t('lists.clearFilters')}
+          chips={chips}
+        />
+      )}
 
       {dashboard.isPending && <p>{t('common.loading')}</p>}
       {dashboard.isError && (
