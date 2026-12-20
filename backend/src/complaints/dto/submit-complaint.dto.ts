@@ -89,7 +89,7 @@ export class SubmitComplaintDto {
   @Length(2, 200, { message: 'Describe the other kind of wrongdoing in 2 to 200 characters' })
   otherTipType?: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Q2: the work unit where it happened' })
+  @ApiProperty({ format: 'uuid', description: 'Q2: the department where it happened' })
   @IsUUID('all', { message: 'Choose where it happened' })
   workUnitId!: string;
 
@@ -122,7 +122,7 @@ export class SubmitComplaintDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'Q5: where the people involved work' })
   @Trim()
   @IsOptional()
-  @IsUUID('all', { message: 'Choose their work unit from the list' })
+  @IsUUID('all', { message: 'Choose their department from the list' })
   suspectWorkUnitId?: string;
 
   @ApiPropertyOptional({ example: 50000, description: 'Q6: estimated loss in birr' })

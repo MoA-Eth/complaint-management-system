@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import {
   CASE_ACTIONS,
   useAddNote,
-  useAdminWorkUnits,
   useAssignees,
   useCaseAction,
   type CaseAction,
@@ -27,7 +25,7 @@ const needsNote = (action: CaseAction): action is NoteAction =>
 /** Steps that end a case early; shown in a quieter style. */
 const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
 
-const FIELDS = ['note', 'workUnitId', 'assigneeId', 'summary', 'response'] as const;
+const FIELDS = ['note', 'assigneeId', 'summary', 'response'] as const;
 type Field = (typeof FIELDS)[number];
 
 function ActionForm({
@@ -39,19 +37,16 @@ function ActionForm({
   action: CaseAction;
   onDone: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const me = useMe();
+  const { t } = useTranslation();
   const step = useCaseAction(complaint.id);
-  const units = useAdminWorkUnits();
-  const supervisorUnit = me.data?.user.role === 'SUPERVISOR' ? me.data.user.workUnitId : null;
   const [values, setValues] = useState<Record<Field, string>>({
     note: '',
-    workUnitId: supervisorUnit ?? complaint.responsibleUnit?.id ?? complaint.workUnit.id,
     assigneeId: complaint.assignee?.id ?? '',
     summary: '',
     response: '',
   });
-  const assignees = useAssignees(action === 'assign' ? values.workUnitId : null);
+  // Every active investigator (a supervisor gets only their own department's).
+  const assignees = useAssignees(action === 'assign');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
 
@@ -60,7 +55,6 @@ function ActionForm({
     const found: Partial<Record<Field, string>> = {};
     if (needsNote(action) && !values.note.trim()) found.note = t('caseActions.noteError');
     if (action === 'assign') {
-      if (!values.workUnitId) found.workUnitId = t('caseActions.unitError');
       if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
     }
     if (action === 'propose') {
@@ -74,9 +68,7 @@ function ActionForm({
       {
         action,
         note: values.note.trim() || undefined,
-        ...(action === 'assign'
-          ? { workUnitId: values.workUnitId, assigneeId: values.assigneeId }
-          : {}),
+        ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
         ...(['propose', 'reject', 'mark_duplicate'].includes(action)
           ? { response: values.response.trim() || undefined }
@@ -108,10 +100,6 @@ function ActionForm({
     message: message ?? '',
   }));
 
-  const unitOptions = (units.data ?? [])
-    .filter((unit) => unit.isActive && (!supervisorUnit || unit.id === supervisorUnit))
-    .map((unit) => ({ value: unit.id, label: localized(unit.name, i18n.language) }));
-
   return (
     <form noValidate onSubmit={onSubmit}>
       <ErrorSummary
@@ -121,33 +109,22 @@ function ActionForm({
       <p className="mb-4">{t(`caseActions.${action}.body`)}</p>
 
       {action === 'assign' && (
-        <>
-          <Select
-            id="case-workUnitId"
-            label={t('caseActions.unit')}
-            placeholder={t('caseActions.choose')}
-            options={unitOptions}
-            value={values.workUnitId || null}
-            onChange={(value) => setValues((v) => ({ ...v, workUnitId: value, assigneeId: '' }))}
-            error={errors.workUnitId}
-          />
-          <Select
-            id="case-assigneeId"
-            label={t('caseActions.assignee')}
-            placeholder={
-              assignees.data && assignees.data.length === 0
-                ? t('caseActions.nobodyInUnit')
-                : t('caseActions.choose')
-            }
-            options={(assignees.data ?? []).map((person) => ({
-              value: person.id,
-              label: person.name,
-            }))}
-            value={values.assigneeId || null}
-            onChange={set('assigneeId')}
-            error={errors.assigneeId}
-          />
-        </>
+        <Select
+          id="case-assigneeId"
+          label={t('caseActions.assignee')}
+          placeholder={
+            assignees.data && assignees.data.length === 0
+              ? t('caseActions.nobodyToAssign')
+              : t('caseActions.choose')
+          }
+          options={(assignees.data ?? []).map((person) => ({
+            value: person.id,
+            label: person.name,
+          }))}
+          value={values.assigneeId || null}
+          onChange={set('assigneeId')}
+          error={errors.assigneeId}
+        />
       )}
 
       {action === 'propose' && (

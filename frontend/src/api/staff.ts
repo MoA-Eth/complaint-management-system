@@ -270,11 +270,12 @@ export function useAddNote(id: string) {
 }
 
 /** Investigators and supervisors of a work unit, to assign a case to. */
-export function useAssignees(workUnitId: string | null) {
+/** Active investigators a case can be assigned to (a supervisor's own, for supervisors). */
+export function useAssignees(enabled = true) {
   return useQuery({
-    queryKey: ['staff', 'assignees', workUnitId],
-    queryFn: () => api.get<StaffPersonRef[]>('/staff/complaints/assignees', { workUnitId }),
-    enabled: Boolean(workUnitId),
+    queryKey: ['staff', 'assignees'],
+    queryFn: () => api.get<StaffPersonRef[]>('/staff/complaints/assignees'),
+    enabled,
   });
 }
 

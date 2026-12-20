@@ -16,7 +16,7 @@ import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorator
 import { CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { AddNoteDto, AssigneesQueryDto, CaseActionDto } from './dto/case-action.dto.js';
+import { AddNoteDto, CaseActionDto } from './dto/case-action.dto.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
   Page,
@@ -45,12 +45,9 @@ export class StaffComplaintsController {
 
   // Before ':id', so "assignees" is not read as a complaint id.
   @Get('assignees')
-  @ApiOperation({ summary: 'Investigators and supervisors of a work unit, to assign a case to' })
-  assignees(
-    @Query() query: AssigneesQueryDto,
-    @CurrentStaff() actor: StaffPrincipal,
-  ): Promise<StaffPersonRef[]> {
-    return this.complaints.assignees(query.workUnitId, actor);
+  @ApiOperation({ summary: 'Active investigators a case can be assigned to' })
+  assignees(@CurrentStaff() actor: StaffPrincipal): Promise<StaffPersonRef[]> {
+    return this.complaints.assignees(actor);
   }
 
   @Get(':id')

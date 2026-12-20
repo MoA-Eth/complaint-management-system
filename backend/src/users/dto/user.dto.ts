@@ -38,7 +38,7 @@ export class CreateUserDto {
     nullable: true,
   })
   @IsOptional()
-  @IsUUID('all', { message: 'Choose a work unit' })
+  @IsUUID('all', { message: 'Choose a department' })
   workUnitId?: string | null;
 }
 
@@ -60,7 +60,7 @@ export class UpdateUserDto {
     nullable: true,
   })
   @IsOptional()
-  @IsUUID('all', { message: 'Choose a work unit' })
+  @IsUUID('all', { message: 'Choose a department' })
   workUnitId?: string | null;
 
   @ApiPropertyOptional({ description: 'false disables the account and signs it out' })

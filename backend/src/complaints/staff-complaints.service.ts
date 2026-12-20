@@ -1,6 +1,5 @@
 import type { ReadStream } from 'node:fs';
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -10,7 +9,7 @@ import type { Prisma } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { ASSIGNABLE_ROLES, IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
+import { IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
@@ -328,9 +327,11 @@ export class StaffComplaintsService {
       statusChangedAt: new Date(),
     };
 
+    // The case is handled where the investigator works, which keeps supervisors' views right.
+    let handlingUnitId = complaint.responsibleUnitId;
     if (dto.action === 'assign') {
-      await this.checkAssignment(dto, actor, errors);
-      data.responsibleUnitId = dto.workUnitId;
+      handlingUnitId = await this.checkAssignment(dto, actor, errors);
+      data.responsibleUnitId = handlingUnitId;
       data.assigneeId = dto.assigneeId;
     }
     if (dto.action === 'propose') {
@@ -381,8 +382,7 @@ export class StaffComplaintsService {
           step: dto.action,
           status: rule.to,
           assigneeId: dto.action === 'assign' ? (dto.assigneeId ?? null) : complaint.assigneeId,
-          responsibleUnitId:
-            dto.action === 'assign' ? (dto.workUnitId ?? null) : complaint.responsibleUnitId,
+          responsibleUnitId: handlingUnitId,
         },
         meta,
       });
@@ -390,32 +390,37 @@ export class StaffComplaintsService {
     return { status: rule.to };
   }
 
-  /** Supervisors assign within their own unit; the investigator must belong to the chosen unit. */
+  /**
+   * The case goes to an active investigator; supervisors may pick only investigators of their own
+   * department. Returns the investigator's department, which becomes the case's handling unit.
+   */
   private async checkAssignment(
     dto: CaseActionDto,
     actor: StaffPrincipal,
     errors: Record<string, string[]>,
-  ): Promise<void> {
-    if (!dto.workUnitId) errors.workUnitId = ['Choose the responsible work unit'];
-    if (!dto.assigneeId) errors.assigneeId = ['Choose who will investigate'];
-    if (!dto.workUnitId || !dto.assigneeId) return;
-    if (actor.role === 'SUPERVISOR' && dto.workUnitId !== actor.workUnitId) {
-      errors.workUnitId = ['You can assign only within your own work unit'];
-      return;
+  ): Promise<string | null> {
+    if (!dto.assigneeId) {
+      errors.assigneeId = ['Choose who will investigate'];
+      return null;
     }
-    const [unit, assignee] = await Promise.all([
-      this.prisma.workUnit.findFirst({ where: { id: dto.workUnitId, isActive: true } }),
-      this.prisma.staffUser.findFirst({
-        where: {
-          id: dto.assigneeId,
-          isActive: true,
-          role: { in: ASSIGNABLE_ROLES },
-          workUnitId: dto.workUnitId,
-        },
-      }),
-    ]);
-    if (!unit) errors.workUnitId = ['Choose an active work unit'];
-    if (!assignee) errors.assigneeId = ['Choose an investigator or supervisor of that work unit'];
+    const assignee = await this.prisma.staffUser.findFirst({
+      where: {
+        id: dto.assigneeId,
+        isActive: true,
+        role: 'INVESTIGATOR',
+        ...(actor.role === 'SUPERVISOR' ? { workUnitId: actor.workUnitId ?? '' } : {}),
+      },
+      select: { workUnitId: true },
+    });
+    if (!assignee) {
+      errors.assigneeId = [
+        actor.role === 'SUPERVISOR'
+          ? 'Choose an investigator of your own department'
+          : 'Choose an active investigator',
+      ];
+      return null;
+    }
+    return assignee.workUnitId;
   }
 
   /** An internal note (BR-08). The text stays on the case; the audit log records only that it was added. */
@@ -445,16 +450,14 @@ export class StaffComplaintsService {
     });
   }
 
-  /** Who a case can be assigned to in a work unit. Supervisors see only their own unit. */
-  async assignees(workUnitId: string, actor: StaffPrincipal): Promise<StaffPersonRef[]> {
-    if (actor.role === 'SUPERVISOR' && workUnitId !== actor.workUnitId) {
-      throw new BadRequestException({
-        code: 'OTHER_WORK_UNIT',
-        message: 'You can assign only within your own work unit.',
-      });
-    }
+  /** Who a case can be assigned to: every active investigator, or a supervisor's own ones. */
+  async assignees(actor: StaffPrincipal): Promise<StaffPersonRef[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { workUnitId, isActive: true, role: { in: ASSIGNABLE_ROLES } },
+      where: {
+        isActive: true,
+        role: 'INVESTIGATOR',
+        ...(actor.role === 'SUPERVISOR' ? { workUnitId: actor.workUnitId ?? '' } : {}),
+      },
       select: { id: true, fullName: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });

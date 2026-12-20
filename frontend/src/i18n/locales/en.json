@@ -56,7 +56,7 @@
     "otherTipType": "Other",
     "otherTipTypeLabel": "Describe the type of complaint",
     "workUnit": "Where did it happen?",
-    "workUnitPlaceholder": "Choose a work unit",
+    "workUnitPlaceholder": "Choose a department",
     "occurredOn": "When did it happen?",
     "occurredOnHint": "If you do not know the exact day, choose the nearest one or leave this empty.",
     "incidentStatus": "Has it stopped, or is it still going on?",
@@ -247,7 +247,7 @@
     "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "workUnits": "Work units",
+    "workUnits": "Departments",
     "details": "Details",
     "quickSearch": "Search complaints",
     "quickSearchPlaceholder": "Search complaints by reference number or words",
@@ -267,7 +267,7 @@
   "roleHints": {
     "OFFICER": "Sees every complaint: registers, rejects, assigns, closes and reopens them.",
     "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
-    "SUPERVISOR": "Sees their work unit's complaints: assigns within the unit and approves or returns resolutions.",
+    "SUPERVISOR": "Sees their department's complaints: assigns within the department and approves or returns resolutions.",
     "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
     "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it."
@@ -374,10 +374,7 @@
   },
   "caseActions": {
     "choose": "Choose…",
-    "unit": "Responsible work unit",
     "assignee": "Investigator",
-    "nobodyInUnit": "No investigators in this unit yet",
-    "unitError": "Choose the responsible work unit",
     "assigneeError": "Choose who will investigate",
     "note": "Note",
     "noteHint": "Internal: only staff see it.",
@@ -394,14 +391,14 @@
     "register": {
       "label": "Register",
       "title": "Register this complaint",
-      "body": "Confirms it is a report the Ministry will handle. Next, assign it to a work unit and an investigator.",
+      "body": "Confirms it is a report the Ministry will handle. Next, assign it to a department and an investigator.",
       "confirm": "Register",
       "done": "Registered"
     },
     "assign": {
       "label": "Assign",
       "title": "Assign the investigation",
-      "body": "Choose the work unit responsible and the investigator. They will see it under My cases.",
+      "body": "Choose the investigator. They will see it under My cases.",
       "confirm": "Assign",
       "done": "Assigned"
     },
@@ -479,7 +476,8 @@
       "noteLabel": "Why is it reopened?",
       "confirm": "Reopen",
       "done": "Reopened"
-    }
+    },
+    "nobodyToAssign": "No active investigators yet. An administrator adds them in Settings."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -506,7 +504,7 @@
     "none": "No complaints yet.",
     "byTipType": "By complaint type",
     "otherOnly": "Other (described by the reporter)",
-    "byWorkUnit": "By work unit",
+    "byWorkUnit": "By department",
     "from": "Received from",
     "to": "Received to",
     "filtered": "Figures for complaints matching these filters."
@@ -521,7 +519,7 @@
     "search": "Search",
     "searchPlaceholder": "CMP-2026-00001256, a word or a name",
     "leadInvestigator": "The complaints assigned to you. Only you, your supervisor and the complaints officers can see them.",
-    "leadSupervisor": "The complaints your work unit is responsible for, and any assigned to you.",
+    "leadSupervisor": "The complaints your department is responsible for, and any assigned to you.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me",
     "notAssigned": "Not assigned",
@@ -538,11 +536,11 @@
     "anonymous": "Anonymous",
     "backToList": "Back to complaints",
     "tipType": "Complaint type",
-    "workUnit": "Work unit"
+    "workUnit": "Department"
   },
   "caseView": {
     "handling": "Handling",
-    "responsibleUnit": "Responsible work unit",
+    "responsibleUnit": "Responsible department",
     "assignee": "Investigator",
     "notAssigned": "Not assigned yet",
     "resolvedAt": "Resolved",
@@ -622,8 +620,8 @@
       "updated": "Category changed"
     },
     "work_unit": {
-      "created": "Work unit added",
-      "updated": "Work unit changed"
+      "created": "Department added",
+      "updated": "Department changed"
     },
     "report": {
       "downloaded": "Report downloaded"
@@ -634,7 +632,7 @@
     "auth": "Sign-in and passwords",
     "user": "Users",
     "category": "Categories",
-    "work_unit": "Work units",
+    "work_unit": "Departments",
     "report": "Reports"
   },
   "audit": {
@@ -702,8 +700,8 @@
     "nameError": "Enter the full name",
     "roleError": "Choose a role",
     "chooseRole": "Choose a role",
-    "workUnit": "Work unit",
-    "unitError": "Choose the work unit this person belongs to",
+    "workUnit": "Department",
+    "unitError": "Choose the department this person belongs to",
     "ownAccess": "You cannot change your own role or disable your own account. Ask another administrator.",
     "lastAdmin": "This is the only active administrator. Make someone else an administrator first.",
     "resetBody": "Give {{name}} a new temporary password?",
@@ -798,7 +796,7 @@
       }
     },
     "workUnits": {
-      "title": "Work units",
+      "title": "Departments",
       "body": "The Ministry’s offices and directorates reporters choose from (questions 2 and 5)."
     }
   },
@@ -824,17 +822,17 @@
     "removeFilter": "Remove {{label}}"
   },
   "workUnits": {
-    "title": "Work units",
+    "title": "Departments",
     "lead": "The offices and directorates people choose from on the complaint form: where it happened, and where the people involved work.",
-    "howItWorks": "Hiding a work unit removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
-    "add": "Add work unit",
-    "addTitle": "Add a work unit",
-    "editTitle": "Change work unit",
+    "howItWorks": "Hiding a department removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
+    "add": "Add department",
+    "addTitle": "Add a department",
+    "editTitle": "Change department",
     "reports": "Reports",
     "nameError": "Enter a name between 2 and 150 characters",
     "nameAmError": "The Amharic name must be 150 characters or fewer",
-    "showing_one": "Showing {{shown}} of {{total}} work unit",
-    "showing_other": "Showing {{shown}} of {{total}} work units",
-    "noneFound": "No work units match your search."
+    "showing_one": "Showing {{shown}} of {{total}} department",
+    "showing_other": "Showing {{shown}} of {{total}} departments",
+    "noneFound": "No departments match your search."
   }
 }

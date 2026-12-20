@@ -125,7 +125,7 @@ describe('menus and landing page per role', () => {
 });
 
 describe('handling a case', () => {
-  it('lets an officer assign a registered case to an investigator of a unit', async () => {
+  it('lets an officer assign a registered case to an investigator', async () => {
     let body: unknown;
     mockApi({
       'GET /api/auth/me': ok(as('OFFICER')),
@@ -152,7 +152,6 @@ describe('handling a case', () => {
     await vi.waitFor(() => expect(body).toBeDefined());
     expect(body).toEqual({
       action: 'assign',
-      workUnitId: 'wu-finance',
       assigneeId: 'u-inv',
       note: 'Start this week.',
     });

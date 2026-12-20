@@ -344,21 +344,13 @@ describe('Staff sign-in, users and modules (real database)', () => {
       await investigator.get(`/api/staff/complaints/${id}`).expect(404);
 
       await step(officer, id, { action: 'register' }).expect(200);
-      const people = await officer
-        .get('/api/staff/complaints/assignees')
-        .query({ workUnitId: ids.finance })
-        .expect(200);
+      // Officers choose from every active investigator; no department is asked for.
+      const people = await officer.get('/api/staff/complaints/assignees').expect(200);
       expect(people.body.map((p: { id: string }) => p.id)).toContain(investigatorUser.id);
-      // Someone from another unit cannot be given a Finance case.
-      const wrongUnit = await step(officer, id, {
-        action: 'assign',
-        workUnitId: ids.humanResources,
-        assigneeId: investigatorUser.id,
-      }).expect(400);
-      expect(wrongUnit.body.errors.assigneeId).toBeDefined();
+      const noOne = await step(officer, id, { action: 'assign' }).expect(400);
+      expect(noOne.body.errors.assigneeId).toBeDefined();
       await step(officer, id, {
         action: 'assign',
-        workUnitId: ids.finance,
         assigneeId: investigatorUser.id,
         note: 'Please start this week.',
       }).expect(200);
@@ -440,16 +432,11 @@ describe('Staff sign-in, users and modules (real database)', () => {
       );
       await step(officer, id, { action: 'register' }).expect(200);
       await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
-      await step(officer, id, {
-        action: 'assign',
-        workUnitId: ids.humanResources,
-        assigneeId: hrInvestigator.id,
-      }).expect(200);
+      await step(officer, id, { action: 'assign', assigneeId: hrInvestigator.id }).expect(200);
       await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
-      await financeSupervisor
-        .get('/api/staff/complaints/assignees')
-        .query({ workUnitId: ids.humanResources })
-        .expect(400);
+      // A supervisor's list holds only their own department's investigators.
+      const theirs = await financeSupervisor.get('/api/staff/complaints/assignees').expect(200);
+      expect(theirs.body.map((p: { id: string }) => p.id)).not.toContain(hrInvestigator.id);
     });
 
     it('lets auditors read cases without the reporter, and viewers only see figures', async () => {

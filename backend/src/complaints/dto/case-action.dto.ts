@@ -16,11 +16,6 @@ export class CaseActionDto {
   @MaxLength(4000)
   note?: string;
 
-  @ApiPropertyOptional({ description: 'assign: the responsible work unit' })
-  @IsOptional()
-  @IsUUID('all', { message: 'Choose a work unit' })
-  workUnitId?: string;
-
   @ApiPropertyOptional({ description: 'assign: the investigator' })
   @IsOptional()
   @IsUUID('all', { message: 'Choose who will investigate' })
@@ -49,10 +44,4 @@ export class AddNoteDto {
   @IsString({ message: 'Write the note' })
   @MaxLength(4000)
   body: string;
-}
-
-export class AssigneesQueryDto {
-  @ApiProperty()
-  @IsUUID()
-  workUnitId: string;
 }

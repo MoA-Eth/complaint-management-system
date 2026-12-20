@@ -201,7 +201,7 @@ export class ComplaintsService {
     const workUnit = await this.workUnits.findActive(dto.workUnitId);
     if (!workUnit) errors.workUnitId = ['Choose where it happened from the list'];
     if (dto.suspectWorkUnitId && !(await this.workUnits.findActive(dto.suspectWorkUnitId))) {
-      errors.suspectWorkUnitId = ['Choose their work unit from the list'];
+      errors.suspectWorkUnitId = ['Choose their department from the list'];
     }
 
     if (dto.occurredOn && dto.occurredOn > addisDate(new Date())) {

@@ -284,10 +284,10 @@ export class UsersService {
   ): Promise<string | null> {
     if (!UNIT_ROLES.includes(role)) return null;
     if (!workUnitId) {
-      throw validationFailed({ workUnitId: ['Choose the work unit this person belongs to'] });
+      throw validationFailed({ workUnitId: ['Choose the department this person belongs to'] });
     }
     const unit = await tx.workUnit.findFirst({ where: { id: workUnitId, isActive: true } });
-    if (!unit) throw validationFailed({ workUnitId: ['Choose an active work unit'] });
+    if (!unit) throw validationFailed({ workUnitId: ['Choose an active department'] });
     return unit.id;
   }
 }
