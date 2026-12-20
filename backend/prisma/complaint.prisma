@@ -200,7 +200,6 @@ model Complaint {
   /// The committee working with the assignee (the lead), when the case has one (US-016).
   members           ComplaintMember[]
   notifications     Notification[]
-  committee         ComplaintCommittee?
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -215,33 +214,6 @@ model Complaint {
 }
 
 /// Q1: a report can name several tip types.
-model ComplaintCommittee {
-  id             String                    @id @default(uuid(7)) @db.Uuid
-  complaintId    String                    @unique @map("complaint_id") @db.Uuid
-  complaint      Complaint                 @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  name           String                    @db.VarChar(150)
-  chairId        String                    @map("chair_id") @db.Uuid
-  chair          StaffUser                 @relation("CommitteeChair", fields: [chairId], references: [id], onDelete: Restrict)
-  members        ComplaintCommitteeMember[]
-  decision       String?                   @db.VarChar(5000)
-  decisionOutcome String?                  @map("decision_outcome") @db.VarChar(30)
-  decisionAt     DateTime?                 @map("decision_at") @db.Timestamptz(3)
-  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@map("complaint_committee")
-}
-
-model ComplaintCommitteeMember {
-  committeeId String           @map("committee_id") @db.Uuid
-  committee   ComplaintCommittee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
-  staffId     String           @map("staff_id") @db.Uuid
-  staff       StaffUser        @relation(fields: [staffId], references: [id], onDelete: Restrict)
-
-  @@id([committeeId, staffId])
-  @@index([staffId])
-  @@map("complaint_committee_member")
-}
-
 model ComplaintTipType {
   complaintId String    @map("complaint_id") @db.Uuid
   complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)

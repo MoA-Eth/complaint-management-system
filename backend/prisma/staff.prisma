@@ -10,9 +10,6 @@ enum StaffRole {
   AUDITOR
   /// Management: dashboard and reports only.
   VIEWER
-  /// Legacy committee roles retained for investigation committees.
-  LAWYER
-  COMMITTEE
 
   @@map("staff_role")
 }
@@ -48,8 +45,6 @@ model StaffUser {
   decidedComplaints   Complaint[]           @relation("Decider")
   uploadedAttachments ComplaintAttachment[] @relation("AttachmentUploader")
   notes               ComplaintNote[]
-  committeesChaired   ComplaintCommittee[] @relation("CommitteeChair")
-  committeeMemberships ComplaintCommitteeMember[]
   notifications       Notification[]
   committeeCases      ComplaintMember[]     @relation("CommitteeMember")
   committeeAdds       ComplaintMember[]     @relation("CommitteeAddedBy")
