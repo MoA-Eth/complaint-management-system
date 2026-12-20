@@ -21,7 +21,7 @@ function isSubmitted(value: unknown): value is SubmittedComplaint {
 function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) return undefined;
     const timer = setTimeout(() => setCopied(null), 2500);
     return () => clearTimeout(timer);
   }, [copied]);
@@ -63,7 +63,7 @@ export function ComplaintSubmittedPage() {
   }, [blocker.state]);
   // Closing or reloading the tab: the browser's own "leave this page?" question.
   useEffect(() => {
-    if (!submitted || saved) return;
+    if (!submitted || saved) return undefined;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
