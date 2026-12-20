@@ -6,7 +6,7 @@
  *   docker exec -e DEMO_STAFF_PASSWORD="..." cms-backend node dist/cli/seed-demo-staff.js
  *
  * Accounts: admin@demo.local, officer@demo.local, investigator@demo.local,
- * auditor@demo.local, viewer@demo.local.
+ * auditor@demo.local, executive@demo.local.
  */
 import { NestFactory } from '@nestjs/core';
 import type { StaffRole } from '../../generated/prisma/index.js';
@@ -20,7 +20,7 @@ const ACCOUNTS: { role: StaffRole; email: string; fullName: string }[] = [
   { role: 'OFFICER', email: 'officer@demo.local', fullName: 'Demo Officer' },
   { role: 'INVESTIGATOR', email: 'investigator@demo.local', fullName: 'Demo Investigator' },
   { role: 'AUDITOR', email: 'auditor@demo.local', fullName: 'Demo Auditor' },
-  { role: 'VIEWER', email: 'viewer@demo.local', fullName: 'Demo Executive' },
+  { role: 'VIEWER', email: 'executive@demo.local', fullName: 'Demo Executive' },
 ];
 
 const say = (line: string) => process.stdout.write(`${line}\n`);

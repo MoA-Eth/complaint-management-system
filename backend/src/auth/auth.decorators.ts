@@ -1,6 +1,6 @@
 import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
-import type { StaffRole } from '../../generated/prisma/index.js';
+import type { StaffPermission, StaffRole } from '../../generated/prisma/index.js';
 
 /** A signed-in staff member, as attached to the request by SessionGuard. */
 export interface StaffPrincipal {
@@ -8,6 +8,8 @@ export interface StaffPrincipal {
   email: string;
   fullName: string;
   role: StaffRole;
+  /** What the role may do, read on every request so changes apply at once. */
+  permissions: StaffPermission[];
   /** Investigators' work unit. */
   workUnitId: string | null;
   mustChangePassword: boolean;
@@ -20,6 +22,7 @@ export type StaffRequest = Request & { staff?: StaffPrincipal };
 
 export const IS_PUBLIC = 'auth:public';
 export const ROLES = 'auth:roles';
+export const PERMISSION = 'auth:permission';
 export const ALLOW_PENDING_PASSWORD = 'auth:allowPendingPassword';
 
 /** No sign-in needed (public portal, health checks, the sign-in route itself). */
@@ -27,6 +30,10 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /** Only these roles may call the route. Without it, any signed-in staff member may. */
 export const Roles = (...roles: StaffRole[]) => SetMetadata(ROLES, roles);
+
+/** Only staff whose role has this permission may call the route. */
+export const RequirePermission = (permission: StaffPermission) =>
+  SetMetadata(PERMISSION, permission);
 
 /** Still reachable when the user must change a temporary password first. */
 export const AllowPendingPasswordChange = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);

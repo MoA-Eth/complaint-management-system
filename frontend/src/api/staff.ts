@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { StaffRole } from './auth';
+import type { StaffPermission, StaffRole } from './auth';
 import { api, withQuery } from './client';
+import { ME_KEY } from './keys';
 import type { ComplaintStatus, EvidenceOption, IncidentStatus, LocalizedName } from './complaints';
 
 export const CHANNELS = ['WEB', 'SMS'] as const;
@@ -115,7 +116,7 @@ export interface StaffTipTypeRef {
 
 /** Someone who can sit on a case committee. */
 export interface CommitteeCandidate extends StaffPersonRef {
-  role: 'INVESTIGATOR' | 'AUDITOR';
+  role: StaffRole;
   jobTitle: string | null;
 }
 
@@ -772,5 +773,38 @@ export function useRemoveHoliday() {
     mutationFn: (date: string) =>
       api.delete(`/staff/service-levels/holidays/${encodeURIComponent(date)}`),
     onSuccess: () => client.invalidateQueries({ queryKey: HOLIDAYS_KEY }),
+  });
+}
+
+/** What each role may do (US-047). Administrators' row is locked. */
+export interface RolePermissions {
+  permissions: StaffPermission[];
+  roles: { role: StaffRole; granted: StaffPermission[]; locked: StaffPermission[] }[];
+}
+
+export type RolePermissionsInput = Record<
+  'OFFICER' | 'INVESTIGATOR' | 'AUDITOR' | 'VIEWER',
+  StaffPermission[]
+>;
+
+const ROLE_PERMISSIONS_KEY = ['staff', 'role-permissions'] as const;
+
+export function useRolePermissions() {
+  return useQuery({
+    queryKey: ROLE_PERMISSIONS_KEY,
+    queryFn: () => api.get<RolePermissions>('/staff/role-permissions'),
+  });
+}
+
+export function useSaveRolePermissions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RolePermissionsInput) =>
+      api.put<RolePermissions>('/staff/role-permissions', input),
+    onSuccess: (saved) => {
+      client.setQueryData(ROLE_PERMISSIONS_KEY, saved);
+      // Menus of anyone signed in elsewhere follow on their next request; ours right away.
+      void client.invalidateQueries({ queryKey: ME_KEY });
+    },
   });
 }

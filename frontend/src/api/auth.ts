@@ -5,11 +5,25 @@ import { ME_KEY } from './keys';
 export const STAFF_ROLES = ['OFFICER', 'INVESTIGATOR', 'ADMIN', 'AUDITOR', 'VIEWER'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
+/** What a role may do besides its case steps, in the order the settings screen lists them. */
+export const STAFF_PERMISSIONS = [
+  'VIEW_DASHBOARD',
+  'VIEW_REPORTS',
+  'VIEW_AUDIT_LOG',
+  'READ_ALL_CASES',
+  'SEE_REPORTER_IDENTITY',
+  'ADD_NOTES',
+  'JOIN_COMMITTEE',
+] as const;
+export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
+
 export interface StaffUser {
   id: string;
   email: string;
   fullName: string;
   role: StaffRole;
+  /** Set per role by administrators; applies on the next request. */
+  permissions: StaffPermission[];
   /** Investigators' work unit. */
   workUnitId: string | null;
   mustChangePassword: boolean;

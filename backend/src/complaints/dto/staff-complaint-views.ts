@@ -7,6 +7,7 @@ import type {
   EvidenceAvailability,
   IncidentStatus,
   Priority,
+  StaffRole,
 } from '../../../generated/prisma/index.js';
 import type { LocalizedName } from '../../categories/categories.service.js';
 import type { CaseAction } from '../workflow.js';
@@ -69,7 +70,7 @@ export interface CommitteeMemberView extends CommitteeCandidate {
 
 /** Someone who can serve on a case committee, with what they do. */
 export interface CommitteeCandidate extends StaffPersonRef {
-  role: 'INVESTIGATOR' | 'AUDITOR';
+  role: StaffRole;
   jobTitle: string | null;
 }
 

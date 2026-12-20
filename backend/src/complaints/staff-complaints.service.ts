@@ -10,11 +10,13 @@ import type {
   NotificationKind,
   Prisma,
   Priority,
+  StaffRole,
 } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { CASE_MANAGERS, IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
+import { can, CASE_MANAGERS } from '../auth/permissions.js';
+import { RolePermissionsService } from '../auth/role-permissions.service.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -108,15 +110,12 @@ const mine = (actor: StaffPrincipal): Prisma.ComplaintWhereInput => ({
 });
 
 /**
- * The cases a staff member may see: investigators only those they lead or are a committee member
- * of, everyone else (officers, administrators, auditors) all of them.
+ * The cases a staff member may see: every case with the READ_ALL_CASES permission, otherwise
+ * (investigators, by default) only those they lead or are a committee member of.
  */
 export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
-  if (actor.role === 'INVESTIGATOR') return mine(actor);
-  return {};
+  return can(actor, 'READ_ALL_CASES') ? {} : mine(actor);
 }
-
-const COMMITTEE_ROLES = ['INVESTIGATOR', 'AUDITOR'] as const;
 
 /** Members can give or change their opinion until the executive decides. */
 const OPINION_STATUSES: ComplaintStatus[] = [
@@ -129,11 +128,11 @@ const OPINION_STATUSES: ComplaintStatus[] = [
 ];
 
 const committeeView = (member: {
-  staff: { id: string; fullName: string; role: string; jobTitle: string | null };
+  staff: { id: string; fullName: string; role: StaffRole; jobTitle: string | null };
 }): CommitteeCandidate => ({
   id: member.staff.id,
   name: member.staff.fullName,
-  role: member.staff.role === 'AUDITOR' ? 'AUDITOR' : 'INVESTIGATOR',
+  role: member.staff.role,
   jobTitle: member.staff.jobTitle,
 });
 
@@ -193,6 +192,7 @@ export class StaffComplaintsService {
     private readonly levels: ServiceLevelsService,
     private readonly notifications: NotificationsService,
     private readonly evidencePolicy: EvidencePolicy,
+    private readonly permissions: RolePermissionsService,
   ) {}
 
   async list(
@@ -210,7 +210,7 @@ export class StaffComplaintsService {
       filters.OR = [{ referenceNumber: text }, { description: text }, { suspectNames: text }];
       // Who reported it, for those allowed to see it. Confidential reports keep the name, so
       // they are found too; anonymous ones have nothing to match.
-      if (!IDENTITY_HIDDEN_ROLES.includes(actor.role)) {
+      if (can(actor, 'SEE_REPORTER_IDENTITY')) {
         const phone = normalizeEthiopianMobile(query.q);
         filters.OR.push(
           { complainantName: text },
@@ -307,7 +307,7 @@ export class StaffComplaintsService {
 
     // A committee member works on the case, so an auditor on the committee sees who reported it.
     const isCommitteeMember = complaint.members.some((member) => member.staffId === actor.id);
-    const identityHidden = IDENTITY_HIDDEN_ROLES.includes(actor.role) && !isCommitteeMember;
+    const identityHidden = !can(actor, 'SEE_REPORTER_IDENTITY') && !isCommitteeMember;
     return {
       ...listItem(complaint),
       description: complaint.description,
@@ -380,7 +380,7 @@ export class StaffComplaintsService {
         createdAt: reply.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
-      canAddNote: NOTE_WRITERS.includes(actor.role) || isCommitteeMember,
+      canAddNote: can(actor, 'ADD_NOTES') || isCommitteeMember,
       committee: complaint.members.map((member) => ({
         ...committeeView(member),
         opinion: member.opinion,
@@ -655,8 +655,8 @@ export class StaffComplaintsService {
   }
 
   /**
-   * The committee (US-016): active investigators or auditors, not the lead, each once. None means
-   * one person handles the case.
+   * The committee (US-016): active staff whose role may join committees (investigators and
+   * auditors by default), not the lead, each once. None means one person handles the case.
    */
   private async checkCommittee(
     dto: CaseActionDto,
@@ -665,10 +665,10 @@ export class StaffComplaintsService {
     const ids = [...new Set(dto.memberIds ?? [])].filter((id) => id !== dto.assigneeId);
     if (ids.length === 0) return [];
     const found = await this.prisma.staffUser.count({
-      where: { id: { in: ids }, isActive: true, role: { in: [...COMMITTEE_ROLES] } },
+      where: { id: { in: ids }, isActive: true, role: { in: await this.committeeRoles() } },
     });
     if (found !== ids.length) {
-      errors.memberIds = ['Choose committee members from active investigators and auditors'];
+      errors.memberIds = ['Choose committee members from the people allowed to sit on committees'];
     }
     return ids;
   }
@@ -912,7 +912,7 @@ export class StaffComplaintsService {
       select: { id: true, members: { where: { staffId: actor.id }, select: { staffId: true } } },
     });
     if (!complaint) throw notFound();
-    if (!NOTE_WRITERS.includes(actor.role) && complaint.members.length === 0) {
+    if (!can(actor, 'ADD_NOTES') && complaint.members.length === 0) {
       throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You cannot add notes.' });
     }
     await this.prisma.$transaction(async (tx) => {
@@ -931,10 +931,14 @@ export class StaffComplaintsService {
     });
   }
 
-  /** Who can sit on a case committee: active investigators (including legal officers) and auditors. */
+  private committeeRoles() {
+    return this.permissions.rolesWith('JOIN_COMMITTEE');
+  }
+
+  /** Who can sit on a case committee: active staff whose role has JOIN_COMMITTEE. */
   async committeeCandidates(): Promise<CommitteeCandidate[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { isActive: true, role: { in: [...COMMITTEE_ROLES] } },
+      where: { isActive: true, role: { in: await this.committeeRoles() } },
       select: { id: true, fullName: true, role: true, jobTitle: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });

@@ -1,14 +1,13 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../auth/auth.decorators.js';
-import { AUDIT_LOG_ROLES } from '../auth/permissions.js';
+import { RequirePermission } from '../auth/auth.decorators.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { AuditQueryService, type AuditPage } from './audit-query.service.js';
 import { ListAuditDto } from './dto/list-audit.dto.js';
 
 @ApiTags('Audit log')
 @ApiCookieAuth(SESSION_COOKIE)
-@Roles(...AUDIT_LOG_ROLES)
+@RequirePermission('VIEW_AUDIT_LOG')
 @Controller('staff/audit')
 export class AuditController {
   constructor(private readonly audit: AuditQueryService) {}

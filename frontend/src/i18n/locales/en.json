@@ -272,7 +272,8 @@
     "opensInNewTab": "(opens in a new tab)",
     "accountMenu": "Account: {{name}}",
     "subPages": "{{name}} pages",
-    "serviceLevels": "Service levels"
+    "serviceLevels": "Service levels",
+    "roles": "Roles and permissions"
   },
   "roles": {
     "OFFICER": "Complaints officer",
@@ -753,6 +754,9 @@
     },
     "report": {
       "downloaded": "Report downloaded"
+    },
+    "permissions": {
+      "updated": "Role permissions changed"
     }
   },
   "auditGroups": {
@@ -936,6 +940,10 @@
     "serviceLevels": {
       "title": "Service levels",
       "body": "How many working days each priority allows, and the public holidays that do not count."
+    },
+    "roles": {
+      "title": "Roles and permissions",
+      "body": "What each role may see and do: dashboard, reports, audit log, every case or only their own, the reporter’s identity, notes and committees."
     }
   },
   "header": {
@@ -1072,5 +1080,53 @@
     "desktopTitle": "Complaints",
     "desktopLead": "Get an alert on this computer when you are in another tab.",
     "desktopEnable": "Turn on"
+  },
+  "rolePermissions": {
+    "title": "Roles and permissions",
+    "lead": "Choose what each role may see and do. Changes apply to everyone with that role on their next click, and are recorded in the audit log.",
+    "caption": "Permissions for each role",
+    "permission": "Permission",
+    "cellLabel": "{{role}}: {{permission}}",
+    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and officers and executives must see every case to register, assign and decide them.",
+    "save": "Save changes",
+    "undo": "Undo changes",
+    "saved": "Permissions saved",
+    "permissions": {
+      "VIEW_DASHBOARD": {
+        "title": "View the dashboard",
+        "body": "Complaint counts and charts. Without it, people start on the complaints list."
+      },
+      "VIEW_REPORTS": {
+        "title": "View and export reports",
+        "body": "Performance reports and their downloads."
+      },
+      "VIEW_AUDIT_LOG": {
+        "title": "View the audit log",
+        "body": "Who did what, and when."
+      },
+      "READ_ALL_CASES": {
+        "title": "See every case",
+        "body": "Without it, only the cases they lead or sit on the committee of."
+      },
+      "SEE_REPORTER_IDENTITY": {
+        "title": "See who reported",
+        "body": "The reporter’s name and contact details. Committee members always see them on their own cases."
+      },
+      "ADD_NOTES": {
+        "title": "Add internal notes",
+        "body": "On the cases they can see. Committee members can always add notes to their own cases."
+      },
+      "JOIN_COMMITTEE": {
+        "title": "Sit on case committees",
+        "body": "Can be chosen as a committee member when a case is assigned."
+      }
+    },
+    "fixedTitle": "Case steps that stay with their role",
+    "fixed": {
+      "officer": "Complaints officers (and administrators) register, reject, assign, close and reopen cases.",
+      "investigator": "Investigators lead the cases assigned to them and propose a resolution.",
+      "executive": "Executives make the final decision on each case.",
+      "admin": "Administrators manage users, categories, service levels and these permissions."
+    }
   }
 }

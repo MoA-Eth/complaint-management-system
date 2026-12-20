@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = [
   'work_unit.created',
   'work_unit.updated',
   'report.downloaded',
+  'permissions.updated',
 ] as const;
 
 /** Filter groups for the audit log screen; a value ending in "." matches the whole group. */

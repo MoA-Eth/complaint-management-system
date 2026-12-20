@@ -70,3 +70,33 @@ model StaffSession {
   @@index([expiresAt])
   @@map("staff_session")
 }
+
+// What each role may do besides its fixed case steps (US-047). Administrators are not stored:
+// they always have every permission except sitting on committees.
+enum StaffPermission {
+  /// Dashboard figures.
+  VIEW_DASHBOARD
+  /// Performance reports and exports.
+  VIEW_REPORTS
+  /// The audit log.
+  VIEW_AUDIT_LOG
+  /// Every case; without it, only the cases the person leads or sits on the committee of.
+  READ_ALL_CASES
+  /// The reporter's name and contact details.
+  SEE_REPORTER_IDENTITY
+  /// Internal notes on the cases they can see.
+  ADD_NOTES
+  /// Can be chosen as a member of a case committee.
+  JOIN_COMMITTEE
+
+  @@map("staff_permission")
+}
+
+/// One row per permission a role has. Changes take effect on the next request.
+model RolePermission {
+  role       StaffRole
+  permission StaffPermission
+
+  @@id([role, permission])
+  @@map("role_permission")
+}

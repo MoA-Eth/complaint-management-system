@@ -101,7 +101,7 @@ export const routes: RouteObject[] = [
           },
           {
             lazy: async () => ({
-              Component: (await import('@/layouts/StaffLayout')).FiguresAccess,
+              Component: (await import('@/layouts/StaffLayout')).ReportsAccess,
             }),
             children: [
               {
@@ -144,6 +144,12 @@ export const routes: RouteObject[] = [
                 path: 'settings/service-levels',
                 lazy: async () => ({
                   Component: (await import('@/pages/staff/ServiceLevelsPage')).ServiceLevelsPage,
+                }),
+              },
+              {
+                path: 'settings/roles',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/RolesPage')).RolesPage,
                 }),
               },
               {

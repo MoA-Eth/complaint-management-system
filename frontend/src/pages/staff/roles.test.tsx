@@ -1,5 +1,12 @@
 import { screen, within } from '@testing-library/react';
-import { mockApi, officer, ok, renderRoute, requestedUrls } from '@/test/render';
+import {
+  DEFAULT_PERMISSIONS,
+  mockApi,
+  officer,
+  ok,
+  renderRoute,
+  requestedUrls,
+} from '@/test/render';
 
 const as = (role: string, workUnitId: string | null = null) => ({
   ...officer,
@@ -8,6 +15,7 @@ const as = (role: string, workUnitId: string | null = null) => ({
     id: `u-${role.toLowerCase()}`,
     fullName: `${role} User`,
     role,
+    permissions: DEFAULT_PERMISSIONS[role],
     workUnitId,
   },
 });

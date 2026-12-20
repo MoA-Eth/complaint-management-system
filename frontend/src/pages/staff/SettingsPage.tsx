@@ -7,10 +7,15 @@ import { PageHeader } from '@/components/staff/controls';
  * Everything administrators configure without a developer (BRD section 13: Administration).
  * Sections that are not built yet are listed so people can see what is coming, without links.
  */
-const AVAILABLE: { to: string; icon: IconName; key: 'users' | 'categories' | 'serviceLevels' }[] = [
+const AVAILABLE: {
+  to: string;
+  icon: IconName;
+  key: 'users' | 'categories' | 'serviceLevels' | 'roles';
+}[] = [
   { to: '/app/settings/users', icon: 'users', key: 'users' },
   { to: '/app/settings/categories', icon: 'categories', key: 'categories' },
   { to: '/app/settings/service-levels', icon: 'report', key: 'serviceLevels' },
+  { to: '/app/settings/roles', icon: 'lock', key: 'roles' },
 ];
 const PLANNED = ['organisation', 'escalation', 'templates', 'routing'] as const;
 

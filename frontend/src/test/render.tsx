@@ -83,12 +83,41 @@ export function sentHeaders(fetchMock: ReturnType<typeof mockApi>, url: string) 
   return new Headers(call?.[1]?.headers);
 }
 
+/** What each role may do before an administrator changes anything (as the API seeds it). */
+export const DEFAULT_PERMISSIONS: Record<string, string[]> = {
+  OFFICER: [
+    'VIEW_DASHBOARD',
+    'VIEW_REPORTS',
+    'READ_ALL_CASES',
+    'SEE_REPORTER_IDENTITY',
+    'ADD_NOTES',
+  ],
+  INVESTIGATOR: ['SEE_REPORTER_IDENTITY', 'ADD_NOTES', 'JOIN_COMMITTEE'],
+  AUDITOR: ['VIEW_DASHBOARD', 'VIEW_REPORTS', 'VIEW_AUDIT_LOG', 'READ_ALL_CASES', 'JOIN_COMMITTEE'],
+  VIEWER: [
+    'VIEW_DASHBOARD',
+    'VIEW_REPORTS',
+    'READ_ALL_CASES',
+    'SEE_REPORTER_IDENTITY',
+    'ADD_NOTES',
+  ],
+  ADMIN: [
+    'VIEW_DASHBOARD',
+    'VIEW_REPORTS',
+    'VIEW_AUDIT_LOG',
+    'READ_ALL_CASES',
+    'SEE_REPORTER_IDENTITY',
+    'ADD_NOTES',
+  ],
+};
+
 export const officer = {
   user: {
     id: 'u-officer',
     email: 'officer@moa.test',
     fullName: 'Hanna Bekele',
     role: 'OFFICER',
+    permissions: DEFAULT_PERMISSIONS.OFFICER,
     workUnitId: null,
     mustChangePassword: false,
   },
@@ -102,6 +131,7 @@ export const admin = {
     email: 'admin@moa.test',
     fullName: 'Dawit Alemu',
     role: 'ADMIN',
+    permissions: DEFAULT_PERMISSIONS.ADMIN,
   },
   sessionExpiresAt: officer.sessionExpiresAt,
 };

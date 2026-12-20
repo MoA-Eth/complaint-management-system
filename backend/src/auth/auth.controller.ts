@@ -129,6 +129,7 @@ export class AuthController {
         email: staff.email,
         fullName: staff.fullName,
         role: staff.role,
+        permissions: staff.permissions,
         workUnitId: staff.workUnitId,
         mustChangePassword: staff.mustChangePassword,
       },

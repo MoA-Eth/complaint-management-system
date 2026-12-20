@@ -1,20 +1,27 @@
-import type { StaffRole } from '@/api/auth';
+import type { StaffPermission, StaffRole, StaffUser } from '@/api/auth';
 
-/** The same role lists the API enforces (backend src/auth/permissions.ts). */
+/**
+ * The case steps are fixed per role, as in the API (backend src/auth/permissions.ts). Everything
+ * else comes from the signed-in user's permissions, which administrators set on the Roles &
+ * permissions screen (US-047).
+ */
 export const CASE_READERS: StaffRole[] = ['ADMIN', 'OFFICER', 'INVESTIGATOR', 'AUDITOR', 'VIEWER'];
 /** Make the final decision on every case (shown as "Executive"). */
 export const EXECUTIVES: StaffRole[] = ['VIEWER'];
-export const DASHBOARD_ROLES: StaffRole[] = ['ADMIN', 'OFFICER', 'AUDITOR', 'VIEWER'];
-export const AUDIT_LOG_ROLES: StaffRole[] = ['ADMIN', 'AUDITOR'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];
 /** Must belong to a work unit. */
 export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];
-/** Can sit on a case committee (US-016). Investigators find those cases under My cases. */
-export const COMMITTEE_ROLES: StaffRole[] = ['INVESTIGATOR', 'AUDITOR'];
-/** Committee members who otherwise see every case: they get their own "My committee cases". */
-export const hasCommitteeMenu = (role: StaffRole) =>
-  COMMITTEE_ROLES.includes(role) && role !== 'INVESTIGATOR';
 
-/** Where a role lands after signing in: investigators straight to their cases. */
-export const homeFor = (role: StaffRole) =>
-  DASHBOARD_ROLES.includes(role) ? '/app' : '/app/complaints';
+export const can = (user: Pick<StaffUser, 'permissions'>, permission: StaffPermission) =>
+  user.permissions.includes(permission);
+
+/** Sees only the cases they lead or sit on the committee of (investigators, by default). */
+export const ownCasesOnly = (user: Pick<StaffUser, 'permissions'>) => !can(user, 'READ_ALL_CASES');
+
+/** Committee members who otherwise see every case get their own "My committee cases". */
+export const hasCommitteeMenu = (user: Pick<StaffUser, 'permissions'>) =>
+  can(user, 'JOIN_COMMITTEE') && !ownCasesOnly(user);
+
+/** Where someone lands after signing in: the dashboard, or else their cases. */
+export const homeFor = (user: Pick<StaffUser, 'permissions'>) =>
+  can(user, 'VIEW_DASHBOARD') ? '/app' : '/app/complaints';

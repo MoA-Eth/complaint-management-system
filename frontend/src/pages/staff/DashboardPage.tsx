@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
-import { CASE_READERS, DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
+import { can, CASE_READERS, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
 import { useCategories } from '@/api/complaints';
 import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
@@ -17,14 +17,15 @@ const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
-  const role = me.data?.user.role;
+  const user = me.data?.user;
+  const role = user?.role;
   // Executives see figures only; links into the complaints list would lead them to "no access".
   const canOpenCases = role !== undefined && CASE_READERS.includes(role);
   const caseLink = (to: string | undefined) => (canOpenCases ? to : undefined);
   const list = useListParams(FILTERS);
   const dashboard = useDashboard(
     Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
-    role !== undefined && DASHBOARD_ROLES.includes(role),
+    user !== undefined && can(user, 'VIEW_DASHBOARD'),
   );
   const categories = useCategories();
   const workUnits = useAdminWorkUnits();
@@ -79,8 +80,8 @@ export function DashboardPage() {
   ];
   const chips = useFilterChips(toolbarFilters);
   const firstName = me.data?.user.fullName.split(/\s+/)[0] ?? '';
-  // Investigators have no dashboard: their home is their own cases.
-  if (role && !DASHBOARD_ROLES.includes(role)) return <Navigate to={homeFor(role)} replace />;
+  // Without the dashboard (investigators, by default), home is the complaints list.
+  if (user && !can(user, 'VIEW_DASHBOARD')) return <Navigate to={homeFor(user)} replace />;
 
   return (
     <>

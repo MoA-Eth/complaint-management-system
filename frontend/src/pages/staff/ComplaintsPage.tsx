@@ -23,7 +23,7 @@ import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
-import { hasCommitteeMenu } from '@/features/staff/permissions';
+import { hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
 import { formatDateTime, localized } from '@/lib/format';
 import { DueDate, PriorityTag } from '@/features/cases/Priority';
 
@@ -71,8 +71,9 @@ export function ComplaintsPage() {
   const { t, i18n } = useTranslation();
   const list = useListParams(FILTERS);
   const { filter, update } = list;
-  const role = useMe().data?.user.role;
-  const isInvestigator = role === 'INVESTIGATOR';
+  const user = useMe().data?.user;
+  // Investigators, by default: only the cases they lead or sit on the committee of.
+  const isInvestigator = user !== undefined && ownCasesOnly(user);
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -180,7 +181,7 @@ export function ComplaintsPage() {
   const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const data = complaints.data;
   // An auditor's own committee cases, from the menu.
-  const committeeView = role !== undefined && hasCommitteeMenu(role) && filter('assignee') === 'me';
+  const committeeView = user !== undefined && hasCommitteeMenu(user) && filter('assignee') === 'me';
 
   return (
     <>

@@ -17,7 +17,7 @@ import { NotificationBell } from '@/components/staff/NotificationBell';
 import { useLiveNotifications } from '@/features/notifications/useLiveNotifications';
 import { ToastRegion } from '@/components/staff/Toasts';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { useLogout, useMe, type StaffUser } from '@/api/auth';
+import { useLogout, useMe, type StaffRole, type StaffUser } from '@/api/auth';
 import { useAwaitingDecisionCount, useResetRequestCount } from '@/api/staff';
 import { IconButton, SmallButton } from '@/components/staff/controls';
 import { fieldStates } from '@/components/ui/fieldStyles';
@@ -25,13 +25,12 @@ import { Icon, type IconName } from '@/components/staff/Icon';
 import { ToolbarSlotContext } from '@/features/lists/PageToolbar';
 import {
   ADMIN_ROLES,
-  AUDIT_LOG_ROLES,
+  can,
   CASE_READERS,
-  DASHBOARD_ROLES,
   EXECUTIVES,
   hasCommitteeMenu,
+  ownCasesOnly,
 } from '@/features/staff/permissions';
-import type { StaffRole } from '@/api/auth';
 import { isRecord } from '@/lib/guards';
 import { PageLoading } from '@/pages/PageLoading';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
@@ -80,7 +79,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   };
   return {
     work: [
-      ...(DASHBOARD_ROLES.includes(user.role)
+      ...(can(user, 'VIEW_DASHBOARD')
         ? [{ to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard' as const, end: true }]
         : []),
       ...(executive
@@ -98,9 +97,15 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
           ]
         : []),
       ...(CASE_READERS.includes(user.role)
-        ? [{ to: '/app/complaints', label: t(casesLabelKey(user.role)), icon: 'inbox' as const }]
+        ? [
+            {
+              to: '/app/complaints',
+              label: t(ownCasesOnly(user) ? 'staffNav.myCases' : 'staffNav.complaints'),
+              icon: 'inbox' as const,
+            },
+          ]
         : []),
-      ...(hasCommitteeMenu(user.role)
+      ...(hasCommitteeMenu(user)
         ? [
             {
               to: '/app/complaints',
@@ -110,12 +115,12 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
             },
           ]
         : []),
-      ...(DASHBOARD_ROLES.includes(user.role)
+      ...(can(user, 'VIEW_REPORTS')
         ? [{ to: '/app/reports', label: t('staffNav.reports'), icon: 'report' as const }]
         : []),
     ],
     admin: [
-      ...(AUDIT_LOG_ROLES.includes(user.role)
+      ...(can(user, 'VIEW_AUDIT_LOG')
         ? [{ to: '/app/audit', label: t('staffNav.audit'), icon: 'audit' as const }]
         : []),
       ...(user.role === 'ADMIN'
@@ -129,18 +134,13 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
                 { to: '/app/settings/users', label: t('staffNav.users'), badge: requestsBadge },
                 { to: '/app/settings/categories', label: t('staffNav.categories') },
                 { to: '/app/settings/service-levels', label: t('staffNav.serviceLevels') },
+                { to: '/app/settings/roles', label: t('staffNav.roles') },
               ],
             },
           ]
         : []),
     ],
   };
-}
-
-/** Investigators see only their own cases: the menu says so. */
-function casesLabelKey(role: StaffRole) {
-  if (role === 'INVESTIGATOR') return 'staffNav.myCases' as const;
-  return 'staffNav.complaints' as const;
 }
 
 /** Menu links: the current page is a pale blue pill; the rest darken on hover. */
@@ -642,10 +642,10 @@ export function StaffLayout() {
 
 /** Wraps administrator-only pages. Officers who follow a link get a clear message, not a crash. */
 /** Explains a page the role cannot use. The API refuses it as well. */
-function RoleGate({ roles }: { roles: StaffRole[] }) {
+function AccessGate({ allowed }: { allowed: (user: StaffUser) => boolean }) {
   const { t } = useTranslation();
   const me = useMe();
-  if (!me.data || !roles.includes(me.data.user.role)) {
+  if (!me.data || !allowed(me.data.user)) {
     return (
       <section>
         <h1 className="text-2xl font-bold sm:text-3xl">{t('staffErrors.forbiddenTitle')}</h1>
@@ -659,7 +659,7 @@ function RoleGate({ roles }: { roles: StaffRole[] }) {
   return <Outlet />;
 }
 
-export const AdminOnly = () => <RoleGate roles={ADMIN_ROLES} />;
-export const AuditLogAccess = () => <RoleGate roles={AUDIT_LOG_ROLES} />;
-export const CaseAccess = () => <RoleGate roles={CASE_READERS} />;
-export const FiguresAccess = () => <RoleGate roles={DASHBOARD_ROLES} />;
+export const AdminOnly = () => <AccessGate allowed={(user) => ADMIN_ROLES.includes(user.role)} />;
+export const AuditLogAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_AUDIT_LOG')} />;
+export const CaseAccess = () => <AccessGate allowed={(user) => CASE_READERS.includes(user.role)} />;
+export const ReportsAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_REPORTS')} />;

@@ -6,11 +6,12 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { StaffRole } from '../../generated/prisma/index.js';
+import type { StaffPermission, StaffRole } from '../../generated/prisma/index.js';
 import {
   ALLOW_PENDING_PASSWORD,
   BACKGROUND,
   IS_PUBLIC,
+  PERMISSION,
   ROLES,
   type StaffRequest,
 } from './auth.decorators.js';
@@ -65,7 +66,14 @@ export class SessionGuard implements CanActivate {
     }
 
     const roles = this.reflector.getAllAndOverride<StaffRole[] | undefined>(ROLES, targets);
-    if (roles && !roles.includes(staff.role)) {
+    const permission = this.reflector.getAllAndOverride<StaffPermission | undefined>(
+      PERMISSION,
+      targets,
+    );
+    if (
+      (roles && !roles.includes(staff.role)) ||
+      (permission && !staff.permissions.includes(permission))
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
         message: 'You do not have permission to do this.',

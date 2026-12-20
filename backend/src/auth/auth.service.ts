@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { StaffUser } from '../../generated/prisma/index.js';
+import type { StaffPermission, StaffUser } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
@@ -15,6 +15,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { StaffPrincipal } from './auth.decorators.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
+import { RolePermissionsService } from './role-permissions.service.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, passwordProblems, verifyPassword } from './password.js';
 import { generateSessionToken, hashSessionToken } from './session-token.js';
 
@@ -33,6 +34,7 @@ export interface StaffUserView {
   email: string;
   fullName: string;
   role: StaffUser['role'];
+  permissions: StaffPermission[];
   workUnitId: string | null;
   mustChangePassword: boolean;
 }
@@ -47,11 +49,12 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-const toView = (user: StaffUser): StaffUserView => ({
+const toView = (user: StaffUser, permissions: StaffPermission[]): StaffUserView => ({
   id: user.id,
   email: user.email,
   fullName: user.fullName,
   role: user.role,
+  permissions,
   workUnitId: user.workUnitId,
   mustChangePassword: user.mustChangePassword,
 });
@@ -69,6 +72,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly permissions: RolePermissionsService,
     config: ConfigService<Env, true>,
   ) {
     this.idleMs = config.get('SESSION_IDLE_MINUTES') * 60_000;
@@ -177,7 +181,11 @@ export class AuthService {
       return signedIn;
     });
 
-    return { token, expiresAt, user: toView(updated) };
+    return {
+      token,
+      expiresAt,
+      user: toView(updated, await this.permissions.forRole(updated.role)),
+    };
   }
 
   /**
@@ -213,6 +221,7 @@ export class AuthService {
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      permissions: await this.permissions.forRole(user.role),
       workUnitId: user.workUnitId,
       mustChangePassword: user.mustChangePassword,
       sessionId: id,
@@ -272,7 +281,7 @@ export class AuthService {
       });
       return changed;
     });
-    return toView(updated);
+    return toView(updated, await this.permissions.forRole(updated.role));
   }
 
   private async recordWrongPassword(user: StaffUser, now: Date, meta: RequestMeta) {
