@@ -36,7 +36,7 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 backend/    NestJS API (src/), Prisma schema (prisma/)
 frontend/   React app: public portal at /, staff workspace at /app
 nginx/      Nginx image and configs (production HTTPS, local HTTP)
-docs/       Requirements and project documents
+docs/       Requirements, project documents and the deployment guide
 ssl/        Certificates on the server (never committed)
 ```
 
@@ -125,6 +125,11 @@ Run in `backend/` or `frontend/`:
 From the root: `npm run docker:local` builds and runs all containers.
 
 CI runs all of these on every push and pull request; keep them green before merging.
+
+## Deploy to a server
+
+See [docs/deployment/README.md](docs/deployment/README.md): one script that checks a Linux server, deploys the
+committed code to it over SSH and creates the demo accounts.
 
 ## Engineering standards
 
