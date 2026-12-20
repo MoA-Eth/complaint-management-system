@@ -180,12 +180,12 @@ describe('handling a case', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Propose resolution' }));
     const dialog = await screen.findByRole('dialog', { name: 'Propose a resolution' });
-    await user.click(within(dialog).getByRole('button', { name: 'Send for approval' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Send for review' }));
     expect(within(dialog).getAllByText('Write what was found and what was done')[0]).toBeVisible();
 
     await user.type(within(dialog).getByLabelText('Findings and action taken'), 'Confirmed.');
     await user.type(within(dialog).getByLabelText('Response to the complainant'), 'Action taken.');
-    await user.click(within(dialog).getByRole('button', { name: 'Send for approval' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Send for review' }));
     await vi.waitFor(() =>
       expect(body).toEqual({ action: 'propose', summary: 'Confirmed.', response: 'Action taken.' }),
     );

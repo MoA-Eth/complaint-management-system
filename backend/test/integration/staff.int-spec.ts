@@ -806,6 +806,8 @@ describe('Staff sign-in, users and modules (real database)', () => {
           mediaType: 'application/pdf',
           sizeBytes: PDF_BYTES.length,
           sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+          addedAt: expect.any(String),
+          uploadedBy: null,
         },
       ]);
 
