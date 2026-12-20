@@ -4,12 +4,7 @@ import type { StaffRole } from '../../generated/prisma/index.js';
  * Who may use which part of the staff workspace. The API enforces these with @Roles; the web app
  * uses the same lists to build each role's menu.
  */
-export const CASE_READERS: StaffRole[] = [
-  'ADMIN',
-  'OFFICER',
-  'INVESTIGATOR',
-  'AUDITOR',
-];
+export const CASE_READERS: StaffRole[] = ['ADMIN', 'OFFICER', 'INVESTIGATOR', 'AUDITOR'];
 /** Counts only, never personal data. */
 export const DASHBOARD_ROLES: StaffRole[] = ['ADMIN', 'OFFICER', 'AUDITOR', 'VIEWER'];
 export const AUDIT_LOG_ROLES: StaffRole[] = ['ADMIN', 'AUDITOR'];

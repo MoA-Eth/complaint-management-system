@@ -1,12 +1,7 @@
 import type { StaffRole } from '@/api/auth';
 
 /** The same role lists the API enforces (backend src/auth/permissions.ts). */
-export const CASE_READERS: StaffRole[] = [
-  'ADMIN',
-  'OFFICER',
-  'INVESTIGATOR',
-  'AUDITOR',
-];
+export const CASE_READERS: StaffRole[] = ['ADMIN', 'OFFICER', 'INVESTIGATOR', 'AUDITOR'];
 export const DASHBOARD_ROLES: StaffRole[] = ['ADMIN', 'OFFICER', 'AUDITOR', 'VIEWER'];
 export const AUDIT_LOG_ROLES: StaffRole[] = ['ADMIN', 'AUDITOR'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];
