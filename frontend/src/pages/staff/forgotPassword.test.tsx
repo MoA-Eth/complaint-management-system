@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { admin, mockApi, ok, renderRoute, sentBody, sentHeaders, signedOut } from '@/test/render';
 
 const REQUESTS = 'GET /api/staff/users?status=reset_requested&pageSize=1';
@@ -33,7 +33,8 @@ describe('forgotten password', () => {
     await user.type(screen.getByLabelText('Work email address'), ' sara@moa.test ');
     await user.click(screen.getByRole('button', { name: 'Ask for a new password' }));
 
-    expect(await screen.findByRole('heading', { name: 'Request sent' })).toHaveFocus();
+    const sent = await screen.findByRole('heading', { name: 'Request sent' });
+    await waitFor(() => expect(sent).toHaveFocus());
     expect(screen.getByText(/If sara@moa\.test belongs to a staff account/)).toBeVisible();
     const post = fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
     expect(sentBody(fetchMock, post)).toEqual({ email: 'sara@moa.test' });
