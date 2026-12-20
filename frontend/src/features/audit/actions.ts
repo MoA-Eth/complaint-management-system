@@ -8,17 +8,14 @@ export const AUDIT_ACTIONS = [
   'complaint.attachment_downloaded',
   'complaint.tracking_locked',
   'complaint.assigned',
-  'complaint.internal_note_added',
-  'complaint.investigator_attachment_added',
-  'complaint.investigator_attachment_downloaded',
-  'complaint.referred',
-  'complaint.committee_formed',
-  'complaint.committee_decision',
+  'complaint.status_changed',
+  'complaint.note_added',
   'auth.login_succeeded',
   'auth.login_failed',
   'auth.account_locked',
   'auth.logout',
   'auth.password_changed',
+  'auth.password_reset_requested',
   'user.created',
   'user.updated',
   'user.password_reset',
@@ -26,6 +23,7 @@ export const AUDIT_ACTIONS = [
   'category.updated',
   'work_unit.created',
   'work_unit.updated',
+  'report.downloaded',
 ] as const;
 
 /** Filter groups for the audit log screen; a value ending in "." matches the whole group. */
@@ -35,6 +33,7 @@ export const AUDIT_GROUPS = [
   { value: 'user.', key: 'user' },
   { value: 'category.', key: 'category' },
   { value: 'work_unit.', key: 'work_unit' },
+  { value: 'report.', key: 'report' },
 ] as const;
 
 export function actionLabel(t: TFunction, action: string): string {

@@ -1,38 +1,34 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
-  Body,
   Query,
   StreamableFile,
-  UploadedFiles,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
-import { ApiConsumes, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
+import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
-import { AddInternalNoteDto } from './dto/add-internal-note.dto.js';
-import { AssignComplaintDto } from './dto/assign-complaint.dto.js';
-import { CreateComplaintCommitteeDto } from './dto/create-complaint-committee.dto.js';
-import { ReferComplaintDto } from './dto/refer-complaint.dto.js';
-import { CommitteeDecisionDto } from './dto/committee-decision.dto.js';
-import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
-import type { UploadedEvidence } from './complaints.service.js';
 import type {
   Page,
   StaffComplaintDetail,
   StaffComplaintListItem,
+  StaffPersonRef,
 } from './dto/staff-complaint-views.js';
 import { StaffComplaintsService } from './staff-complaints.service.js';
 
-/** Officers and administrators. */
+/** Everyone who works on or reviews cases; each sees only the cases their role allows. */
 @ApiTags('Staff: complaints')
+@Roles(...CASE_READERS)
 @ApiCookieAuth(SESSION_COOKIE)
 @Controller('staff/complaints')
 export class StaffComplaintsController {
@@ -47,11 +43,11 @@ export class StaffComplaintsController {
     return this.complaints.list(query, actor);
   }
 
-  @Get('assignable-users')
-  @Roles('OFFICER')
-  @ApiOperation({ summary: 'Active staff users available for complaint assignment' })
-  assignableUsers() {
-    return this.complaints.assignableUsers();
+  // Before ':id', so "assignees" is not read as a complaint id.
+  @Get('assignees')
+  @ApiOperation({ summary: 'Active investigators a case can be assigned to' })
+  assignees(): Promise<StaffPersonRef[]> {
+    return this.complaints.assignees();
   }
 
   @Get(':id')
@@ -64,97 +60,41 @@ export class StaffComplaintsController {
     return this.complaints.detail(id, actor, meta);
   }
 
-  @Post(':id/refer')
-  @Roles('OFFICER')
-  @ApiOperation({ summary: 'Refer a complaint to another office or authority' })
-  refer(
+  @Post(':id/actions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Take a workflow step: register, assign, propose, approve, close...' })
+  act(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReferComplaintDto,
+    @Body() dto: CaseActionDto,
     @CurrentStaff() actor: StaffPrincipal,
     @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.refer(id, dto, actor, meta);
+  ): Promise<{ status: string }> {
+    return this.complaints.act(id, dto, actor, meta);
   }
 
-  @Post(':id/committee')
-  @Roles('OFFICER')
-  @ApiOperation({ summary: 'Form an investigation committee and elect its chair' })
-  createCommittee(
+  @Post(':id/priority')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...CASE_MANAGERS)
+  @ApiOperation({ summary: 'Change the priority of an open case; the target date follows' })
+  setPriority(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CreateComplaintCommitteeDto,
+    @Body() dto: SetPriorityDto,
     @CurrentStaff() actor: StaffPrincipal,
     @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.createCommittee(id, dto, actor, meta);
+  ): Promise<{ priority: string; dueAt: string | null }> {
+    return this.complaints.setPriority(id, dto.priority, actor, meta);
   }
 
-  @Post(':id/committee/decision')
-  @Roles('COMMITTEE')
-  @ApiOperation({ summary: 'Record the decision of the complaint committee by its chairman' })
-  committeeDecision(
+  @Post(':id/notes')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Add an internal note (never shown to the complainant)' })
+  addNote(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CommitteeDecisionDto,
+    @Body() dto: AddNoteDto,
     @CurrentStaff() actor: StaffPrincipal,
     @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.committeeDecision(id, dto, actor, meta);
-  }
-
-  @Post(':id/assign')
-  @Roles('OFFICER')
-  @ApiOperation({ summary: 'Assign a complaint to a staff investigator' })
-  assign(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AssignComplaintDto,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.assign(id, dto, actor, meta);
-  }
-
-  @Post(':id/investigator-attachments')
-  @UseInterceptors(
-    FilesInterceptor('files', MAX_EVIDENCE_FILES, {
-      limits: { fileSize: MAX_EVIDENCE_FILE_BYTES, files: MAX_EVIDENCE_FILES, fields: 1 },
-    }),
-  )
-  @ApiOperation({ summary: 'Attach internal investigation evidence to a complaint' })
-  @ApiConsumes('multipart/form-data')
-  addInvestigatorAttachments(
-    @Param('id', ParseUUIDPipe) id: string,
-    @UploadedFiles() files: UploadedEvidence[] | undefined,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.addInvestigatorAttachments(id, files ?? [], actor, meta);
-  }
-
-  @Get(':id/investigator-attachments/:attachmentId')
-  @Header('X-Content-Type-Options', 'nosniff')
-  @Header('Cache-Control', 'no-store')
-  async investigatorAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    const file = await this.complaints.investigatorAttachment(id, attachmentId, actor, meta);
-    return new StreamableFile(file.stream, {
-      type: file.mediaType,
-      length: file.sizeBytes,
-      disposition: attachmentDisposition(file.name),
-    });
-  }
-
-  @Post(':id/internal-notes')
-  @ApiOperation({ summary: 'Record a shared internal investigation note' })
-  addInternalNote(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AddInternalNoteDto,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.complaints.addInternalNote(id, dto, actor, meta);
+  ): Promise<void> {
+    return this.complaints.addNote(id, dto.body, actor, meta);
   }
 
   @Get(':id/attachments/:attachmentId')

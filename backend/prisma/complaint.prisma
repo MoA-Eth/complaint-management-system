@@ -70,8 +70,6 @@ model Complaint {
   referenceNumber String           @unique @map("reference_number") @db.VarChar(32)
   channel         ComplaintChannel
   status          ComplaintStatus  @default(SUBMITTED)
-  assigneeId      String?          @map("assignee_id") @db.Uuid
-  assignee        StaffUser?       @relation("ComplaintAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   /// When the status last changed. Shown to complainants as "last updated".
   statusChangedAt DateTime         @default(now()) @map("status_changed_at") @db.Timestamptz(3)
   receivedAt      DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
@@ -135,6 +133,26 @@ model Complaint {
   trackingFailedAttempts Int       @default(0) @map("tracking_failed_attempts")
   trackingLockedUntil    DateTime? @map("tracking_locked_until") @db.Timestamptz(3)
 
+  // Handling (BRD section 10)
+  priority          Priority?
+  /// Target resolution time (BRD section 11): working days for the priority, from receipt.
+  dueAt             DateTime?       @map("due_at") @db.Timestamptz(3)
+  /// While waiting for information the clock stops; on resuming, dueAt moves on by the pause.
+  slaPausedAt       DateTime?       @map("sla_paused_at") @db.Timestamptz(3)
+  /// The unit responsible for handling it (BR-04); set when it is assigned.
+  responsibleUnitId String?         @map("responsible_unit_id") @db.Uuid
+  responsibleUnit   WorkUnit?       @relation("ResponsibleUnit", fields: [responsibleUnitId], references: [id], onDelete: Restrict)
+  /// The investigator handling it.
+  assigneeId        String?         @map("assignee_id") @db.Uuid
+  assignee          StaffUser?      @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  /// Findings and what was done (BR-13). Internal.
+  resolutionSummary String?         @map("resolution_summary")
+  /// The organization's response, shown to the complainant when tracking.
+  publicResponse    String?         @map("public_response") @db.VarChar(2000)
+  resolvedAt        DateTime?       @map("resolved_at") @db.Timestamptz(3)
+  closedAt          DateTime?       @map("closed_at") @db.Timestamptz(3)
+  notes             ComplaintNote[]
+
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -161,64 +179,6 @@ model ComplaintTipType {
 
 /// Evidence files sent with a report. The file itself is stored outside the database under
 /// `storageKey` (a random name); the original name is only shown to staff.
-model ComplaintInternalNote {
-  id          String     @id @default(uuid(7)) @db.Uuid
-  complaintId String     @map("complaint_id") @db.Uuid
-  complaint   Complaint  @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  authorId    String     @map("author_id") @db.Uuid
-  author      StaffUser  @relation(fields: [authorId], references: [id], onDelete: Restrict)
-  note        String     @db.VarChar(5000)
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@index([complaintId, createdAt])
-  @@map("complaint_internal_note")
-}
-
-model ComplaintCommittee {
-  id        String                    @id @default(uuid(7)) @db.Uuid
-  complaintId String                  @map("complaint_id") @db.Uuid
-  complaint Complaint                 @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  name      String                    @db.VarChar(150)
-  chairId   String                    @map("chair_id") @db.Uuid
-  chair     StaffUser                @relation("CommitteeChair", fields: [chairId], references: [id], onDelete: Restrict)
-  members   ComplaintCommitteeMember[]
-  decision  String?                   @db.VarChar(5000)
-  decisionOutcome String?             @map("decision_outcome") @db.VarChar(30)
-  decisionAt DateTime?                @map("decision_at") @db.Timestamptz(3)
-  createdAt DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@unique([complaintId])
-  @@map("complaint_committee")
-}
-
-model ComplaintCommitteeMember {
-  committeeId String           @map("committee_id") @db.Uuid
-  committee   ComplaintCommittee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
-  staffId     String           @map("staff_id") @db.Uuid
-  staff       StaffUser        @relation(fields: [staffId], references: [id], onDelete: Restrict)
-
-  @@id([committeeId, staffId])
-  @@index([staffId])
-  @@map("complaint_committee_member")
-}
-
-model ComplaintInvestigatorAttachment {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  complaintId  String    @map("complaint_id") @db.Uuid
-  complaint    Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  uploadedById String    @map("uploaded_by_id") @db.Uuid
-  uploadedBy   StaffUser @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
-  originalName String    @map("original_name") @db.VarChar(255)
-  mediaType    String    @map("media_type") @db.VarChar(100)
-  sizeBytes    Int       @map("size_bytes")
-  sha256       String    @db.Char(64)
-  storageKey   String    @unique @map("storage_key") @db.VarChar(100)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@index([complaintId, createdAt])
-  @@map("complaint_investigator_attachment")
-}
-
 model ComplaintAttachment {
   id           String    @id @default(uuid(7)) @db.Uuid
   complaintId  String    @map("complaint_id") @db.Uuid

@@ -1,17 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useMe } from '@/api/auth';
 import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
 import {
   CHANNELS,
+  PRIORITIES,
   useAdminWorkUnits,
   useStaffComplaints,
   type StaffComplaintListItem,
 } from '@/api/staff';
 import {
-  FilterSelect,
   PageHeader,
-  SearchInput,
-  SmallButton,
   Tag,
   tableClass,
   tdClass,
@@ -19,13 +18,23 @@ import {
   type Option,
   rowClass,
 } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
 import { formatDateTime, localized } from '@/lib/format';
+import { DueDate, PriorityTag } from '@/features/cases/Priority';
 
-const FILTERS = ['status', 'tipTypeId', 'workUnitId', 'channel'] as const;
+const FILTERS = [
+  'status',
+  'priority',
+  'due',
+  'assignee',
+  'tipTypeId',
+  'workUnitId',
+  'channel',
+] as const;
 
 /** The kinds of wrongdoing the report names. */
 function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
@@ -53,6 +62,7 @@ export function ComplaintsPage() {
   const { t, i18n } = useTranslation();
   const list = useListParams(FILTERS);
   const { filter, update } = list;
+  const isInvestigator = useMe().data?.user.role === 'INVESTIGATOR';
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -70,60 +80,99 @@ export function ComplaintsPage() {
     value: unit.id,
     label: localized(unit.name, i18n.language),
   }));
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'status',
+      label: t('complaints.status'),
+      allLabel: t('complaints.all'),
+      value: filter('status'),
+      onChange: (status) => update({ status }),
+      options: COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'priority',
+      label: t('priority.label'),
+      allLabel: t('complaints.all'),
+      value: filter('priority'),
+      onChange: (priority) => update({ priority }),
+      options: PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'due',
+      label: t('priority.dueFilter'),
+      allLabel: t('complaints.all'),
+      value: filter('due'),
+      onChange: (due) => update({ due }),
+      options: [{ value: 'overdue', label: t('priority.overdueOnly') }],
+    },
+    // Investigators only ever see their own cases, so the choice would mean nothing to them.
+    ...(isInvestigator
+      ? []
+      : [
+          {
+            kind: 'select' as const,
+            id: 'assignee',
+            label: t('complaints.assignedTo'),
+            allLabel: t('complaints.all'),
+            value: filter('assignee'),
+            onChange: (assignee: string) => update({ assignee }),
+            options: [
+              { value: 'me', label: t('complaints.assignedToMe') },
+              { value: 'none', label: t('complaints.notAssigned') },
+            ],
+          },
+        ]),
+    {
+      kind: 'select',
+      id: 'tipTypeId',
+      label: t('complaints.tipType'),
+      allLabel: t('complaints.all'),
+      value: filter('tipTypeId'),
+      onChange: (tipTypeId) => update({ tipTypeId }),
+      options: tipTypeOptions,
+    },
+    {
+      kind: 'select',
+      id: 'workUnitId',
+      label: t('complaints.workUnit'),
+      allLabel: t('complaints.all'),
+      value: filter('workUnitId'),
+      onChange: (workUnitId) => update({ workUnitId }),
+      options: workUnitOptions,
+    },
+    {
+      kind: 'select',
+      id: 'channel',
+      label: t('complaints.channel'),
+      allLabel: t('complaints.all'),
+      value: filter('channel'),
+      onChange: (channel) => update({ channel }),
+      options: CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const data = complaints.data;
 
   return (
     <>
-      <PageHeader title={t('complaints.title')} description={t('complaints.lead')} />
+      <PageHeader
+        title={isInvestigator ? t('staffNav.myCases') : t('complaints.title')}
+        description={isInvestigator ? t('complaints.leadInvestigator') : t('complaints.lead')}
+      />
 
-      <search>
-        <form
-          onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
-        >
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label={t('complaints.search')}
-                placeholder={t('complaints.searchPlaceholder')}
-                value={list.search}
-                onChange={list.setSearch}
-              />
-            </div>
-            <SmallButton type="submit" variant="primary">
-              {t('lists.searchButton')}
-            </SmallButton>
-          </div>
-          <FilterSelect
-            label={t('complaints.status')}
-            allLabel={t('complaints.all')}
-            value={filter('status')}
-            onChange={(status) => update({ status })}
-            options={COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}
-          />
-          <FilterSelect
-            label={t('complaints.tipType')}
-            allLabel={t('complaints.all')}
-            value={filter('tipTypeId')}
-            onChange={(tipTypeId) => update({ tipTypeId })}
-            options={tipTypeOptions}
-          />
-          <FilterSelect
-            label={t('complaints.workUnit')}
-            allLabel={t('complaints.all')}
-            value={filter('workUnitId')}
-            onChange={(workUnitId) => update({ workUnitId })}
-            options={workUnitOptions}
-          />
-          <FilterSelect
-            label={t('complaints.channel')}
-            allLabel={t('complaints.all')}
-            value={filter('channel')}
-            onChange={(channel) => update({ channel })}
-            options={CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) }))}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('complaints.search'),
+          placeholder: t('complaints.searchPlaceholder'),
+          value: list.search,
+          onChange: list.setSearch,
+          onSubmit: list.onSearch,
+        }}
+        filters={toolbarFilters}
+      />
 
       <ResultBar
         summary={
@@ -136,6 +185,7 @@ export function ComplaintsPage() {
               : ''
         }
         onClear={list.hasFilters ? list.clear : undefined}
+        chips={chips}
       />
 
       {complaints.isError && (
@@ -155,8 +205,10 @@ export function ComplaintsPage() {
                 <TypeLine complaint={complaint} />
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <StatusTag status={complaint.status} />
-                  <span>{complaint.lastActorName ?? '—'}</span>
+                  <PriorityTag priority={complaint.priority} />
+                  {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
                   <span>{localized(complaint.workUnit.name, i18n.language)}</span>
+                  {complaint.assignee && <span>· {complaint.assignee.name}</span>}
                   <span className="text-ink-muted">
                     {formatDateTime(complaint.receivedAt, i18n.language)}
                   </span>
@@ -173,9 +225,9 @@ export function ComplaintsPage() {
                 <th className={thClass}>{t('complaints.reference')}</th>
                 <th className={thClass}>{t('complaints.subject')}</th>
                 <th className={thClass}>{t('complaints.status')}</th>
-                <th className={thClass}>{t('complaints.lastHit')}</th>
+                <th className={thClass}>{t('priority.due')}</th>
                 <th className={thClass}>{t('complaints.workUnit')}</th>
-                <th className={thClass}>{t('complaints.channel')}</th>
+                <th className={thClass}>{t('complaints.assignedTo')}</th>
                 <th className={thClass}>{t('complaints.received')}</th>
               </tr>
             </thead>
@@ -193,11 +245,20 @@ export function ComplaintsPage() {
                     <Flags complaint={complaint} />
                   </td>
                   <td className={tdClass}>
-                    <StatusTag status={complaint.status} />
+                    <span className="flex flex-col items-start gap-1">
+                      <StatusTag status={complaint.status} />
+                      <PriorityTag priority={complaint.priority} />
+                    </span>
                   </td>
-                  <td className={`${tdClass} text-sm`}>{complaint.lastActorName ?? '—'}</td>
+                  <td className={`${tdClass} text-sm`}>
+                    <DueDate complaint={complaint} compact />
+                  </td>
                   <td className={tdClass}>{localized(complaint.workUnit.name, i18n.language)}</td>
-                  <td className={tdClass}>{t(`channels.${complaint.channel}`)}</td>
+                  <td className={tdClass}>
+                    {complaint.assignee?.name ?? (
+                      <span className="text-ink-muted">{t('complaints.notAssigned')}</span>
+                    )}
+                  </td>
                   <td className={`${tdClass} text-sm whitespace-nowrap`}>
                     {formatDateTime(complaint.receivedAt, i18n.language)}
                   </td>

@@ -151,20 +151,21 @@ const smallBase =
   `data-[disabled]:opacity-50 ${focusRing}`;
 
 /**
- * All filled staff actions use white surfaces with blue/slate text. The pressed state is a
- * light gray, and quiet remains a link-like text button.
+ * primary: solid blue, the page's main action. secondary: white with blue text, edge turns blue
+ * on hover. neutral: white with slate text, darkens when pressed. danger: solid red. quiet: a
+ * link-like text button.
  */
 const smallVariants = {
   primary:
-    'border-line bg-surface text-brand data-[hovered]:border-brand data-[pressed]:border-[#b7c0c8] data-[pressed]:bg-[#edf0f2]',
+    'border-brand bg-brand text-white data-[hovered]:border-brand-dark data-[hovered]:bg-brand-dark data-[pressed]:border-brand-darker data-[pressed]:bg-brand-darker',
   secondary:
-    'border-line bg-surface text-brand data-[hovered]:border-brand data-[pressed]:border-[#b7c0c8] data-[pressed]:bg-[#edf0f2]',
+    'border-line bg-surface text-brand data-[hovered]:border-brand data-[pressed]:bg-ghost-active',
   neutral:
-    'border-line bg-surface text-ink-muted data-[hovered]:border-ink-muted data-[pressed]:border-[#b7c0c8] data-[pressed]:bg-[#edf0f2] data-[pressed]:text-ink',
+    'border-line bg-surface text-ink-muted data-[hovered]:border-ink-muted data-[pressed]:border-ink data-[pressed]:bg-ink data-[pressed]:text-white',
   danger:
-    'border-error bg-surface text-error data-[hovered]:border-[#a0201a] data-[pressed]:border-[#b7c0c8] data-[pressed]:bg-[#edf0f2]',
+    'border-error bg-error text-white data-[hovered]:border-[#a0201a] data-[hovered]:bg-[#a0201a] data-[pressed]:bg-[#7d1912]',
   quiet:
-    'border-transparent px-1 text-link data-[hovered]:text-link-hover data-[hovered]:underline data-[pressed]:bg-[#edf0f2]',
+    'border-transparent px-1 text-link data-[hovered]:text-link-hover data-[hovered]:underline',
 } as const;
 
 export function SmallButton({
