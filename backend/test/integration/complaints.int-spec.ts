@@ -319,7 +319,10 @@ describe('Web complaint intake and tracking (real database)', () => {
 
     it('refuses a file over 10 MB', async () => {
       const big = Buffer.concat([PDF_BYTES, Buffer.alloc(10 * 1024 * 1024)]);
-      await send({ evidence: 'HAS_EVIDENCE' }, [{ name: 'big.pdf', bytes: big }]).expect(413);
+      const res = await send({ evidence: 'HAS_EVIDENCE' }, [
+        { name: 'big.pdf', bytes: big },
+      ]).expect(400);
+      expect(res.body.errors.files).toEqual(['big.pdf is larger than 10 MB']);
     });
   });
 
