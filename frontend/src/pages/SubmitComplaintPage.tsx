@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, NetworkError } from '@/api/client';
 import {
-  EVIDENCE_LIMITS,
   EVIDENCE_OPTIONS,
+  limitsText,
+  useUploadLimits,
   INCIDENT_STATUSES,
   useCategories,
   useSubmitComplaint,
@@ -60,6 +61,8 @@ export function SubmitComplaintPage() {
   const [formMessage, setFormMessage] = useState<string>();
 
   const lang = i18n.language;
+  const limits = useUploadLimits();
+  const limitText = limitsText(limits, lang);
   const set = <K extends keyof ComplaintForm>(key: K, value: ComplaintForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   const yesNo =
@@ -79,7 +82,7 @@ export function SubmitComplaintPage() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const found = validate(form, t);
+    const found = validate(form, t, new Date(), limits);
     setErrors(found);
     setFormMessage(undefined);
     if (Object.keys(found).length > 0) return;
@@ -97,10 +100,12 @@ export function SubmitComplaintPage() {
         ) {
           setErrors(fromServerErrors(error.fieldErrors));
         } else if (error instanceof ApiError && error.status === 413) {
-          setErrors({ files: t('errors.filesTooLarge') });
+          setErrors({ files: t('errors.filesTooLarge', limitText) });
         } else if (error instanceof ApiError && error.status === 400) {
           // Too many files, or a malformed upload.
-          setErrors({ files: t('errors.filesTooMany') });
+          setErrors({ files: t('errors.filesTooMany', limitText) });
+        } else if (error instanceof ApiError && error.code === 'SCAN_UNAVAILABLE') {
+          setFormMessage(t('errors.scanUnavailable'));
         } else if (error instanceof ApiError && error.status === 429) {
           setFormMessage(t('errors.tooManySubmissions'));
         } else if (error instanceof NetworkError) {
@@ -296,11 +301,11 @@ export function SubmitComplaintPage() {
                       <FileUpload
                         id="files"
                         label={t('submit.files')}
-                        hint={t('submit.filesHint')}
+                        hint={t('submit.filesHint', limitText)}
                         files={form.files}
                         onChange={(files) => set('files', files)}
-                        accept={EVIDENCE_LIMITS.extensions.join(',')}
-                        maxFiles={EVIDENCE_LIMITS.files}
+                        accept={limits.extensions.join(',')}
+                        maxFiles={limits.files}
                         error={errors.files}
                       />
                       <TextField

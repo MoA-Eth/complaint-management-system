@@ -2,7 +2,20 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useSearchParams } from 'react-router';
-import { reportCsvUrl, useReportSummary } from '@/api/staff';
+import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
+import {
+  CHANNELS,
+  PRIORITIES,
+  REPORT_FILTERS,
+  reportCsvUrl,
+  useAdminWorkUnits,
+  useAssignees,
+  useReportSummary,
+  type ReportFilters,
+} from '@/api/staff';
+import { ResultBar } from '@/components/staff/Pagination';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
+import { localized } from '@/lib/format';
 import { StatTile } from '@/components/staff/charts';
 import { DateInput, PageHeader, SmallButton } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
@@ -47,7 +60,84 @@ export function ReportsPage() {
 
   const complete = DATE.test(from) && DATE.test(to);
   const ordered = complete && from <= to;
-  const report = useReportSummary(from, to, ordered);
+  const filters: ReportFilters = Object.fromEntries(
+    REPORT_FILTERS.flatMap((key) => {
+      const value = params.get(key);
+      return value ? [[key, value]] : [];
+    }),
+  );
+  const report = useReportSummary(from, to, filters, ordered);
+  const categories = useCategories();
+  const workUnits = useAdminWorkUnits();
+  const assignees = useAssignees();
+  const setFilter = (key: (typeof REPORT_FILTERS)[number]) => (value: string) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        if (value) copy.set(key, value);
+        else copy.delete(key);
+        return copy;
+      },
+      { replace: true },
+    );
+  const select = (
+    key: (typeof REPORT_FILTERS)[number],
+    label: string,
+    options: { value: string; label: string }[],
+  ): ToolbarFilter => ({
+    kind: 'select',
+    id: `report-${key}`,
+    label,
+    allLabel: t('complaints.all'),
+    value: filters[key] ?? '',
+    onChange: setFilter(key),
+    options,
+  });
+  const toolbarFilters: ToolbarFilter[] = [
+    select(
+      'tipTypeId',
+      t('complaints.tipType'),
+      (categories.data ?? []).map((c) => ({
+        value: c.id,
+        label: localized(c.name, i18n.language),
+      })),
+    ),
+    select(
+      'workUnitId',
+      t('reports.department'),
+      (workUnits.data ?? []).map((u) => ({ value: u.id, label: localized(u.name, i18n.language) })),
+    ),
+    select(
+      'status',
+      t('complaints.status'),
+      COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+    ),
+    select(
+      'priority',
+      t('priority.label'),
+      PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+    ),
+    select(
+      'assigneeId',
+      t('reports.officer'),
+      (assignees.data ?? []).map((person) => ({ value: person.id, label: person.name })),
+    ),
+    select(
+      'channel',
+      t('complaints.channel'),
+      CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    ),
+  ];
+  const chips = useFilterChips(toolbarFilters);
+  const clearFilters = () =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        for (const key of REPORT_FILTERS) copy.delete(key);
+        return copy;
+      },
+      { replace: true },
+    );
   const data = ordered ? report.data : undefined;
 
   const setPeriod = (next: { from?: string; to?: string }) =>
@@ -64,6 +154,16 @@ export function ReportsPage() {
     const range = presetRange(preset, today);
     return range.from === from && range.to === to;
   });
+
+  // For the printed page: the same names the filter menu shows.
+  const filterText = (key: (typeof REPORT_FILTERS)[number], value: string, label: string) => {
+    const menu = toolbarFilters[REPORT_FILTERS.indexOf(key)];
+    const shown =
+      menu?.kind === 'select'
+        ? (menu.options.find((option) => option.value === value)?.label ?? label)
+        : label;
+    return `${menu?.label ?? key}: ${shown}`;
+  };
 
   const percent = (count: number) =>
     data && data.totals.received > 0
@@ -86,7 +186,10 @@ export function ReportsPage() {
               onPress={() => {
                 setDownloading(true);
                 api
-                  .download(reportCsvUrl(from, to), `complaints-report-${from}-to-${to}.csv`)
+                  .download(
+                    reportCsvUrl(from, to, filters),
+                    `complaints-report-${from}-to-${to}.csv`,
+                  )
                   .catch((error: unknown) => toast.error(errorMessage(t, error)))
                   .finally(() => setDownloading(false));
               }}
@@ -99,6 +202,16 @@ export function ReportsPage() {
           </div>
         }
       />
+
+      <PageToolbar filters={toolbarFilters} />
+      {chips.length > 0 && (
+        <ResultBar
+          summary={t('reports.filtered')}
+          onClear={clearFilters}
+          clearLabel={t('lists.clearFilters')}
+          chips={chips}
+        />
+      )}
 
       <section
         aria-labelledby="report-period"
@@ -155,6 +268,13 @@ export function ReportsPage() {
               to: formatCalendarDate(data.to, i18n.language),
             })}
           </h2>
+          {data.filters.length > 0 && (
+            <p className="mt-1">
+              {t('reports.filteredBy', {
+                filters: data.filters.map((f) => filterText(f.key, f.value, f.label)).join('; '),
+              })}
+            </p>
+          )}
           <p className="text-ink-muted mt-1">
             {t('reports.generated', { time: formatDateTime(data.generatedAt, i18n.language) })}
           </p>

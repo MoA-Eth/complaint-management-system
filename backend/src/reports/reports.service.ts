@@ -4,11 +4,21 @@ import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { validationFailed } from '../common/validation.js';
 import { FINISHED_STATUSES } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { REPORT_FILTERS, type ReportPeriodDto } from './report-period.dto.js';
 
 /** Longest period one report may cover. */
 export const MAX_REPORT_DAYS = 3 * 366;
 
 const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
+
+const FILTER_NAMES: Record<(typeof REPORT_FILTERS)[number], string> = {
+  tipTypeId: 'Category',
+  workUnitId: 'Department',
+  status: 'Status',
+  priority: 'Priority',
+  assigneeId: 'Assigned to',
+  channel: 'Channel',
+};
 
 /**
  * Counts for complaints received in a period. Counts only: no names, phone numbers or free text,
@@ -17,6 +27,8 @@ const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 export interface ReportSummary {
   from: string;
   to: string;
+  /** The filters applied, with readable names (empty when none). */
+  filters: { key: (typeof REPORT_FILTERS)[number]; value: string; label: string }[];
   totals: {
     /** Received in the period. */
     received: number;
@@ -41,7 +53,8 @@ export interface ReportSummary {
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async summary(from: string, to: string, now = new Date()): Promise<ReportSummary> {
+  async summary(query: ReportPeriodDto, now = new Date()): Promise<ReportSummary> {
+    const { from, to } = query;
     const start = addisDayStart(from);
     const end = new Date(addisDayStart(to).getTime() + DAY_MS);
     const days = (end.getTime() - start.getTime()) / DAY_MS;
@@ -51,37 +64,82 @@ export class ReportsService {
     }
 
     const inPeriod: Prisma.ComplaintWhereInput = { receivedAt: { gte: start, lt: end } };
+    if (query.tipTypeId) inPeriod.tipTypes = { some: { categoryId: query.tipTypeId } };
+    if (query.workUnitId) inPeriod.workUnitId = query.workUnitId;
+    if (query.status) inPeriod.status = query.status;
+    if (query.priority) inPeriod.priority = query.priority;
+    if (query.assigneeId) inPeriod.assigneeId = query.assigneeId;
+    if (query.channel) inPeriod.channel = query.channel;
     const count = (where: Prisma.ComplaintWhereInput) =>
-      this.prisma.complaint.count({ where: { ...inPeriod, ...where } });
+      this.prisma.complaint.count({ where: { AND: [inPeriod, where] } });
 
-    const [received, open, resolved, rejected, anonymous, sensitive, average] = await Promise.all([
-      count({}),
-      count({ status: { notIn: FINISHED_STATUSES } }),
-      count({ status: { in: RESOLVED } }),
-      count({ status: 'REJECTED' }),
-      count({ isAnonymous: true }),
-      count({
-        tipTypes: {
-          some: {
-            category: { OR: [{ isSensitive: true }, { parent: { isSensitive: true } }] },
+    const [received, open, resolved, rejected, anonymous, sensitive, closedCases] =
+      await Promise.all([
+        count({}),
+        count({ status: { notIn: FINISHED_STATUSES } }),
+        count({ status: { in: RESOLVED } }),
+        count({ status: 'REJECTED' }),
+        count({ isAnonymous: true }),
+        count({
+          tipTypes: {
+            some: {
+              category: { OR: [{ isSensitive: true }, { parent: { isSensitive: true } }] },
+            },
           },
-        },
-      }),
-      this.prisma.$queryRaw<{ days: number | null }[]>`
-        SELECT AVG(EXTRACT(EPOCH FROM ("status_changed_at" - "received_at")) / 86400)::float8 AS days
-        FROM "complaint"
-        WHERE "received_at" >= ${start} AND "received_at" < ${end}
-          AND "status"::text IN ('RESOLVED', 'REFERRED', 'CLOSED')`,
-    ]);
+        }),
+        this.prisma.complaint.findMany({
+          where: { AND: [inPeriod, { status: { in: RESOLVED } }] },
+          select: { receivedAt: true, statusChangedAt: true },
+        }),
+      ]);
 
-    const averageDays = average[0]?.days;
+    const averageDays =
+      closedCases.length === 0
+        ? null
+        : closedCases.reduce(
+            (sum, row) => sum + (row.statusChangedAt.getTime() - row.receivedAt.getTime()),
+            0,
+          ) /
+          closedCases.length /
+          DAY_MS;
     return {
       from,
       to,
+      filters: await this.filterLabels(query),
       totals: { received, open, resolved, rejected, anonymous, sensitive },
       averageDaysToClose: averageDays == null ? null : Math.round(averageDays * 10) / 10,
       generatedAt: now.toISOString(),
     };
+  }
+
+  /** Readable names for the filters applied, for the page and the download. */
+  private async filterLabels(query: ReportPeriodDto): Promise<ReportSummary['filters']> {
+    const [category, unit, person] = await Promise.all([
+      query.tipTypeId
+        ? this.prisma.category.findUnique({ where: { id: query.tipTypeId } })
+        : undefined,
+      query.workUnitId
+        ? this.prisma.workUnit.findUnique({ where: { id: query.workUnitId } })
+        : undefined,
+      query.assigneeId
+        ? this.prisma.staffUser.findUnique({
+            where: { id: query.assigneeId },
+            select: { fullName: true },
+          })
+        : undefined,
+    ]);
+    const names: Record<(typeof REPORT_FILTERS)[number], string | undefined> = {
+      tipTypeId: category?.nameEn,
+      workUnitId: unit?.nameEn,
+      status: query.status,
+      priority: query.priority,
+      assigneeId: person?.fullName,
+      channel: query.channel,
+    };
+    return REPORT_FILTERS.flatMap((key) => {
+      const value = query[key];
+      return value ? [{ key, value, label: names[key] ?? value }] : [];
+    });
   }
 
   /** The summary as CSV (UTF-8 with a byte-order mark, so Excel reads it correctly). */
@@ -89,6 +147,7 @@ export class ReportsService {
     const rows: [string, string | number][] = [
       ['Period from', report.from],
       ['Period to', report.to],
+      ...report.filters.map(({ key, label }): [string, string] => [FILTER_NAMES[key], label]),
       ['Received', report.totals.received],
       ['Still open', report.totals.open],
       ['Resolved or closed', report.totals.resolved],

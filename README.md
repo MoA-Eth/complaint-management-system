@@ -98,6 +98,10 @@ Security in short:
   only its hash is stored.
 - Sessions end after 30 minutes without activity or 12 hours in total (`SESSION_IDLE_MINUTES`,
   `SESSION_MAX_HOURS`).
+- Uploaded files: up to 5 per upload, 10 MB each, PDF, JPG, PNG or Word (`UPLOAD_MAX_FILES`,
+  `UPLOAD_MAX_FILE_MB`, `UPLOAD_FILE_TYPES`). Each file is judged by its content, then scanned
+  by the ClamAV container before it is stored; if the scanner is down, uploads are refused until
+  it is back. Set `CLAMAV_HOST` empty to turn scanning off (development only).
 - Every API route needs a signed-in user unless it is marked public. Requests that change data
   must carry the app's `X-CMS-CSRF` header.
 - Sign-ins, password changes, user and category changes, and every opened case are written to

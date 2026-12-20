@@ -115,9 +115,12 @@ export function DashboardPage() {
         <div className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
             <HeroFigure label={t('dashboard.open')} value={dashboard.data.totals.open}>
+              <p className="text-ink-muted mt-2 text-sm">
+                {t('dashboard.ofTotal', { count: dashboard.data.totals.all })}
+              </p>
               {canOpenCases && <Link to="/app/complaints">{t('dashboard.openLink')}</Link>}
             </HeroFigure>
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
               <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />
               <StatTile
                 label={t('dashboard.last7')}
@@ -127,6 +130,16 @@ export function DashboardPage() {
                 label={t('dashboard.overdue')}
                 value={dashboard.data.totals.overdue}
                 note={t('dashboard.overdueNote')}
+              />
+              <StatTile
+                label={t('dashboard.escalated')}
+                value={dashboard.data.totals.escalated}
+                note={t('dashboard.escalatedNote')}
+              />
+              <StatTile
+                label={t('dashboard.closed')}
+                value={dashboard.data.totals.closed}
+                note={t('dashboard.closedNote')}
               />
               <StatTile
                 label={t('dashboard.anonymous')}

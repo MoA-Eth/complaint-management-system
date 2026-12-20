@@ -85,7 +85,7 @@ describe('validate', () => {
     ]);
     const withFiles = { ...valid, evidence: 'HAS_EVIDENCE' as const, files: [file('virus.exe')] };
     expect(validate(withFiles, t, NOW).files).toBe(
-      'virus.exe is not a PDF, JPG, PNG or Word (.docx) file',
+      'virus.exe is not one of these types: PDF, JPG, PNG, Word (.docx)',
     );
     // Files chosen before switching to "No" are not checked or sent.
     expect(validate({ ...withFiles, evidence: 'NO_EVIDENCE' }, t, NOW)).toEqual({});

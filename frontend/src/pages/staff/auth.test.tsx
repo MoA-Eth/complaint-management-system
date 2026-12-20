@@ -12,7 +12,16 @@ import {
 } from '@/test/render';
 
 const dashboard = {
-  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0, overdue: 0 },
+  totals: {
+    all: 0,
+    open: 0,
+    receivedToday: 0,
+    receivedLast7Days: 0,
+    anonymous: 0,
+    overdue: 0,
+    closed: 0,
+    escalated: 0,
+  },
   byPriority: [],
   byStatus: [],
   byChannel: [],

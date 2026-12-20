@@ -102,7 +102,7 @@ jobs:
             echo "JWT_SECRET=$(openssl rand -hex 32)"
           } > .env
       - name: Build and start the stack
-        run: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build --wait --wait-timeout 180
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build --wait --wait-timeout 180 nginx
       - name: Check the web app, API and database through Nginx
         run: |
           curl -fsS http://localhost:3010/ | grep -q '<div id="root">'

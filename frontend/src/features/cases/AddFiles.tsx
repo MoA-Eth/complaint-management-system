@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EVIDENCE_LIMITS } from '@/api/complaints';
+import { limitsText, useUploadLimits } from '@/api/complaints';
 import { useAddFiles } from '@/api/staff';
 import { SmallButton } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
@@ -11,6 +11,7 @@ import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 export function AddFiles({ complaintId }: { complaintId: string }) {
   const { t } = useTranslation();
   const add = useAddFiles(complaintId);
+  const limits = useUploadLimits();
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | undefined>();
 
@@ -38,11 +39,11 @@ export function AddFiles({ complaintId }: { complaintId: string }) {
       <FileUpload
         id="case-files"
         label={t('caseView.addFiles')}
-        hint={t('caseView.addFilesHint')}
+        hint={t('caseView.addFilesHint', limitsText(limits))}
         files={files}
         onChange={setFiles}
-        accept={EVIDENCE_LIMITS.extensions.join(',')}
-        maxFiles={EVIDENCE_LIMITS.files}
+        accept={limits.extensions.join(',')}
+        maxFiles={limits.files}
         error={error}
       />
       <SmallButton type="submit" isDisabled={add.isPending}>

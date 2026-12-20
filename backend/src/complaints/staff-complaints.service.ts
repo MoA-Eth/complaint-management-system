@@ -1,6 +1,5 @@
 import type { ReadStream } from 'node:fs';
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -33,7 +32,7 @@ import type {
   StaffWorkUnitRef,
 } from './dto/staff-complaint-views.js';
 import type { UploadedEvidence } from './complaints.service.js';
-import { cleanFileName, detectEvidenceKind } from './evidence-files.js';
+import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
 import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
@@ -162,6 +161,7 @@ export class StaffComplaintsService {
     private readonly store: EvidenceStore,
     private readonly levels: ServiceLevelsService,
     private readonly notifications: NotificationsService,
+    private readonly evidencePolicy: EvidencePolicy,
   ) {}
 
   async list(
@@ -443,6 +443,10 @@ export class StaffComplaintsService {
 
     const errors: Record<string, string[]> = {};
     if (rule.noteRequired && !dto.note) errors.note = ['Give the reason'];
+    // Reassigning (US-017): the reason is kept with the previous and new assignee.
+    if (dto.action === 'assign' && complaint.assigneeId && !dto.note) {
+      errors.note = ['Give the reason for reassigning'];
+    }
     if (dto.action === 'resolve' && complaint.decisionActions.includes('EXTERNAL_REFERRAL')) {
       to = 'REFERRED';
     }
@@ -681,19 +685,8 @@ export class StaffComplaintsService {
       });
     }
     if (files.length === 0) throw validationFailed({ files: ['Choose at least one file'] });
-    for (const file of files) {
-      if (file.size === 0 || !detectEvidenceKind(file.buffer, cleanFileName(file.originalname))) {
-        throw new BadRequestException({
-          code: 'VALIDATION_FAILED',
-          message: 'Check the files.',
-          errors: {
-            files: [
-              `${cleanFileName(file.originalname)} must be a PDF, JPG, PNG or Word (.docx) file`,
-            ],
-          },
-        });
-      }
-    }
+    const checked = await this.evidencePolicy.check(files);
+    if (checked.errors.length > 0) throw validationFailed({ files: checked.errors });
 
     const stored: { storageKey: string }[] = [];
     try {
@@ -704,13 +697,15 @@ export class StaffComplaintsService {
         sha256: string;
         storageKey: string;
       }[] = [];
-      for (const file of files) {
-        const name = cleanFileName(file.originalname);
-        const mediaType =
-          detectEvidenceKind(file.buffer, name)?.mediaType ?? 'application/octet-stream';
-        const result = await this.store.save(file.buffer);
+      for (const file of checked.files) {
+        const result = await this.store.save(file.bytes);
         stored.push(result);
-        saved.push({ name, mediaType, size: file.size, ...result });
+        saved.push({
+          name: file.originalName,
+          mediaType: file.kind.mediaType,
+          size: file.bytes.length,
+          ...result,
+        });
       }
       await this.prisma.$transaction(async (tx) => {
         for (const file of saved) {

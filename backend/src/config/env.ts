@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FILE_TYPES, type FileType } from '../complaints/evidence-files.js';
 
 const booleanString = z
   .enum(['true', 'false'])
@@ -36,6 +37,31 @@ export const envSchema = z.object({
   SESSION_COOKIE_SECURE: booleanString,
   /** Where evidence files sent with reports are stored. A private volume in Docker. */
   UPLOAD_DIR: z.string().min(1).default('uploads'),
+  /** Files per upload (US-005), 1-10. */
+  UPLOAD_MAX_FILES: z.coerce.number().int().min(1).max(10).default(5),
+  /** Largest file in MB, 1-50. Nginx allows 55 MB per request, so files × size should fit. */
+  UPLOAD_MAX_FILE_MB: z.coerce.number().int().min(1).max(50).default(10),
+  /** Accepted types, comma-separated, from: pdf, jpg, png, docx. */
+  UPLOAD_FILE_TYPES: z
+    .string()
+    .default(FILE_TYPES.join(','))
+    .transform((value, ctx) => {
+      const types = [...new Set(value.split(',').map((t) => t.trim().toLowerCase()))].filter(
+        Boolean,
+      );
+      const unknown = types.filter((t) => !(FILE_TYPES as readonly string[]).includes(t));
+      if (unknown.length > 0 || types.length === 0) {
+        ctx.addIssue({ code: 'custom', message: `Use some of: ${FILE_TYPES.join(', ')}` });
+        return z.NEVER;
+      }
+      return types as FileType[];
+    }),
+  /** ClamAV daemon that scans every uploaded file. Unset: files are not scanned (development). */
+  CLAMAV_HOST: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });

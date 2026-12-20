@@ -47,12 +47,48 @@ export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
 export const EVIDENCE_OPTIONS = ['HAS_EVIDENCE', 'NO_EVIDENCE', 'KNOWS_LOCATION'] as const;
 export type EvidenceOption = (typeof EVIDENCE_OPTIONS)[number];
 
-/** Mirrors backend/src/complaints/evidence-files.ts. */
-export const EVIDENCE_LIMITS = {
+export interface UploadLimits {
+  files: number;
+  bytes: number;
+  extensions: readonly string[];
+}
+
+/** The API's defaults, used until its configured limits have loaded. */
+export const EVIDENCE_LIMITS: UploadLimits = {
   files: 5,
   bytes: 10 * 1024 * 1024,
   extensions: ['.pdf', '.jpg', '.jpeg', '.png', '.docx'],
-} as const;
+};
+
+/** How many files of which types and size can be attached (set by the Ministry, US-005). */
+export function useUploadLimits(): UploadLimits {
+  const limits = useQuery({
+    queryKey: ['public', 'upload-limits'],
+    queryFn: () => api.get<UploadLimits>('/public/complaints/upload-limits'),
+    staleTime: 10 * 60_000,
+  });
+  return limits.data ?? EVIDENCE_LIMITS;
+}
+
+const TYPE_NAMES: Record<string, string> = {
+  '.pdf': 'PDF',
+  '.jpg': 'JPG',
+  '.jpeg': 'JPG',
+  '.png': 'PNG',
+  '.docx': 'Word (.docx)',
+};
+
+/** The values the file hints and errors show: {{max}}, {{mb}} and {{types}}. */
+export function limitsText(limits: UploadLimits, language = 'en') {
+  const names = [
+    ...new Set(limits.extensions.map((ext) => TYPE_NAMES[ext] ?? ext.slice(1).toUpperCase())),
+  ];
+  return {
+    max: limits.files,
+    mb: Math.round(limits.bytes / 1024 / 1024),
+    types: names.join(language.startsWith('am') ? '፣ ' : ', '),
+  };
+}
 
 /** The answers on the complaint form. Sent as JSON next to the evidence files. */
 export interface SubmitComplaintRequest {

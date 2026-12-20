@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, NetworkError } from '@/api/client';
-import { EVIDENCE_LIMITS, useReplyComplaint, type PublicComplaintStatus } from '@/api/complaints';
+import {
+  limitsText,
+  useReplyComplaint,
+  useUploadLimits,
+  type PublicComplaintStatus,
+} from '@/api/complaints';
 import { Button } from '@/components/ui/Button';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { FileUpload } from '@/components/ui/FileUpload';
@@ -20,8 +25,9 @@ export function InfoRequestReply({
   trackingCode: string;
   onAnswered: (next: PublicComplaintStatus) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const send = useReplyComplaint();
+  const limits = useUploadLimits();
   const [message, setMessage] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<{ reply?: string; replyFiles?: string }>({});
@@ -45,6 +51,8 @@ export function InfoRequestReply({
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'NOT_AWAITING_INFORMATION') {
             setFailure(t('track.notWaiting'));
+          } else if (error instanceof ApiError && error.code === 'SCAN_UNAVAILABLE') {
+            setFailure(t('errors.scanUnavailable'));
           } else if (error instanceof ApiError && error.status === 400) {
             setErrors({
               reply: error.fieldErrors.message?.[0],
@@ -87,11 +95,11 @@ export function InfoRequestReply({
         <FileUpload
           id="replyFiles"
           label={t('track.replyFiles')}
-          hint={t('track.replyFilesHint')}
+          hint={t('track.replyFilesHint', limitsText(limits, i18n.language))}
           files={files}
           onChange={setFiles}
-          accept={EVIDENCE_LIMITS.extensions.join(',')}
-          maxFiles={EVIDENCE_LIMITS.files}
+          accept={limits.extensions.join(',')}
+          maxFiles={limits.files}
           error={errors.replyFiles}
         />
         <Button type="submit" isDisabled={send.isPending}>

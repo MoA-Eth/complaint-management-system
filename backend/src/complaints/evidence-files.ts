@@ -1,16 +1,43 @@
-/** Evidence files a reporter can attach (form question 7). */
-export const MAX_EVIDENCE_FILES = 5;
-export const MAX_EVIDENCE_FILE_BYTES = 10 * 1024 * 1024;
+/**
+ * The most an upload request may carry, whatever the settings say. The limits that apply are
+ * UPLOAD_MAX_FILES and UPLOAD_MAX_FILE_MB, checked by EvidencePolicy; these only bound the memory
+ * an upload can take before it is checked.
+ */
+export const MAX_EVIDENCE_FILES = 10;
+export const MAX_EVIDENCE_FILE_BYTES = 50 * 1024 * 1024;
+
+/** The file types the system understands; UPLOAD_FILE_TYPES picks which are accepted. */
+export const FILE_TYPES = ['pdf', 'jpg', 'png', 'docx'] as const;
+export type FileType = (typeof FILE_TYPES)[number];
+
+export const FILE_TYPE_EXTENSIONS: Record<FileType, string[]> = {
+  pdf: ['.pdf'],
+  jpg: ['.jpg', '.jpeg'],
+  png: ['.png'],
+  docx: ['.docx'],
+};
+export const FILE_TYPE_NAMES: Record<FileType, string> = {
+  pdf: 'PDF',
+  jpg: 'JPG',
+  png: 'PNG',
+  docx: 'Word (.docx)',
+};
 
 export interface EvidenceKind {
+  type: FileType;
   mediaType: string;
   extensions: readonly string[];
 }
 
-const PDF: EvidenceKind = { mediaType: 'application/pdf', extensions: ['.pdf'] };
-const PNG: EvidenceKind = { mediaType: 'image/png', extensions: ['.png'] };
-const JPEG: EvidenceKind = { mediaType: 'image/jpeg', extensions: ['.jpg', '.jpeg'] };
+const PDF: EvidenceKind = { type: 'pdf', mediaType: 'application/pdf', extensions: ['.pdf'] };
+const PNG: EvidenceKind = { type: 'png', mediaType: 'image/png', extensions: ['.png'] };
+const JPEG: EvidenceKind = {
+  type: 'jpg',
+  mediaType: 'image/jpeg',
+  extensions: ['.jpg', '.jpeg'],
+};
 const DOCX: EvidenceKind = {
+  type: 'docx',
   mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   extensions: ['.docx'],
 };

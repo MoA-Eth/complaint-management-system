@@ -303,7 +303,7 @@ describe('Web complaint intake and tracking (real database)', () => {
         { name: 'invoice.pdf', bytes: Buffer.from('<html>not a pdf</html>') },
       ]).expect(400);
       expect(fake.body.errors.files).toEqual([
-        'invoice.pdf is not a PDF, JPG, PNG or Word (.docx) file, or it is empty',
+        'invoice.pdf is empty or not one of these types: PDF, JPG, PNG, Word (.docx)',
       ]);
 
       const unexpected = await send({ evidence: 'NO_EVIDENCE' }, [

@@ -24,7 +24,7 @@ export class ReportsController {
   @Get('summary')
   @ApiOperation({ summary: 'Complaint counts for a period' })
   summary(@Query() query: ReportPeriodDto): Promise<ReportSummary> {
-    return this.reports.summary(query.from, query.to);
+    return this.reports.summary(query);
   }
 
   @Get('summary.csv')
@@ -38,14 +38,19 @@ export class ReportsController {
     @ReqMeta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ): Promise<string> {
-    const report = await this.reports.summary(query.from, query.to);
+    const report = await this.reports.summary(query);
     await this.audit.record(this.prisma, {
       actorType: 'STAFF',
       actorId: staff.id,
       action: 'report.downloaded',
       entityType: 'report',
       entityId: 'summary',
-      after: { from: query.from, to: query.to, format: 'csv' },
+      after: {
+        from: query.from,
+        to: query.to,
+        filters: Object.fromEntries(report.filters.map((f) => [f.key, f.value])),
+        format: 'csv',
+      },
       meta,
     });
     // Both dates passed validation as YYYY-MM-DD, so the name needs no escaping.

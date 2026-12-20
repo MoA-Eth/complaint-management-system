@@ -17,6 +17,10 @@ export interface DashboardSummary {
     anonymous: number;
     /** Open cases past their target date. */
     overdue: number;
+    /** Cases no longer open. */
+    closed: number;
+    /** Open cases escalated for being overdue. */
+    escalated: number;
   };
   /** Open cases by priority; null for those not registered yet. */
   byPriority: { priority: Priority | null; count: number }[];
@@ -54,9 +58,20 @@ export function useDashboard(filters: DashboardFilters = {}, enabled = true) {
 // ---- Reports ------------------------------------------------------------------------------
 
 /** Counts for complaints received in a period; never names or phone numbers. */
+export const REPORT_FILTERS = [
+  'tipTypeId',
+  'workUnitId',
+  'status',
+  'priority',
+  'assigneeId',
+  'channel',
+] as const;
+export type ReportFilters = Partial<Record<(typeof REPORT_FILTERS)[number], string>>;
+
 export interface ReportSummary {
   from: string;
   to: string;
+  filters: { key: (typeof REPORT_FILTERS)[number]; value: string; label: string }[];
   totals: {
     received: number;
     open: number;
@@ -69,18 +84,24 @@ export interface ReportSummary {
   generatedAt: string;
 }
 
-export function useReportSummary(from: string, to: string, enabled: boolean) {
+export function useReportSummary(
+  from: string,
+  to: string,
+  filters: ReportFilters,
+  enabled: boolean,
+) {
   return useQuery({
-    queryKey: ['staff', 'reports', 'summary', from, to],
-    queryFn: () => api.get<ReportSummary>(withQuery('/staff/reports/summary', { from, to })),
+    queryKey: ['staff', 'reports', 'summary', from, to, filters],
+    queryFn: () =>
+      api.get<ReportSummary>(withQuery('/staff/reports/summary', { from, to, ...filters })),
     enabled,
     placeholderData: keepPreviousData,
   });
 }
 
 /** The CSV download. The API records each download in the audit log. */
-export const reportCsvUrl = (from: string, to: string) =>
-  `/api${withQuery('/staff/reports/summary.csv', { from, to })}`;
+export const reportCsvUrl = (from: string, to: string, filters: ReportFilters = {}) =>
+  `/api${withQuery('/staff/reports/summary.csv', { from, to, ...filters })}`;
 
 // ---- Complaints ---------------------------------------------------------------------------
 

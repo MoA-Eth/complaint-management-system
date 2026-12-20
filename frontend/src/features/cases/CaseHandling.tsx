@@ -98,11 +98,14 @@ function ActionForm({
   );
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
+  // Reassigning needs a reason (US-017).
+  const reassigning = action === 'assign' && Boolean(complaint.assignee);
+  const noteNeeded = needsNote(action) || reassigning;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const found: Partial<Record<Field, string>> = {};
-    if (needsNote(action) && !values.note.trim()) found.note = t('caseActions.noteError');
+    if (noteNeeded && !values.note.trim()) found.note = t('caseActions.noteError');
     if (action === 'assign') {
       if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
     }
@@ -300,9 +303,15 @@ function ActionForm({
 
       <TextField
         id="case-note"
-        label={needsNote(action) ? t(`caseActions.${action}.noteLabel`) : t('caseActions.note')}
+        label={
+          reassigning
+            ? t('caseActions.reassignReason')
+            : needsNote(action)
+              ? t(`caseActions.${action}.noteLabel`)
+              : t('caseActions.note')
+        }
         hint={t('caseActions.noteHint')}
-        optional={!needsNote(action)}
+        optional={!noteNeeded}
         value={values.note}
         onChange={set('note')}
         multiline

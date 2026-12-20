@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -30,19 +31,29 @@ import { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
+import { EvidencePolicy, type UploadLimits } from './evidence-policy.js';
 
 @ApiTags('Public portal')
 @Public()
 @Controller('public/complaints')
 export class PublicComplaintsController {
-  constructor(private readonly complaints: ComplaintsService) {}
+  constructor(
+    private readonly complaints: ComplaintsService,
+    private readonly evidencePolicy: EvidencePolicy,
+  ) {}
+
+  @Get('upload-limits')
+  @ApiOperation({ summary: 'How many files of which types and size can be attached' })
+  uploadLimits(): UploadLimits {
+    return this.evidencePolicy.limits;
+  }
 
   // Generous enough for a shared office or internet café connection, low enough to stop floods.
   @Post()
   @Throttle({ default: { limit: 10, ttl: 10 * 60_000 } })
   @UseInterceptors(
     FilesInterceptor('files', MAX_EVIDENCE_FILES, {
-      // Held in memory: at most 5 × 10 MB, checked, then written to private storage.
+      // Held in memory, checked against the configured limits, then written to private storage.
       limits: {
         fileSize: MAX_EVIDENCE_FILE_BYTES,
         files: MAX_EVIDENCE_FILES,

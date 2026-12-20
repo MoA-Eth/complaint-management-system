@@ -61,10 +61,34 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: ${TZ:-Africa/Addis_Ababa}
       APP_ENV: ${APP_ENV:-prod}
+      # Sign-in protection (NFR-002)
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-12}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-12}
+      # Uploaded files (US-005); every file is scanned by ClamAV before it is stored
+      UPLOAD_MAX_FILES: ${UPLOAD_MAX_FILES:-5}
+      UPLOAD_MAX_FILE_MB: ${UPLOAD_MAX_FILE_MB:-10}
+      UPLOAD_FILE_TYPES: ${UPLOAD_FILE_TYPES:-pdf,jpg,png,docx}
+      CLAMAV_HOST: ${CLAMAV_HOST-clamav}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
     volumes:
       - cms_uploads:/app/uploads
     expose:
       - "5010"
+
+  # Virus scanner for uploaded files. Downloads its signatures on first start (a few minutes)
+  # and keeps them up to date; needs about 1.5 GB of memory.
+  clamav:
+    image: clamav/clamav:stable
+    container_name: cms-clamav
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - cms_clamav_db:/var/lib/clamav
+    expose:
+      - "3310"
 
   nginx:
     build:
@@ -90,3 +114,4 @@ services:
 volumes:
   cms_db_data:
   cms_uploads:
+  cms_clamav_db:

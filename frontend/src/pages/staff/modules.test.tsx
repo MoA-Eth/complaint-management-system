@@ -74,6 +74,8 @@ describe('dashboard', () => {
           receivedLast7Days: 31,
           anonymous: 30,
           overdue: 3,
+          closed: 33,
+          escalated: 1,
         },
         byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],

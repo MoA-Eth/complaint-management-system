@@ -1,6 +1,8 @@
 import type { TFunction } from 'i18next';
 import {
   EVIDENCE_LIMITS,
+  limitsText,
+  type UploadLimits,
   type EvidenceOption,
   type IncidentStatus,
   type SubmitComplaintRequest,
@@ -133,20 +135,30 @@ export function today(now = new Date()): string {
 const extensionOf = (name: string) => name.slice(name.lastIndexOf('.')).toLowerCase();
 
 /** The first problem with the chosen files, if any. The API checks the content again. */
-export function fileProblem(files: File[], t: TFunction): string | undefined {
-  if (files.length > EVIDENCE_LIMITS.files) return t('errors.filesTooMany');
+export function fileProblem(
+  files: File[],
+  t: TFunction,
+  limits: UploadLimits = EVIDENCE_LIMITS,
+): string | undefined {
+  const text = limitsText(limits);
+  if (files.length > limits.files) return t('errors.filesTooMany', text);
   for (const file of files) {
-    if (!isOneOf(EVIDENCE_LIMITS.extensions, extensionOf(file.name)))
-      return t('errors.fileType', { name: file.name });
+    if (!isOneOf(limits.extensions, extensionOf(file.name)))
+      return t('errors.fileType', { ...text, name: file.name });
     if (file.size === 0) return t('errors.fileEmpty', { name: file.name });
-    if (file.size > EVIDENCE_LIMITS.bytes) return t('errors.fileTooBig', { name: file.name });
+    if (file.size > limits.bytes) return t('errors.fileTooBig', { ...text, name: file.name });
   }
   return undefined;
 }
 
 const tooLong = (value: string, limit: number) => value.trim().length > limit;
 
-export function validate(form: ComplaintForm, t: TFunction, now = new Date()): FormErrors {
+export function validate(
+  form: ComplaintForm,
+  t: TFunction,
+  now = new Date(),
+  limits: UploadLimits = EVIDENCE_LIMITS,
+): FormErrors {
   const errors: FormErrors = {};
 
   if (form.tipTypeIds.length === 0 && !form.otherSelected) errors.tipTypeIds = t('errors.tipTypes');
@@ -176,7 +188,7 @@ export function validate(form: ComplaintForm, t: TFunction, now = new Date()): F
   if (form.evidence !== 'NO_EVIDENCE' && tooLong(form.evidenceNote, LIMITS.evidenceNote))
     errors.evidenceNote = t('errors.evidenceNote');
   if (form.evidence === 'HAS_EVIDENCE') {
-    const problem = fileProblem(form.files, t);
+    const problem = fileProblem(form.files, t, limits);
     if (problem) errors.files = problem;
   }
   if (!form.hasWitnesses) errors.hasWitnesses = t('errors.hasWitnesses');

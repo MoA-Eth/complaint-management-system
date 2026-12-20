@@ -907,7 +907,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const logged = await prisma.auditLog.findFirstOrThrow({
         where: { action: 'report.downloaded', actorId: officerUser.id },
       });
-      expect(logged.after).toEqual({ from: day, to: day, format: 'csv' });
+      expect(logged.after).toEqual({ from: day, to: day, filters: {}, format: 'csv' });
     });
 
     it('rejects a period that ends before it starts', async () => {

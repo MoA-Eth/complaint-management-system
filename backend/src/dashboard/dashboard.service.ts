@@ -23,6 +23,10 @@ export interface DashboardSummary {
     anonymous: number;
     /** Open cases past their target date. */
     overdue: number;
+    /** Cases no longer open: resolved, referred, closed, rejected or duplicates. */
+    closed: number;
+    /** Open cases escalated automatically for being overdue. */
+    escalated: number;
   };
   /** Open cases by priority; null for those not registered yet. */
   byPriority: { priority: Priority | null; count: number }[];
@@ -54,14 +58,18 @@ export class DashboardService {
     const weekStart = new Date(todayStart.getTime() - 6 * DAY_MS);
     const trendStart = new Date(todayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
 
-    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue] = await Promise.all([
-      this.prisma.complaint.count({ where: base }),
-      this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
-      this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
-      this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
-      this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
-      this.prisma.complaint.count({ where: and(overdueWhere(now)) }),
-    ]);
+    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue, escalated] =
+      await Promise.all([
+        this.prisma.complaint.count({ where: base }),
+        this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
+        this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
+        this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
+        this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
+        this.prisma.complaint.count({ where: and(overdueWhere(now)) }),
+        this.prisma.complaint.count({
+          where: and({ status: { notIn: FINISHED_STATUSES }, escalatedAt: { not: null } }),
+        }),
+      ]);
     const byPriority = await this.prisma.complaint.groupBy({
       by: ['priority'],
       where: and({ status: { notIn: FINISHED_STATUSES } }),
@@ -110,7 +118,16 @@ export class DashboardService {
 
     const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
     return {
-      totals: { all, open, receivedToday, receivedLast7Days, anonymous, overdue },
+      totals: {
+        all,
+        open,
+        receivedToday,
+        receivedLast7Days,
+        anonymous,
+        overdue,
+        closed: all - open,
+        escalated,
+      },
       byPriority: byPriority
         .map((row) => ({ priority: row.priority, count: row._count._all }))
         .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)),

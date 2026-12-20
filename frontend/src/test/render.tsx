@@ -42,6 +42,14 @@ type Handler = (body: unknown) => { status: number; body: unknown };
 /** Requests every staff page makes in the background (the notification bell). */
 const BACKGROUND: Record<string, Handler> = {
   'GET /api/staff/notifications': () => ({ status: 200, body: { items: [], unread: 0 } }),
+  'GET /api/public/complaints/upload-limits': () => ({
+    status: 200,
+    body: {
+      files: 5,
+      bytes: 10 * 1024 * 1024,
+      extensions: ['.pdf', '.jpg', '.jpeg', '.png', '.docx'],
+    },
+  }),
 };
 
 export function mockApi(handlers: Record<string, Handler>) {

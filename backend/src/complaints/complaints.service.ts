@@ -19,12 +19,8 @@ import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-
 import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import type { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
-import {
-  cleanFileName,
-  detectEvidenceKind,
-  MAX_EVIDENCE_FILES,
-  type EvidenceKind,
-} from './evidence-files.js';
+import type { EvidenceKind } from './evidence-files.js';
+import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
 import { FINISHED_STATUSES } from './sla.js';
 import {
@@ -79,6 +75,7 @@ export class ComplaintsService {
     private readonly workUnits: WorkUnitsService,
     private readonly store: EvidenceStore,
     private readonly notifications: NotificationsService,
+    private readonly evidencePolicy: EvidencePolicy,
   ) {}
 
   /**
@@ -240,16 +237,10 @@ export class ComplaintsService {
     if (files.length > 0 && dto.evidence !== 'HAS_EVIDENCE') {
       errors.files = ['Attach files only if you answered that you have evidence'];
     }
-    for (const file of files) {
-      const originalName = cleanFileName(file.originalname);
-      const kind = file.size > 0 ? detectEvidenceKind(file.buffer, originalName) : null;
-      if (!kind) {
-        (errors.files ??= []).push(
-          `${originalName} is not a PDF, JPG, PNG or Word (.docx) file, or it is empty`,
-        );
-      } else {
-        evidence.push({ originalName, kind, bytes: file.buffer });
-      }
+    if (files.length > 0 && !errors.files) {
+      const checked = await this.evidencePolicy.check(files);
+      if (checked.errors.length > 0) errors.files = checked.errors;
+      evidence.push(...checked.files);
     }
 
     if (Object.keys(errors).length > 0 || !tipTypes || !workUnit) throw validationFailed(errors);
@@ -309,23 +300,9 @@ export class ComplaintsService {
         message: 'We are not waiting for information on this report.',
       });
     }
-    const evidence: { originalName: string; kind: EvidenceKind; bytes: Buffer }[] = [];
-    const errors: FieldErrors = {};
-    if (files.length > MAX_EVIDENCE_FILES) {
-      errors.files = [`Attach up to ${MAX_EVIDENCE_FILES} files`];
-    }
-    for (const file of files) {
-      const originalName = cleanFileName(file.originalname);
-      const kind = file.size > 0 ? detectEvidenceKind(file.buffer, originalName) : null;
-      if (!kind) {
-        (errors.files ??= []).push(
-          `${originalName} is not a PDF, JPG, PNG or Word (.docx) file, or it is empty`,
-        );
-      } else {
-        evidence.push({ originalName, kind, bytes: file.buffer });
-      }
-    }
-    if (Object.keys(errors).length > 0) throw validationFailed(errors);
+    const checked = await this.evidencePolicy.check(files);
+    if (checked.errors.length > 0) throw validationFailed({ files: checked.errors });
+    const evidence: { originalName: string; kind: EvidenceKind; bytes: Buffer }[] = checked.files;
 
     const stored: StoredFile[] = [];
     const now = new Date();
