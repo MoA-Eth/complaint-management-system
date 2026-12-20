@@ -31,7 +31,6 @@ import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priori
 const NOTE_REQUIRED = [
   'reject',
   'mark_duplicate',
-  'await_info',
   'return',
   'reopen',
   'decide',
@@ -112,6 +111,9 @@ function ActionForm({
       if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
       if (!values.response.trim()) found.response = t('caseActions.responseError');
     }
+    if (action === 'await_info' && !values.response.trim()) {
+      found.response = t('caseActions.await_info.questionError');
+    }
     if (action === 'decide') {
       if (!outcome) found.outcome = t('decision.outcomeError');
       if (outcome === 'UPHELD' && decisionActions.length === 0) {
@@ -130,7 +132,7 @@ function ActionForm({
         ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
-        ...(['propose', 'reject', 'mark_duplicate', 'decide'].includes(action)
+        ...(['propose', 'reject', 'mark_duplicate', 'decide', 'await_info'].includes(action)
           ? { response: values.response.trim() || undefined }
           : {}),
         ...(action === 'decide' && outcome
@@ -309,6 +311,20 @@ function ActionForm({
         error={errors.note}
       />
 
+      {action === 'await_info' && (
+        <TextField
+          id="case-response"
+          label={t('caseActions.await_info.questionLabel')}
+          hint={t('caseActions.await_info.questionHint')}
+          value={values.response}
+          onChange={set('response')}
+          multiline
+          rows={4}
+          maxLength={2000}
+          error={errors.response}
+        />
+      )}
+
       {action === 'decide' && (
         <TextField
           id="case-response"
@@ -444,6 +460,21 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           <dt className="text-ink-muted text-sm">{t('caseView.assignee')}</dt>
           <dd>{complaint.assignee?.name ?? t('caseView.notAssigned')}</dd>
         </div>
+        {complaint.escalatedAt && (
+          <div>
+            <dd className="text-error font-semibold">
+              {t('caseView.escalated', {
+                date: formatDateTime(complaint.escalatedAt, i18n.language),
+              })}
+            </dd>
+          </div>
+        )}
+        {complaint.infoRequest && (
+          <div>
+            <dt className="text-ink-muted text-sm">{t('caseView.waitingFor')}</dt>
+            <dd className="break-words whitespace-pre-wrap">{complaint.infoRequest}</dd>
+          </div>
+        )}
         {complaint.resolution.resolvedAt && (
           <div>
             <dt className="text-ink-muted text-sm">{t('caseView.resolvedAt')}</dt>
@@ -575,6 +606,35 @@ export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail 
           <p className="break-words whitespace-pre-wrap">{response}</p>
         </>
       )}
+    </section>
+  );
+}
+
+/** What we asked the complainant and what they answered from the tracking page. */
+export function CaseReplies({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  if (complaint.replies.length === 0) return null;
+  return (
+    <section aria-labelledby="case-replies" className="mb-8">
+      <h2 id="case-replies" className="mb-3 text-lg font-bold">
+        {t('caseView.replies')}
+      </h2>
+      <ul className="space-y-3">
+        {complaint.replies.map((reply) => (
+          <li
+            key={reply.id}
+            className="border-line-soft rounded-[var(--radius-control)] border px-4 py-3"
+          >
+            <p className="text-ink-muted text-sm">
+              {formatDateTime(reply.createdAt, i18n.language)}
+            </p>
+            <p className="text-ink-muted mt-2 text-sm font-semibold">{t('caseView.question')}</p>
+            <p className="break-words whitespace-pre-wrap">{reply.question}</p>
+            <p className="text-ink-muted mt-2 text-sm font-semibold">{t('caseView.answer')}</p>
+            <p className="break-words whitespace-pre-wrap">{reply.body}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

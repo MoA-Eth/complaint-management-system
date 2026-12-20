@@ -18,6 +18,12 @@ enum NotificationKind {
   DECISION_MADE
   /// An executive asked for more investigation (to the investigator).
   MORE_INVESTIGATION
+  /// Most of the time to a case's target date has passed.
+  DUE_SOON
+  /// A case passed its target date (to the investigator, officers and executives).
+  OVERDUE
+  /// The complainant answered a request for information.
+  INFO_RECEIVED
 
   @@map("notification_kind")
 }

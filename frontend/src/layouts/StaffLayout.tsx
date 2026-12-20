@@ -14,6 +14,7 @@ import {
   SearchField,
 } from 'react-aria-components';
 import { NotificationBell } from '@/components/staff/NotificationBell';
+import { useLiveNotifications } from '@/features/notifications/useLiveNotifications';
 import { ToastRegion } from '@/components/staff/Toasts';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
@@ -532,6 +533,7 @@ export function StaffLayout() {
     return () => step(-1);
   }, []);
   const slot = useMemo(() => ({ element: slotElement, claim }), [slotElement, claim]);
+  useLiveNotifications(Boolean(me.data && !me.data.user.mustChangePassword));
 
   if (me.isPending) return <PageLoading />;
   if (me.isError) return <RouteErrorPage />;

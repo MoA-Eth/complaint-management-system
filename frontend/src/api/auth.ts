@@ -18,6 +18,8 @@ export interface StaffUser {
 export interface Me {
   user: StaffUser;
   sessionExpiresAt: string;
+  /** Shortest password allowed (server setting). */
+  passwordMinLength?: number;
 }
 
 export { ME_KEY };

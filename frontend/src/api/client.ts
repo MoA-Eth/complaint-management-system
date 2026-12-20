@@ -43,8 +43,15 @@ export function withQuery(path: string, query?: Query): string {
   return search ? `${path}?${search}` : path;
 }
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  background = false,
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  // Refreshes the app makes by itself: they must not keep an idle session alive.
+  if (background) headers['X-CMS-Background'] = '1';
   const isForm = body instanceof FormData;
   // The browser sets the multipart Content-Type (with its boundary) for FormData.
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
@@ -126,6 +133,9 @@ async function download(url: string, fallbackName: string): Promise<void> {
 export const api = {
   download,
   get: <T>(path: string, query?: Query) => request<T>('GET', withQuery(path, query)),
+  /** A GET the app makes by itself (polling); it does not count as the user being active. */
+  background: <T>(path: string, query?: Query) =>
+    request<T>('GET', withQuery(path, query), undefined, true),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),

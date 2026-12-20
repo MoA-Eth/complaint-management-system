@@ -74,6 +74,8 @@ const base = {
   allowedActions: [] as string[],
   canAddNote: true,
   canAddFiles: false,
+  infoRequest: null,
+  replies: [],
   history: [],
 };
 const CASE = `GET /api/staff/complaints/${base.id}`;

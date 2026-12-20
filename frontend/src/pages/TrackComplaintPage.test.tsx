@@ -11,6 +11,7 @@ const status = {
   workUnit: { en: 'Finance and Procurement', am: null },
   expectedResolutionAt: null,
   response: null,
+  infoRequest: null,
 };
 
 async function lookUp(

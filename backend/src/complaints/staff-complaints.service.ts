@@ -16,6 +16,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { CASE_MANAGERS, IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
+import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
@@ -34,6 +35,7 @@ import type {
 import type { UploadedEvidence } from './complaints.service.js';
 import { cleanFileName, detectEvidenceKind } from './evidence-files.js';
 import { EvidenceStore } from './evidence-store.js';
+import { normalizeEthiopianMobile } from './phone.js';
 import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
@@ -84,6 +86,10 @@ function listItem(complaint: ListRow): StaffComplaintListItem {
     dueAt: complaint.dueAt?.toISOString() ?? null,
     overdue: isOverdue(complaint, new Date()),
     slaPaused: complaint.slaPausedAt !== null,
+    escalatedAt:
+      complaint.escalatedAt && !FINISHED_STATUSES.includes(complaint.status)
+        ? complaint.escalatedAt.toISOString()
+        : null,
   };
 }
 
@@ -100,6 +106,12 @@ export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   if (actor.role === 'INVESTIGATOR') return { assigneeId: actor.id };
   return {};
 }
+
+/** A new target date: warnings and escalation start over. */
+const NEW_TARGET_DATE = {
+  slaWarnedAt: null,
+  escalatedAt: null,
+} satisfies Prisma.ComplaintUncheckedUpdateInput;
 
 const NO_DECISION = {
   decisionOutcome: null,
@@ -165,6 +177,22 @@ export class StaffComplaintsService {
     if (query.q) {
       const text = { contains: query.q, mode: 'insensitive' as const };
       filters.OR = [{ referenceNumber: text }, { description: text }, { suspectNames: text }];
+      // Who reported it, for those allowed to see it. Confidential reports keep the name, so
+      // they are found too; anonymous ones have nothing to match.
+      if (!IDENTITY_HIDDEN_ROLES.includes(actor.role)) {
+        const phone = normalizeEthiopianMobile(query.q);
+        filters.OR.push(
+          { complainantName: text },
+          { complainantEmail: text },
+          phone ? { complainantPhone: phone } : { complainantPhone: text },
+        );
+      }
+    }
+    if (query.from || query.to) {
+      filters.receivedAt = {
+        ...(query.from ? { gte: addisDayStart(query.from) } : {}),
+        ...(query.to ? { lt: new Date(addisDayStart(query.to).getTime() + DAY_MS) } : {}),
+      };
     }
     if (query.assignee === 'me') filters.assigneeId = actor.id;
     if (query.assignee === 'none') filters.assigneeId = null;
@@ -203,6 +231,7 @@ export class StaffComplaintsService {
           orderBy: { createdAt: 'asc' },
           include: { uploadedBy: { select: { id: true, fullName: true } } },
         },
+        replies: { orderBy: { createdAt: 'asc' } },
         notes: {
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, fullName: true } } },
@@ -296,6 +325,13 @@ export class StaffComplaintsService {
         body: note.body,
         author: personRef(note.author),
         createdAt: note.createdAt.toISOString(),
+      })),
+      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+      replies: complaint.replies.map((reply) => ({
+        id: reply.id,
+        question: reply.question,
+        body: reply.body,
+        createdAt: reply.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
       canAddNote: NOTE_WRITERS.includes(actor.role),
@@ -440,9 +476,15 @@ export class StaffComplaintsService {
         errors.priority = ['Choose a priority'];
       }
     }
-    if (dto.action === 'await_info') data.slaPausedAt = now;
+    if (dto.action === 'await_info') {
+      if (!dto.response) errors.response = ['Write what you need from the complainant'];
+      data.slaPausedAt = now;
+      data.infoRequest = dto.response;
+    }
+    if (dto.action === 'resume') data.infoRequest = null;
     if (dto.action === 'resume' && complaint.slaPausedAt) {
       data.slaPausedAt = null;
+      Object.assign(data, NEW_TARGET_DATE);
       if (complaint.dueAt) {
         data.dueAt = new Date(
           complaint.dueAt.getTime() + (now.getTime() - complaint.slaPausedAt.getTime()),
@@ -451,6 +493,7 @@ export class StaffComplaintsService {
     }
     if (dto.action === 'reopen') {
       data.slaPausedAt = null;
+      Object.assign(data, NEW_TARGET_DATE);
       data.dueAt = await this.levels.dueDate(this.prisma, complaint.priority ?? 'MEDIUM', now);
     }
     if (dto.action === 'resolve') data.resolvedAt = now;
@@ -585,7 +628,7 @@ export class StaffComplaintsService {
         : complaint.receivedAt;
     const dueAt = await this.levels.dueDate(this.prisma, priority, from);
     await this.prisma.$transaction(async (tx) => {
-      await tx.complaint.update({ where: { id }, data: { priority, dueAt } });
+      await tx.complaint.update({ where: { id }, data: { priority, dueAt, ...NEW_TARGET_DATE } });
       await this.audit.record(tx, {
         actorType: 'STAFF',
         actorId: actor.id,

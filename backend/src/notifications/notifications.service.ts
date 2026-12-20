@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { NotificationKind, Prisma } from '../../generated/prisma/index.js';
+import type { Notification, NotificationKind, Prisma } from '../../generated/prisma/index.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { EXECUTIVES } from '../auth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -17,6 +17,15 @@ export interface NotificationList {
   items: StaffNotification[];
   unread: number;
 }
+
+const view = (row: Notification): StaffNotification => ({
+  id: row.id,
+  kind: row.kind,
+  complaintId: row.complaintId,
+  referenceNumber: row.referenceNumber,
+  createdAt: row.createdAt.toISOString(),
+  read: row.readAt !== null,
+});
 
 /** How many recent notifications the bell shows. */
 const SHOWN = 30;
@@ -76,6 +85,16 @@ export class NotificationsService {
     return users.map((user) => user.id);
   }
 
+  /** This person's notifications newer than the given one (or time), oldest first. */
+  async since(recipientId: string, after: Date): Promise<StaffNotification[]> {
+    const rows = await this.prisma.notification.findMany({
+      where: { recipientId, createdAt: { gt: after } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: SHOWN,
+    });
+    return rows.map(view);
+  }
+
   async list(actor: StaffPrincipal): Promise<NotificationList> {
     const [rows, unread] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
@@ -86,14 +105,7 @@ export class NotificationsService {
       this.prisma.notification.count({ where: { recipientId: actor.id, readAt: null } }),
     ]);
     return {
-      items: rows.map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        complaintId: row.complaintId,
-        referenceNumber: row.referenceNumber,
-        createdAt: row.createdAt.toISOString(),
-        read: row.readAt !== null,
-      })),
+      items: rows.map(view),
       unread,
     };
   }

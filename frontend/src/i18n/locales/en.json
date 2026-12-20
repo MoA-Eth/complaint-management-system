@@ -192,7 +192,18 @@
     "noResponseYet": "No response yet",
     "checkAnother": "Check another report",
     "tipTypes": "Complaint type",
-    "workUnit": "Where it happened"
+    "workUnit": "Where it happened",
+    "infoRequestTitle": "We need more information from you",
+    "infoRequestLead": "The officer looking into your report asked:",
+    "reply": "Your answer",
+    "replyHint": "Do not include passwords or bank details.",
+    "replyError": "Write your answer",
+    "replyFiles": "Files (optional)",
+    "replyFilesHint": "PDF, JPG, PNG or Word (.docx); up to 5 files of 10 MB each.",
+    "sendReply": "Send answer",
+    "sending": "Sending…",
+    "replySent": "Thank you. Your answer was sent and the investigation continues.",
+    "notWaiting": "We are no longer waiting for information on this report. Check its status again."
   },
   "status": {
     "SUBMITTED": "Received",
@@ -254,7 +265,7 @@
     "workUnits": "Departments",
     "details": "Details",
     "quickSearch": "Search complaints",
-    "quickSearchPlaceholder": "Search complaints by reference number or words",
+    "quickSearchPlaceholder": "Search by reference number, words, or the reporter’s name or phone",
     "publicSite": "Public site",
     "opensInNewTab": "(opens in a new tab)",
     "accountMenu": "Account: {{name}}",
@@ -342,12 +353,12 @@
     "temporary": "Temporary password",
     "current": "Current password",
     "new": "New password",
-    "newHint": "At least 12 characters. A few words you will remember work well, for example “green fields of teff”. Do not use your email address.",
+    "newHint": "At least {{count}} characters. A few words you will remember work well, for example “green fields of teff”. Do not use your email address.",
     "confirm": "Type the new password again",
     "submit": "Save password",
     "saving": "Saving…",
     "currentRequired": "Enter your current password",
-    "tooShort": "Use at least 12 characters",
+    "tooShort": "Use at least {{count}} characters",
     "mismatch": "The two new passwords do not match",
     "changed": "Your password has been changed. You have been signed out everywhere else."
   },
@@ -418,17 +429,20 @@
       "done": "Investigation started"
     },
     "await_info": {
-      "label": "Waiting for information",
-      "title": "Wait for information",
-      "body": "Pauses the investigation until the information arrives.",
+      "label": "Ask the complainant",
+      "title": "Ask the complainant for information",
+      "body": "The investigation and its target date pause until the complainant answers on the tracking page. If they answer, it carries on by itself.",
+      "questionLabel": "What do you need from the complainant?",
+      "questionHint": "The complainant sees this when they track their report, so write it for them. It is the only way to reach anonymous reporters.",
+      "questionError": "Write what you need from the complainant",
       "noteLabel": "What information is needed, and from whom?",
-      "confirm": "Mark as waiting",
-      "done": "Waiting for information"
+      "confirm": "Send the question",
+      "done": "Question sent; waiting for the complainant"
     },
     "resume": {
       "label": "Resume investigation",
       "title": "Resume the investigation",
-      "body": "The information has arrived and the investigation continues.",
+      "body": "Carry on without waiting for the complainant’s answer.",
       "confirm": "Resume",
       "done": "Investigation resumed"
     },
@@ -560,7 +574,7 @@
     "title": "Complaints",
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
-    "searchPlaceholder": "CMP-2026-00001256, a word or a name",
+    "searchPlaceholder": "Reference number, words, or the reporter’s name or phone",
     "leadInvestigator": "The complaints assigned to you. Only you and the complaints officers can see them.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me",
@@ -578,7 +592,10 @@
     "anonymous": "Anonymous",
     "backToList": "Back to complaints",
     "tipType": "Complaint category",
-    "workUnit": "Department"
+    "workUnit": "Department",
+    "receivedFrom": "Received from",
+    "receivedTo": "Received to",
+    "escalated": "Escalated"
   },
   "caseView": {
     "handling": "Handling",
@@ -636,7 +653,12 @@
     "uploadFiles": "Upload files",
     "filesAdded_one": "File added",
     "filesAdded_other": "{{count}} files added",
-    "chooseFiles": "Choose at least one file"
+    "chooseFiles": "Choose at least one file",
+    "waitingFor": "Waiting for the complainant",
+    "replies": "Answers from the complainant",
+    "question": "We asked",
+    "answer": "They answered",
+    "escalated": "Escalated {{date}}: past its target date"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -653,7 +675,10 @@
       "status_changed": "Complaint status changed",
       "note_added": "Internal note added",
       "attachment_added": "Investigation file added",
-      "priority_changed": "Priority changed"
+      "priority_changed": "Priority changed",
+      "reply_received": "Complainant answered a request for information",
+      "due_soon": "Target date close: investigator warned",
+      "escalated": "Past target date: escalated"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -983,7 +1008,14 @@
       "REOPENED": "{{ref}} was reopened",
       "AWAITING_DECISION": "{{ref}} is waiting for your decision",
       "DECISION_MADE": "A decision was made on {{ref}}: carry it out",
-      "MORE_INVESTIGATION": "The executives asked for more investigation on {{ref}}"
-    }
+      "MORE_INVESTIGATION": "The executives asked for more investigation on {{ref}}",
+      "DUE_SOON": "{{ref}} is close to its target date",
+      "OVERDUE": "{{ref}} is past its target date",
+      "INFO_RECEIVED": "The complainant answered on {{ref}}"
+    },
+    "openCase": "Open case",
+    "desktopTitle": "Complaints",
+    "desktopLead": "Get an alert on this computer when you are in another tab.",
+    "desktopEnable": "Turn on"
   }
 }

@@ -26,6 +26,7 @@ import { JsonPart } from '../common/json-part.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
 import { ComplaintsService, type UploadedEvidence } from './complaints.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
+import { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
@@ -93,5 +94,45 @@ export class PublicComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<PublicComplaintStatus> {
     return this.complaints.track(dto, meta);
+  }
+
+  /** The complainant answers our request for information, from the tracking page. */
+  @Post('reply')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 10 * 60_000 } })
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_EVIDENCE_FILES, {
+      limits: {
+        fileSize: MAX_EVIDENCE_FILE_BYTES,
+        files: MAX_EVIDENCE_FILES,
+        fields: 1,
+        fieldSize: 64 * 1024,
+      },
+      defParamCharset: 'utf8',
+    }),
+  )
+  @ApiOperation({ summary: 'Answer a request for information, with optional files' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['reply'],
+      properties: {
+        reply: {
+          type: 'string',
+          description: 'JSON: referenceNumber, trackingCode and message (ReplyComplaintDto)',
+        },
+        files: { type: 'array', items: { type: 'string', format: 'binary' } },
+      },
+    },
+  })
+  @ApiOkResponse({ description: 'The public view of the complaint after the answer' })
+  @ApiNotFoundResponse({ description: 'No complaint matches that reference number and code' })
+  reply(
+    @JsonPart('reply') dto: ReplyComplaintDto,
+    @UploadedFiles() files: UploadedEvidence[] | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<PublicComplaintStatus> {
+    return this.complaints.reply(dto, files ?? [], meta);
   }
 }

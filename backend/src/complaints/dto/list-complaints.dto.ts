@@ -1,12 +1,22 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { ComplaintChannel, ComplaintStatus, Priority } from '../../../generated/prisma/index.js';
 import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
 export class ListComplaintsDto extends PageQueryDto {
   @ApiPropertyOptional({
-    description: 'Reference number (or part of it), or words in the description or suspect names',
+    description:
+      'Reference number (or part of it), words in the description or suspect names, or the ' +
+      "reporter's name, phone or email (not for roles that may not see who reported)",
   })
   @IsOptional()
   @Transform(trimOrUndefined)
@@ -61,4 +71,16 @@ export class ListComplaintsDto extends PageQueryDto {
   @Transform(trimOrUndefined)
   @IsIn(['overdue'])
   due?: 'overdue';
+
+  @ApiPropertyOptional({ description: 'Received on or after this day (YYYY-MM-DD, Addis Ababa)' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsDateString({ strict: true }, { message: 'Enter a real date' })
+  from?: string;
+
+  @ApiPropertyOptional({ description: 'Received on or before this day (YYYY-MM-DD, Addis Ababa)' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsDateString({ strict: true }, { message: 'Enter a real date' })
+  to?: string;
 }

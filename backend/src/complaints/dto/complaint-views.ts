@@ -26,4 +26,6 @@ export interface PublicComplaintStatus {
   expectedResolutionAt: string | null;
   /** The organization's response, once resolved (later release). */
   response: string | null;
+  /** What we need from the complainant, while waiting for it; they can answer on the page. */
+  infoRequest: string | null;
 }

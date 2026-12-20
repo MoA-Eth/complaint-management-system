@@ -23,6 +23,12 @@ export const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(480).default(30),
   /** Staff sessions end after this long, however active. */
   SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+  /** Wrong passwords in a row before a staff account is locked (BRD section 14: lockout). */
+  LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
+  /** How long a locked account stays locked. An administrator's password reset unlocks it. */
+  LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  /** Shortest staff password, in characters. Never below 12 (OWASP). */
+  PASSWORD_MIN_LENGTH: z.coerce.number().int().min(12).max(64).default(12),
   /**
    * Send the session cookie only over HTTPS. Defaults to on everywhere except APP_ENV=dev, where
    * the local Docker stack runs over plain HTTP.

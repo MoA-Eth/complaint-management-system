@@ -1,4 +1,11 @@
-import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { ComplaintStatus } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { addisDate } from '../common/addis-time.js';
@@ -10,8 +17,14 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkUnitsService } from '../work-units/work-units.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
+import type { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
-import { cleanFileName, detectEvidenceKind, type EvidenceKind } from './evidence-files.js';
+import {
+  cleanFileName,
+  detectEvidenceKind,
+  MAX_EVIDENCE_FILES,
+  type EvidenceKind,
+} from './evidence-files.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
 import { FINISHED_STATUSES } from './sla.js';
 import {
@@ -255,6 +268,137 @@ export class ComplaintsService {
 
   /** The complainant's view of a complaint, given its reference number and tracking code. */
   async track(dto: TrackComplaintDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
+    const complaint = await this.verified(dto, meta);
+    return {
+      referenceNumber: complaint.referenceNumber,
+      status: complaint.status,
+      submittedAt: complaint.receivedAt.toISOString(),
+      lastUpdatedAt: complaint.statusChangedAt.toISOString(),
+      tipTypes: complaint.tipTypes.map(({ category }) => ({
+        en: category.nameEn,
+        am: category.nameAm,
+      })),
+      otherTipType: complaint.otherTipType,
+      workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
+      // The target date, once registered; none while finished or waiting for information.
+      expectedResolutionAt:
+        complaint.dueAt && !complaint.slaPausedAt && !FINISHED_STATUSES.includes(complaint.status)
+          ? complaint.dueAt.toISOString()
+          : null,
+      // Shown once the case is decided; internal notes and findings never are.
+      response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
+        ? complaint.publicResponse
+        : null,
+      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+    };
+  }
+
+  /**
+   * The complainant answers a request for information from the tracking page, with files if they
+   * have them. The investigation then carries on and the target date moves on by the pause.
+   */
+  async reply(
+    dto: ReplyComplaintDto,
+    files: UploadedEvidence[],
+    meta: RequestMeta,
+  ): Promise<PublicComplaintStatus> {
+    const complaint = await this.verified(dto, meta);
+    if (complaint.status !== 'AWAITING_INFORMATION' || !complaint.infoRequest) {
+      throw new ConflictException({
+        code: 'NOT_AWAITING_INFORMATION',
+        message: 'We are not waiting for information on this report.',
+      });
+    }
+    const evidence: { originalName: string; kind: EvidenceKind; bytes: Buffer }[] = [];
+    const errors: FieldErrors = {};
+    if (files.length > MAX_EVIDENCE_FILES) {
+      errors.files = [`Attach up to ${MAX_EVIDENCE_FILES} files`];
+    }
+    for (const file of files) {
+      const originalName = cleanFileName(file.originalname);
+      const kind = file.size > 0 ? detectEvidenceKind(file.buffer, originalName) : null;
+      if (!kind) {
+        (errors.files ??= []).push(
+          `${originalName} is not a PDF, JPG, PNG or Word (.docx) file, or it is empty`,
+        );
+      } else {
+        evidence.push({ originalName, kind, bytes: file.buffer });
+      }
+    }
+    if (Object.keys(errors).length > 0) throw validationFailed(errors);
+
+    const stored: StoredFile[] = [];
+    const now = new Date();
+    try {
+      for (const file of evidence) stored.push(await this.store.save(file.bytes));
+      await this.prisma.$transaction(async (tx) => {
+        const resumed = await tx.complaint.updateMany({
+          where: { id: complaint.id, status: 'AWAITING_INFORMATION' },
+          data: {
+            status: 'UNDER_INVESTIGATION',
+            statusChangedAt: now,
+            infoRequest: null,
+            slaPausedAt: null,
+            slaWarnedAt: null,
+            escalatedAt: null,
+            ...(complaint.dueAt && complaint.slaPausedAt
+              ? {
+                  dueAt: new Date(
+                    complaint.dueAt.getTime() + (now.getTime() - complaint.slaPausedAt.getTime()),
+                  ),
+                }
+              : {}),
+          },
+        });
+        if (resumed.count === 0) {
+          throw new ConflictException({
+            code: 'NOT_AWAITING_INFORMATION',
+            message: 'We are not waiting for information on this report.',
+          });
+        }
+        const reply = await tx.complainantReply.create({
+          data: {
+            complaintId: complaint.id,
+            question: complaint.infoRequest ?? '',
+            body: dto.message,
+          },
+        });
+        await tx.complaintAttachment.createMany({
+          data: evidence.map((file, i) => ({
+            complaintId: complaint.id,
+            originalName: file.originalName,
+            mediaType: file.kind.mediaType,
+            sizeBytes: file.bytes.length,
+            sha256: stored[i].sha256,
+            storageKey: stored[i].storageKey,
+          })),
+        });
+        await this.audit.record(tx, {
+          actorType: 'PUBLIC',
+          action: 'complaint.reply_received',
+          entityType: 'complaint',
+          entityId: complaint.id,
+          before: { status: 'AWAITING_INFORMATION' },
+          after: { status: 'UNDER_INVESTIGATION', replyId: reply.id, files: evidence.length },
+          meta,
+        });
+        const managers = complaint.assigneeId ? [] : await this.notifications.caseManagers(tx);
+        await this.notifications.notify(
+          tx,
+          complaint.assigneeId ? [complaint.assigneeId] : managers,
+          'INFO_RECEIVED',
+          complaint,
+        );
+      });
+    } catch (error) {
+      await this.removeFiles(stored);
+      throw error;
+    }
+    return this.track(dto, meta);
+  }
+
+  /** The complaint for this reference number and tracking code; wrong codes count towards a pause. */
+  private async verified(dto: TrackComplaintDto, meta: RequestMeta) {
     const referenceNumber = normalizeReferenceNumber(dto.referenceNumber);
     const complaint = await this.prisma.complaint.findUnique({
       where: { referenceNumber },
@@ -285,28 +429,7 @@ export class ComplaintsService {
         data: { trackingFailedAttempts: 0, trackingLockedUntil: null },
       });
     }
-
-    return {
-      referenceNumber: complaint.referenceNumber,
-      status: complaint.status,
-      submittedAt: complaint.receivedAt.toISOString(),
-      lastUpdatedAt: complaint.statusChangedAt.toISOString(),
-      tipTypes: complaint.tipTypes.map(({ category }) => ({
-        en: category.nameEn,
-        am: category.nameAm,
-      })),
-      otherTipType: complaint.otherTipType,
-      workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
-      // The target date, once registered; none while finished or waiting for information.
-      expectedResolutionAt:
-        complaint.dueAt && !complaint.slaPausedAt && !FINISHED_STATUSES.includes(complaint.status)
-          ? complaint.dueAt.toISOString()
-          : null,
-      // Shown once the case is decided; internal notes and findings never are.
-      response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
-        ? complaint.publicResponse
-        : null,
-    };
+    return complaint;
   }
 
   private async recordFailedAttempt(

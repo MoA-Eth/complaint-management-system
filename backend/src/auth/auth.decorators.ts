@@ -31,6 +31,14 @@ export const Roles = (...roles: StaffRole[]) => SetMetadata(ROLES, roles);
 /** Still reachable when the user must change a temporary password first. */
 export const AllowPendingPasswordChange = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
+export const BACKGROUND = 'auth:background';
+/**
+ * Requests the app makes by itself (live notifications, refreshing counts). They need a valid
+ * session but do not count as activity, so the idle timeout still signs out an unattended screen.
+ * The web app marks its own background requests with the X-CMS-Background header instead.
+ */
+export const Background = () => SetMetadata(BACKGROUND, true);
+
 /** The signed-in staff member. Only on routes protected by SessionGuard. */
 export const CurrentStaff = createParamDecorator((_data: unknown, ctx: ExecutionContext) => {
   const staff = ctx.switchToHttp().getRequest<StaffRequest>().staff;

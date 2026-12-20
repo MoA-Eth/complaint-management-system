@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { IconButton } from './controls';
 import { Icon } from './Icon';
 
@@ -12,14 +13,18 @@ import { Icon } from './Icon';
  * Successes go after a few seconds; failures stay until dismissed, so nobody misses one.
  * Screen readers hear successes politely and failures straight away.
  */
-type Tone = 'success' | 'error';
+type Tone = 'success' | 'error' | 'info';
 interface Toast {
   id: number;
   tone: Tone;
   message: string;
+  /** A link to act on it, e.g. "Open case". */
+  link?: { label: string; to: string };
 }
 
 const SUCCESS_MS = 5000;
+/** Notifications stay a little longer, so there is time to open the case. */
+const INFO_MS = 10_000;
 const MAX_SHOWN = 3;
 
 let toasts: Toast[] = [];
@@ -34,20 +39,30 @@ function dismiss(id: number) {
   emit();
 }
 
-function show(tone: Tone, message: string) {
+function show(tone: Tone, message: string, link?: Toast['link']) {
   const id = nextId++;
   // The same message twice in a row (a double click) shows once.
-  toasts = [...toasts.filter((item) => item.message !== message), { id, tone, message }].slice(
-    -MAX_SHOWN,
-  );
+  toasts = [
+    ...toasts.filter((item) => item.message !== message),
+    { id, tone, message, link },
+  ].slice(-MAX_SHOWN);
   emit();
-  if (tone === 'success') setTimeout(() => dismiss(id), SUCCESS_MS);
+  if (tone !== 'error') setTimeout(() => dismiss(id), tone === 'info' ? INFO_MS : SUCCESS_MS);
 }
 
 export const toast = {
   success: (message: string) => show('success', message),
   error: (message: string) => show('error', message),
+  /** Something new for you, such as a notification, with a link to it. */
+  info: (message: string, link?: Toast['link']) => show('info', message, link),
 };
+
+const toneStyle: Record<Tone, { border: string; icon: 'check' | 'info' | 'bell'; color: string }> =
+  {
+    success: { border: 'border-[#1a7f4b]', icon: 'check', color: 'text-[#1a7f4b]' },
+    error: { border: 'border-error', icon: 'info', color: 'text-error' },
+    info: { border: 'border-link', icon: 'bell', color: 'text-link' },
+  };
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -62,30 +77,41 @@ export function ToastRegion() {
   return (
     <div className="pointer-events-none fixed right-4 bottom-4 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto print:hidden">
       {/* Two live regions: polite for successes, assertive for failures. */}
-      {(['success', 'error'] as const).map((tone) => (
+      {(['success', 'error'] as const).map((region) => (
         <div
-          key={tone}
+          key={region}
           // Live regions without a role: they sit empty on every page, and an empty "alert"
           // would be mistaken for one by assistive technology and tests.
-          aria-live={tone === 'error' ? 'assertive' : 'polite'}
+          aria-live={region === 'error' ? 'assertive' : 'polite'}
           aria-atomic="false"
           className="flex w-full flex-col items-end gap-2 sm:w-96"
         >
           {items
-            .filter((item) => item.tone === tone)
+            .filter((item) => (region === 'error') === (item.tone === 'error'))
             .map((item) => (
               <div
                 key={item.id}
                 className={
                   'pointer-events-auto flex w-full items-start gap-3 rounded-[var(--radius-control)] border-l-4 bg-white py-2 pr-2 pl-4 shadow-lg ring-1 ring-black/5 ' +
-                  (tone === 'success' ? 'border-[#1a7f4b]' : 'border-error')
+                  toneStyle[item.tone].border
                 }
               >
                 <Icon
-                  name={tone === 'success' ? 'check' : 'info'}
-                  className={`mt-2.5 size-5 shrink-0 ${tone === 'success' ? 'text-[#1a7f4b]' : 'text-error'}`}
+                  name={toneStyle[item.tone].icon}
+                  className={`mt-2.5 size-5 shrink-0 ${toneStyle[item.tone].color}`}
                 />
-                <p className="min-w-0 flex-1 py-2 break-words">{item.message}</p>
+                <div className="min-w-0 flex-1 py-2">
+                  <p className="break-words">{item.message}</p>
+                  {item.link && (
+                    <Link
+                      to={item.link.to}
+                      onClick={() => dismiss(item.id)}
+                      className="text-sm font-semibold"
+                    >
+                      {item.link.label}
+                    </Link>
+                  )}
+                </div>
                 <IconButton
                   icon="close"
                   label={t('staffErrors.dismiss')}

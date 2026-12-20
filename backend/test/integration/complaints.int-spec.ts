@@ -344,6 +344,7 @@ describe('Web complaint intake and tracking (real database)', () => {
         workUnit: { en: expect.any(String), am: null },
         expectedResolutionAt: null,
         response: null,
+        infoRequest: null,
       });
     });
 

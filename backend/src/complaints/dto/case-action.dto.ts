@@ -50,7 +50,9 @@ export class CaseActionDto {
   summary?: string;
 
   @ApiPropertyOptional({
-    description: 'propose, reject, mark_duplicate, decide: the response shown to the complainant',
+    description:
+      'propose, reject, mark_duplicate, decide: the response shown to the complainant; ' +
+      'await_info: what the complainant is asked for',
   })
   @IsOptional()
   @Transform(trimOrUndefined)

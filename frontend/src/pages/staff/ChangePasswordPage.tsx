@@ -28,6 +28,7 @@ export function ChangePasswordPage() {
   if (me.isPending) return <PageLoading />;
   if (!me.data) return <Navigate to="/app/login?next=%2Fapp%2Fchange-password" replace />;
   const forced = me.data.user.mustChangePassword;
+  const minLength = me.data.passwordMinLength ?? 12;
 
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
 
@@ -35,8 +36,8 @@ export function ChangePasswordPage() {
     event.preventDefault();
     const found: Partial<Record<Field, string>> = {};
     if (!values.currentPassword) found.currentPassword = t('password.currentRequired');
-    if ([...new Intl.Segmenter().segment(values.newPassword)].length < 12) {
-      found.newPassword = t('password.tooShort');
+    if ([...new Intl.Segmenter().segment(values.newPassword)].length < minLength) {
+      found.newPassword = t('password.tooShort', { count: minLength });
     }
     if (values.confirmPassword !== values.newPassword) {
       found.confirmPassword = t('password.mismatch');
@@ -100,7 +101,7 @@ export function ChangePasswordPage() {
         <TextField
           id="newPassword"
           label={t('password.new')}
-          hint={t('password.newHint')}
+          hint={t('password.newHint', { count: minLength })}
           value={values.newPassword}
           onChange={set('newPassword')}
           type="password"

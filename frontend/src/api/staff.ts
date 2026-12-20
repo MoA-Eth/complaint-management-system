@@ -116,6 +116,8 @@ export interface StaffComplaintListItem {
   overdue: boolean;
   /** Waiting for information: the clock is stopped. */
   slaPaused: boolean;
+  /** When an open case was escalated for passing its target date. */
+  escalatedAt: string | null;
 }
 
 export const PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
@@ -237,6 +239,10 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     decidedAt: string;
     decidedBy: StaffPersonRef | null;
   } | null;
+  /** What the complainant was asked for, while waiting for their answer. */
+  infoRequest: string | null;
+  /** The complainant's answers, oldest first. */
+  replies: { id: string; question: string; body: string; createdAt: string }[];
   notes: CaseNote[];
   allowedActions: CaseAction[];
   canAddNote: boolean;
@@ -255,6 +261,8 @@ export interface ComplaintFilters {
   assignee?: string;
   priority?: string;
   due?: string;
+  from?: string;
+  to?: string;
   page?: number;
 }
 
@@ -282,6 +290,9 @@ export const NOTIFICATION_KINDS = [
   'AWAITING_DECISION',
   'DECISION_MADE',
   'MORE_INVESTIGATION',
+  'DUE_SOON',
+  'OVERDUE',
+  'INFO_RECEIVED',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -298,8 +309,10 @@ export interface StaffNotification {
 export function useNotifications() {
   return useQuery({
     queryKey: ['staff', 'notifications'],
-    queryFn: () => api.get<{ items: StaffNotification[]; unread: number }>('/staff/notifications'),
-    refetchInterval: 60_000,
+    queryFn: () =>
+      api.background<{ items: StaffNotification[]; unread: number }>('/staff/notifications'),
+    // New ones arrive through the live stream; this is only a fallback.
+    refetchInterval: 5 * 60_000,
   });
 }
 
@@ -317,7 +330,7 @@ export function useAwaitingDecisionCount(enabled: boolean) {
   return useQuery({
     queryKey: ['staff', 'complaints', 'awaiting-decision-count'],
     queryFn: () =>
-      api.get<Page<StaffComplaintListItem>>('/staff/complaints', {
+      api.background<Page<StaffComplaintListItem>>('/staff/complaints', {
         status: 'AWAITING_DECISION',
         pageSize: 1,
       }),
@@ -493,7 +506,10 @@ export function useResetRequestCount(enabled: boolean) {
   return useQuery({
     queryKey: [...USERS_KEY, 'resetRequests'],
     queryFn: () =>
-      api.get<Page<UserListItem>>('/staff/users', { status: 'reset_requested', pageSize: 1 }),
+      api.background<Page<UserListItem>>('/staff/users', {
+        status: 'reset_requested',
+        pageSize: 1,
+      }),
     select: (page) => page.total,
     enabled,
     refetchInterval: 5 * 60_000,

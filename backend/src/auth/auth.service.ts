@@ -18,7 +18,10 @@ import type { LoginDto } from './dto/login.dto.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, passwordProblems, verifyPassword } from './password.js';
 import { generateSessionToken, hashSessionToken } from './session-token.js';
 
-/** Wrong passwords allowed before an account is locked (BRD section 14: account lockout). */
+/**
+ * Default wrong passwords allowed before an account is locked, and for how long (BRD section 14:
+ * account lockout). Set LOGIN_MAX_ATTEMPTS and LOGIN_LOCK_MINUTES to change them.
+ */
 export const MAX_LOGIN_ATTEMPTS = 5;
 export const LOGIN_LOCK_MINUTES = 15;
 
@@ -58,6 +61,10 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly idleMs: number;
   private readonly maxMs: number;
+  private readonly maxAttempts: number;
+  private readonly lockMs: number;
+  /** Shortest password allowed; the web app shows it in the password hint. */
+  readonly passwordMinLength: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -66,6 +73,9 @@ export class AuthService {
   ) {
     this.idleMs = config.get('SESSION_IDLE_MINUTES') * 60_000;
     this.maxMs = config.get('SESSION_MAX_HOURS') * 3_600_000;
+    this.maxAttempts = config.get('LOGIN_MAX_ATTEMPTS');
+    this.lockMs = config.get('LOGIN_LOCK_MINUTES') * 60_000;
+    this.passwordMinLength = config.get('PASSWORD_MIN_LENGTH');
   }
 
   /**
@@ -172,9 +182,10 @@ export class AuthService {
 
   /**
    * The staff member a session token belongs to, or null when the token is unknown, expired,
-   * idle for too long, or the account was disabled. Ended sessions are deleted.
+   * idle for too long, or the account was disabled. Ended sessions are deleted. With touch off
+   * (background requests), the check does not count as activity.
    */
-  async resolveSession(token: string): Promise<StaffPrincipal | null> {
+  async resolveSession(token: string, touch = true): Promise<StaffPrincipal | null> {
     const id = hashSessionToken(token);
     const session = await this.prisma.staffSession.findUnique({
       where: { id },
@@ -189,7 +200,7 @@ export class AuthService {
       return null;
     }
 
-    if (now - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
+    if (touch && now - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
       await this.prisma.staffSession.updateMany({
         where: { id },
         data: { lastSeenAt: new Date(now) },
@@ -233,7 +244,7 @@ export class AuthService {
     if (!(await verifyPassword(dto.currentPassword, user.passwordHash))) {
       throw validationFailed({ currentPassword: ['Your current password is not correct'] });
     }
-    const problems = passwordProblems(dto.newPassword, user.email);
+    const problems = passwordProblems(dto.newPassword, user.email, this.passwordMinLength);
     if (problems.length > 0) throw validationFailed({ newPassword: problems });
     if (dto.newPassword === dto.currentPassword) {
       throw validationFailed({
@@ -280,9 +291,9 @@ export class AuthService {
         after: { reason: 'wrong_password', failedAttempts: failedLoginAttempts },
         meta,
       });
-      if (failedLoginAttempts < MAX_LOGIN_ATTEMPTS) return;
+      if (failedLoginAttempts < this.maxAttempts) return;
 
-      const lockedUntil = new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000);
+      const lockedUntil = new Date(now.getTime() + this.lockMs);
       await tx.staffUser.update({
         where: { id: user.id },
         data: { failedLoginAttempts: 0, lockedUntil },

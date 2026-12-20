@@ -164,31 +164,38 @@ model Complaint {
   // Handling (BRD section 10)
   priority          Priority?
   /// Target resolution time (BRD section 11): working days for the priority, from receipt.
-  dueAt             DateTime?        @map("due_at") @db.Timestamptz(3)
+  dueAt             DateTime?          @map("due_at") @db.Timestamptz(3)
   /// While waiting for information the clock stops; on resuming, dueAt moves on by the pause.
-  slaPausedAt       DateTime?        @map("sla_paused_at") @db.Timestamptz(3)
+  slaPausedAt       DateTime?          @map("sla_paused_at") @db.Timestamptz(3)
+  /// When the investigator was warned that the target date is near; cleared when it changes.
+  slaWarnedAt       DateTime?          @map("sla_warned_at") @db.Timestamptz(3)
+  /// When the case was escalated for passing its target date; cleared when the date changes.
+  escalatedAt       DateTime?          @map("escalated_at") @db.Timestamptz(3)
   /// The unit responsible for handling it (BR-04); set when it is assigned.
-  responsibleUnitId String?          @map("responsible_unit_id") @db.Uuid
-  responsibleUnit   WorkUnit?        @relation("ResponsibleUnit", fields: [responsibleUnitId], references: [id], onDelete: Restrict)
+  responsibleUnitId String?            @map("responsible_unit_id") @db.Uuid
+  responsibleUnit   WorkUnit?          @relation("ResponsibleUnit", fields: [responsibleUnitId], references: [id], onDelete: Restrict)
   /// The investigator handling it.
-  assigneeId        String?          @map("assignee_id") @db.Uuid
-  assignee          StaffUser?       @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assigneeId        String?            @map("assignee_id") @db.Uuid
+  assignee          StaffUser?         @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
   /// Findings and what was done (BR-13). Internal.
-  resolutionSummary String?          @map("resolution_summary")
+  resolutionSummary String?            @map("resolution_summary")
   /// The organization's response, shown to the complainant when tracking.
-  publicResponse    String?          @map("public_response") @db.VarChar(2000)
+  publicResponse    String?            @map("public_response") @db.VarChar(2000)
   // The executive's decision (who decided is in the audit log and decidedById).
-  decisionOutcome   DecisionOutcome? @map("decision_outcome")
-  decisionActions   DecisionAction[] @map("decision_actions")
-  decisionReason    String?          @map("decision_reason")
-  decidedAt         DateTime?        @map("decided_at") @db.Timestamptz(3)
-  decidedById       String?          @map("decided_by_id") @db.Uuid
-  decidedBy         StaffUser?       @relation("Decider", fields: [decidedById], references: [id], onDelete: Restrict)
+  decisionOutcome   DecisionOutcome?   @map("decision_outcome")
+  decisionActions   DecisionAction[]   @map("decision_actions")
+  decisionReason    String?            @map("decision_reason")
+  decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(3)
+  decidedById       String?            @map("decided_by_id") @db.Uuid
+  decidedBy         StaffUser?         @relation("Decider", fields: [decidedById], references: [id], onDelete: Restrict)
   /// Where an external referral was sent, recorded when the officer carries it out.
-  referredTo        String?          @map("referred_to") @db.VarChar(300)
-  resolvedAt        DateTime?        @map("resolved_at") @db.Timestamptz(3)
-  closedAt          DateTime?        @map("closed_at") @db.Timestamptz(3)
+  referredTo        String?            @map("referred_to") @db.VarChar(300)
+  resolvedAt        DateTime?          @map("resolved_at") @db.Timestamptz(3)
+  closedAt          DateTime?          @map("closed_at") @db.Timestamptz(3)
   notes             ComplaintNote[]
+  /// What the investigator asked the complainant for, shown on the tracking page while waiting.
+  infoRequest       String?            @map("info_request") @db.VarChar(2000)
+  replies           ComplainantReply[]
   notifications     Notification[]
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -243,6 +250,22 @@ model ReferenceCounter {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("reference_counter")
+}
+
+/**
+ * The complainant's answer to a request for information, sent from the tracking page.
+ */
+model ComplainantReply {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  complaintId String    @map("complaint_id") @db.Uuid
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  /// The question it answers, as it was asked.
+  question    String    @db.VarChar(2000)
+  body        String    @db.VarChar(4000)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([complaintId, createdAt])
+  @@map("complainant_reply")
 }
 
 /**

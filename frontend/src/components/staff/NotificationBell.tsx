@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { useNavigate } from 'react-router';
 import { useMarkNotificationsRead, useNotifications, type StaffNotification } from '@/api/staff';
 import { Icon } from '@/components/staff/Icon';
+import { desktopAlerts } from '@/features/notifications/useLiveNotifications';
 import { formatDateTime } from '@/lib/format';
 
 const focusRing =
@@ -19,6 +21,7 @@ export function NotificationBell() {
   const markRead = useMarkNotificationsRead();
   const unread = list.data?.unread ?? 0;
   const items = list.data?.items ?? [];
+  const [permission, setPermission] = useState(desktopAlerts.permission);
 
   const open = (item: StaffNotification, close: () => void) => {
     if (!item.read) markRead.mutate([item.id]);
@@ -66,6 +69,17 @@ export function NotificationBell() {
                   </Button>
                 )}
               </div>
+              {permission === 'default' && (
+                <div className="border-rule flex items-center justify-between gap-3 border-b px-4 py-2">
+                  <p className="text-ink-muted text-sm">{t('notifications.desktopLead')}</p>
+                  <Button
+                    onPress={() => void desktopAlerts.request().then(setPermission)}
+                    className={`text-link shrink-0 cursor-default rounded text-sm font-semibold underline data-[hovered]:no-underline ${focusRing}`}
+                  >
+                    {t('notifications.desktopEnable')}
+                  </Button>
+                </div>
+              )}
               {list.isError ? (
                 <p className="text-ink-muted px-4 py-6 text-sm">{t('notifications.failed')}</p>
               ) : items.length === 0 ? (

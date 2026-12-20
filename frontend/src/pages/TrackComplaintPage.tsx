@@ -8,6 +8,7 @@ import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { TextField } from '@/components/ui/TextField';
+import { InfoRequestReply } from '@/features/tracking/InfoRequestReply';
 import { formatDateTime, formatTime, localized } from '@/lib/format';
 
 type Field = 'referenceNumber' | 'trackingCode';
@@ -23,6 +24,9 @@ export function TrackComplaintPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [message, setMessage] = useState<string>();
   const [result, setResult] = useState<PublicComplaintStatus>();
+  // Kept (off screen) so the complainant can answer a request for information.
+  const [verifiedCode, setVerifiedCode] = useState('');
+  const [answered, setAnswered] = useState(false);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +44,8 @@ export function TrackComplaintPage() {
       {
         onSuccess: (status) => {
           setResult(status);
+          setVerifiedCode(trackingCode.trim());
+          setAnswered(false);
           // The code is no longer needed on screen once the complaint is shown.
           setTrackingCode('');
         },
@@ -83,6 +89,21 @@ export function TrackComplaintPage() {
           <StatusTag status={result.status} />
           {detail && <p className="mt-3">{detail}</p>}
         </div>
+        {answered && (
+          <p aria-live="polite" className="border-logo-green mb-8 border-l-4 pl-5 font-semibold">
+            {t('track.replySent')}
+          </p>
+        )}
+        {result.infoRequest && (
+          <InfoRequestReply
+            status={result}
+            trackingCode={verifiedCode}
+            onAnswered={(next) => {
+              setResult(next);
+              setAnswered(true);
+            }}
+          />
+        )}
         <SummaryList
           rows={[
             { key: 'tipTypes', label: t('track.tipTypes'), value: tipTypes },
@@ -120,6 +141,8 @@ export function TrackComplaintPage() {
           onPress={() => {
             setResult(undefined);
             setReferenceNumber('');
+            setVerifiedCode('');
+            setAnswered(false);
           }}
         >
           {t('track.checkAnother')}

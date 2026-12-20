@@ -196,7 +196,18 @@
     "noResponseYet": "እስካሁን ምላሽ የለም",
     "checkAnother": "ሌላ ቅሬታ ይከታተሉ",
     "tipTypes": "የብልሹ አሠራሩ ዓይነት",
-    "workUnit": "የተፈጸመበት ቦታ"
+    "workUnit": "የተፈጸመበት ቦታ",
+    "infoRequestTitle": "ከእርስዎ ተጨማሪ መረጃ እንፈልጋለን",
+    "infoRequestLead": "ቅሬታዎን የሚያጣራው ባለሙያ የጠየቀው፦",
+    "reply": "የእርስዎ መልስ",
+    "replyHint": "የይለፍ ቃል ወይም የባንክ መረጃ አያካትቱ።",
+    "replyError": "መልስዎን ይጻፉ",
+    "replyFiles": "ፋይሎች (አማራጭ)",
+    "replyFilesHint": "PDF፣ JPG፣ PNG ወይም Word (.docx)፤ እስከ 5 ፋይሎች፣ እያንዳንዳቸው እስከ 10 MB።",
+    "sendReply": "መልሱን ይላኩ",
+    "sending": "በመላክ ላይ…",
+    "replySent": "እናመሰግናለን። መልስዎ ተልኳል፤ ማጣራቱም ይቀጥላል።",
+    "notWaiting": "ለዚህ ቅሬታ ከእንግዲህ መረጃ እየጠበቅን አይደለም። ሁኔታውን እንደገና ይመልከቱ።"
   },
   "status": {
     "SUBMITTED": "ደርሷል",

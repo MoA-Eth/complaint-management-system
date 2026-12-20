@@ -216,6 +216,8 @@ describe('complaints inbox', () => {
         allowedActions: ['register', 'reject', 'mark_duplicate'],
         canAddNote: true,
         canAddFiles: false,
+        infoRequest: null,
+        replies: [],
         history: [
           {
             id: '7',

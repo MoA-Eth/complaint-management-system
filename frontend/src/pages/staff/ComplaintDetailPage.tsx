@@ -18,7 +18,12 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { AddFiles } from '@/features/cases/AddFiles';
-import { CaseHandling, CaseNotes, CaseResolution } from '@/features/cases/CaseHandling';
+import {
+  CaseHandling,
+  CaseNotes,
+  CaseReplies,
+  CaseResolution,
+} from '@/features/cases/CaseHandling';
 import { isOneOf, isRecord } from '@/lib/guards';
 import { formatFileSize } from '@/components/ui/FileUpload';
 import { formatCalendarDate, formatDateTime, formatNumber, localized } from '@/lib/format';
@@ -172,6 +177,7 @@ export function ComplaintDetailPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <CaseResolution complaint={c} />
+          <CaseReplies complaint={c} />
           <CaseNotes complaint={c} />
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>

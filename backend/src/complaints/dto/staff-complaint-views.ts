@@ -45,6 +45,8 @@ export interface StaffComplaintListItem {
   overdue: boolean;
   /** Waiting for information: the clock is stopped. */
   slaPaused: boolean;
+  /** When an open case was escalated for passing its target date. */
+  escalatedAt: string | null;
 }
 
 export interface StaffPersonRef {
@@ -130,6 +132,10 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     decidedAt: string;
     decidedBy: StaffPersonRef | null;
   } | null;
+  /** What the complainant was asked for, while waiting for their answer. */
+  infoRequest: string | null;
+  /** The complainant's answers, oldest first. */
+  replies: { id: string; question: string; body: string; createdAt: string }[];
   notes: CaseNote[];
   /** The workflow steps this user can take now. */
   allowedActions: CaseAction[];

@@ -39,6 +39,8 @@ import { hasCsrfHeader, SESSION_COOKIE } from './session-token.js';
 export interface MeResponse {
   user: StaffUserView;
   sessionExpiresAt: string;
+  /** Shortest password allowed, for the password hint. */
+  passwordMinLength: number;
 }
 
 @ApiTags('Staff sign-in')
@@ -76,7 +78,11 @@ export class AuthController {
       path: '/api',
       expires: signedIn.expiresAt,
     });
-    return { user: signedIn.user, sessionExpiresAt: signedIn.expiresAt.toISOString() };
+    return {
+      user: signedIn.user,
+      sessionExpiresAt: signedIn.expiresAt.toISOString(),
+      passwordMinLength: this.auth.passwordMinLength,
+    };
   }
 
   @Post('forgot-password')
@@ -127,6 +133,7 @@ export class AuthController {
         mustChangePassword: staff.mustChangePassword,
       },
       sessionExpiresAt: staff.sessionExpiresAt.toISOString(),
+      passwordMinLength: this.auth.passwordMinLength,
     };
   }
 
@@ -142,7 +149,11 @@ export class AuthController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<MeResponse> {
     const user = await this.auth.changePassword(staff, dto, meta);
-    return { user, sessionExpiresAt: staff.sessionExpiresAt.toISOString() };
+    return {
+      user,
+      sessionExpiresAt: staff.sessionExpiresAt.toISOString(),
+      passwordMinLength: this.auth.passwordMinLength,
+    };
   }
 
   /** Public routes skip the guard's check; this stops forged requests from other sites. */

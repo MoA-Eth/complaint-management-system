@@ -79,11 +79,12 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     noteRequired: false,
   },
   start: { from: ['ASSIGNED'], to: 'UNDER_INVESTIGATION', by: ['assignee'], noteRequired: false },
+  // The question for the complainant is required instead (see the service).
   await_info: {
     from: ['UNDER_INVESTIGATION'],
     to: 'AWAITING_INFORMATION',
     by: ['assignee'],
-    noteRequired: true,
+    noteRequired: false,
   },
   resume: {
     from: ['AWAITING_INFORMATION'],

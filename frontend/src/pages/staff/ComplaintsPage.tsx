@@ -34,6 +34,8 @@ const FILTERS = [
   'tipTypeId',
   'workUnitId',
   'channel',
+  'from',
+  'to',
 ] as const;
 
 /** The kinds of wrongdoing the report names. */
@@ -49,9 +51,10 @@ function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
 function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   const { t } = useTranslation();
   const sensitive = complaint.tipTypes.some((type) => type.isSensitive);
-  if (!sensitive && !complaint.isAnonymous) return null;
+  if (!sensitive && !complaint.isAnonymous && !complaint.escalatedAt) return null;
   return (
     <span className="mt-1 flex flex-wrap gap-1">
+      {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
       {sensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
       {complaint.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
     </span>
@@ -151,6 +154,20 @@ export function ComplaintsPage() {
       value: filter('channel'),
       onChange: (channel) => update({ channel }),
       options: CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    },
+    {
+      kind: 'date',
+      id: 'received-from',
+      label: t('complaints.receivedFrom'),
+      value: filter('from'),
+      onChange: (from) => update({ from }),
+    },
+    {
+      kind: 'date',
+      id: 'received-to',
+      label: t('complaints.receivedTo'),
+      value: filter('to'),
+      onChange: (to) => update({ to }),
     },
   ];
   const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });

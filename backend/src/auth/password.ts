@@ -93,11 +93,15 @@ const COMMON = new Set([
  */
 const graphemes = new Intl.Segmenter();
 
-export function passwordProblems(password: string, email: string): string[] {
+export function passwordProblems(
+  password: string,
+  email: string,
+  minLength = PASSWORD_MIN_LENGTH,
+): string[] {
   // Count what people see as characters, so an Amharic or emoji password is measured fairly.
   const length = Array.from(graphemes.segment(password)).length;
-  if (length < PASSWORD_MIN_LENGTH) {
-    return [`Use at least ${PASSWORD_MIN_LENGTH} characters`];
+  if (length < Math.max(minLength, PASSWORD_MIN_LENGTH)) {
+    return [`Use at least ${Math.max(minLength, PASSWORD_MIN_LENGTH)} characters`];
   }
   if (length > PASSWORD_MAX_LENGTH) {
     return [`Use ${PASSWORD_MAX_LENGTH} characters or fewer`];

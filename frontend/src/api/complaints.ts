@@ -103,6 +103,8 @@ export interface PublicComplaintStatus {
   workUnit: LocalizedName;
   expectedResolutionAt: string | null;
   response: string | null;
+  /** What we need from the complainant, while waiting for it. */
+  infoRequest: string | null;
 }
 
 export function useCategories() {
@@ -128,6 +130,24 @@ export function useSubmitComplaint() {
       form.append('report', JSON.stringify(report));
       for (const file of files) form.append('files', file, file.name);
       return api.postForm<SubmittedComplaint>('/public/complaints', form);
+    },
+  });
+}
+
+/** The complainant's answer to a request for information, with optional files. */
+export function useReplyComplaint() {
+  return useMutation({
+    mutationFn: ({
+      reply,
+      files,
+    }: {
+      reply: TrackComplaintRequest & { message: string };
+      files: File[];
+    }) => {
+      const form = new FormData();
+      form.append('reply', JSON.stringify(reply));
+      for (const file of files) form.append('files', file, file.name);
+      return api.postForm<PublicComplaintStatus>('/public/complaints/reply', form);
     },
   });
 }

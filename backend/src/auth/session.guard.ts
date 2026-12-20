@@ -7,7 +7,13 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { StaffRole } from '../../generated/prisma/index.js';
-import { ALLOW_PENDING_PASSWORD, IS_PUBLIC, ROLES, type StaffRequest } from './auth.decorators.js';
+import {
+  ALLOW_PENDING_PASSWORD,
+  BACKGROUND,
+  IS_PUBLIC,
+  ROLES,
+  type StaffRequest,
+} from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
 import { hasCsrfHeader, readCookie, SESSION_COOKIE } from './session-token.js';
 
@@ -31,7 +37,11 @@ export class SessionGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<StaffRequest>();
     const token = readCookie(req, SESSION_COOKIE);
-    const staff = token ? await this.auth.resolveSession(token) : null;
+    // Background requests check the session without keeping it alive.
+    const background =
+      this.reflector.getAllAndOverride<boolean>(BACKGROUND, targets) ||
+      req.headers['x-cms-background'] === '1';
+    const staff = token ? await this.auth.resolveSession(token, !background) : null;
     if (!staff) {
       throw new UnauthorizedException({
         code: 'UNAUTHENTICATED',

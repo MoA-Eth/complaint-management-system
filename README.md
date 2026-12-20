@@ -91,7 +91,9 @@ that, administrators add and manage everyone else in **Settings > Users and role
 Security in short:
 
 - Passwords: argon2id, at least 12 characters, no character-class rules.
-- Five wrong passwords lock the account for 15 minutes; an administrator's reset unlocks it.
+- Five wrong passwords lock the account for 15 minutes; an administrator's reset unlocks it
+  (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Passwords need at least 12 characters
+  (`PASSWORD_MIN_LENGTH`, never lower).
 - Sessions are server-side: an httpOnly, SameSite=Strict cookie that holds a random token, and
   only its hash is stored.
 - Sessions end after 30 minutes without activity or 12 hours in total (`SESSION_IDLE_MINUTES`,
