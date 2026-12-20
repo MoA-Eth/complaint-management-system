@@ -437,7 +437,7 @@ describe('settings and categories', () => {
       'href',
       '/app/settings/users',
     );
-    expect(within(main).getByText('Service levels and escalation')).toBeInTheDocument();
+    expect(within(main).getByText('Escalation')).toBeInTheDocument();
   });
 
   it('searches categories and subcategories as you type', async () => {
