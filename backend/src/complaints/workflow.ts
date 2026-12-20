@@ -78,7 +78,14 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['manager'],
     noteRequired: false,
   },
-  start: { from: ['ASSIGNED'], to: 'UNDER_INVESTIGATION', by: ['assignee'], noteRequired: false },
+  // A reopened case stays with its investigator, who can take it up again straight away;
+  // the officer can still reassign it.
+  start: {
+    from: ['ASSIGNED', 'REOPENED'],
+    to: 'UNDER_INVESTIGATION',
+    by: ['assignee'],
+    noteRequired: false,
+  },
   // The question for the complainant is required instead (see the service).
   await_info: {
     from: ['UNDER_INVESTIGATION'],

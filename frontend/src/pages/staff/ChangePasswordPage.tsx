@@ -35,7 +35,8 @@ export function ChangePasswordPage() {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const found: Partial<Record<Field, string>> = {};
-    if (!values.currentPassword) found.currentPassword = t('password.currentRequired');
+    if (!values.currentPassword)
+      found.currentPassword = t(forced ? 'password.temporaryRequired' : 'password.currentRequired');
     if ([...new Intl.Segmenter().segment(values.newPassword)].length < minLength) {
       found.newPassword = t('password.tooShort', { count: minLength });
     }
@@ -49,7 +50,10 @@ export function ChangePasswordPage() {
       { currentPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: () =>
-          void navigate('/app', { replace: true, state: { flash: 'passwordChanged' } }),
+          void navigate('/app', {
+            replace: true,
+            state: { flash: forced ? 'passwordSet' : 'passwordChanged' },
+          }),
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
             setErrors({

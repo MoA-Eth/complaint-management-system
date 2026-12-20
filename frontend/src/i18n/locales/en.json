@@ -361,9 +361,11 @@
     "submit": "Save password",
     "saving": "Saving…",
     "currentRequired": "Enter your current password",
+    "temporaryRequired": "Enter the temporary password you were given",
     "tooShort": "Use at least {{count}} characters",
     "mismatch": "The two new passwords do not match",
-    "changed": "Your password has been changed. You have been signed out everywhere else."
+    "changed": "Your password has been changed. You have been signed out everywhere else.",
+    "set": "Your password is set. Use it from now on when you sign in."
   },
   "reports": {
     "title": "Reports",
@@ -663,13 +665,15 @@
   },
   "caseView": {
     "handling": "Handling",
-    "responsibleUnit": "Responsible department",
+    "responsibleUnit": "Handled by (department)",
     "assignee": "Investigator",
     "notAssigned": "Not assigned yet",
     "resolvedAt": "Resolved",
     "closedAt": "Closed",
     "noSteps": "There is nothing for you to do on this case now.",
     "resolution": "Resolution",
+    "earlierProposal": "Earlier proposal",
+    "earlierProposalLead": "This was proposed before the case was sent back or reopened. It is not the current outcome; the investigator will propose a new resolution.",
     "findings": "Findings and action taken (internal)",
     "response": "Response to the complainant",
     "notes": "Internal notes",

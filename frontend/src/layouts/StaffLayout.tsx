@@ -624,11 +624,13 @@ export function StaffLayout() {
             />
           </div>
           <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
-            {isRecord(location.state) && location.state.flash === 'passwordChanged' && (
-              <output className="mb-6 block rounded-[var(--radius-control)] border-l-4 border-[#1a7f4b] bg-[#e7f5ee] px-4 py-3">
-                {t('password.changed')}
-              </output>
-            )}
+            {isRecord(location.state) &&
+              (location.state.flash === 'passwordChanged' ||
+                location.state.flash === 'passwordSet') && (
+                <output className="mb-6 block rounded-[var(--radius-control)] border-l-4 border-[#1a7f4b] bg-[#e7f5ee] px-4 py-3">
+                  {t(location.state.flash === 'passwordSet' ? 'password.set' : 'password.changed')}
+                </output>
+              )}
             <ToolbarSlotContext value={slot}>
               <Outlet />
             </ToolbarSlotContext>

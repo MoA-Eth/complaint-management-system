@@ -774,11 +774,20 @@ function DecisionDetails({
   );
 }
 
+/** Back with the investigator: a proposal kept from before is not the current outcome. */
+const REWORK_STATUSES = new Set<string>([
+  'REOPENED',
+  'ASSIGNED',
+  'UNDER_INVESTIGATION',
+  'AWAITING_INFORMATION',
+]);
+
 /** The findings and the response, once proposed. Internal findings are labelled as such. */
 export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
   const { summary, response } = complaint.resolution;
   if (!summary && !response && !complaint.decision) return null;
+  const earlier = REWORK_STATUSES.has(complaint.status);
   return (
     <section aria-labelledby="case-resolution" className="mb-8">
       {complaint.decision && (
@@ -788,8 +797,11 @@ export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail 
         </div>
       )}
       <h2 id="case-resolution" className="mb-2 text-lg font-bold">
-        {t('caseView.resolution')}
+        {t(earlier ? 'caseView.earlierProposal' : 'caseView.resolution')}
       </h2>
+      {earlier && (
+        <p className="text-ink-muted mb-4 text-sm">{t('caseView.earlierProposalLead')}</p>
+      )}
       {summary && (
         <>
           <p className="text-ink-muted text-sm font-semibold">{t('caseView.findings')}</p>

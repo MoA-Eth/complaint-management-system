@@ -623,8 +623,12 @@ export class StaffComplaintsService {
           data: { complaintId: id, authorId: actor.id, action: dto.action, body: dto.note },
         });
       }
-      // A reopened case is reviewed again: earlier opinions no longer apply.
-      if (dto.action === 'reopen') {
+      // A reopened or sent-back case is reviewed again: earlier opinions no longer apply.
+      if (
+        dto.action === 'reopen' ||
+        dto.action === 'more_investigation' ||
+        dto.action === 'return'
+      ) {
         await tx.complaintMember.updateMany({
           where: { complaintId: id },
           data: { opinion: null, opinionNote: null, opinionAt: null },
