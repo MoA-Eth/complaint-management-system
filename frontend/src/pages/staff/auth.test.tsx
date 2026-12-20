@@ -188,7 +188,7 @@ describe('side menu and roles', () => {
     expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
     await user.click(chevron);
     expect(chevron).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Users and roles', 'Complaint types', 'Work units']) {
+    for (const name of ['Users and roles', 'Complaint types']) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
     await user.click(chevron);
@@ -196,15 +196,18 @@ describe('side menu and roles', () => {
   });
 
   it('opens the Settings pages in the menu while on one of them', async () => {
-    mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/work-units': ok([]) });
-    renderRoute('/app/settings/work-units');
+    mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/categories': ok([]) });
+    renderRoute('/app/settings/categories');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
     expect(menu.getByRole('button', { name: 'Settings pages' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
-    expect(menu.getByRole('link', { name: 'Work units' })).toHaveAttribute('aria-current', 'page');
+    expect(menu.getByRole('link', { name: 'Complaint types' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('explains, rather than fails, when an officer opens an administrator page', async () => {

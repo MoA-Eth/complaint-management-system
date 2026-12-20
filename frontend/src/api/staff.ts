@@ -489,32 +489,3 @@ export function useAdminWorkUnits() {
     queryFn: () => api.get<AdminWorkUnit[]>('/staff/work-units'),
   });
 }
-
-export interface WorkUnitInput {
-  nameEn: string;
-  nameAm: string | null;
-  sortOrder: number;
-}
-
-export function useSaveWorkUnit() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input:
-        | ({ mode: 'create' } & WorkUnitInput)
-        | ({ mode: 'update'; id: string } & Partial<WorkUnitInput> & { isActive?: boolean }),
-    ) => {
-      if (input.mode === 'create') {
-        const { mode: _mode, ...body } = input;
-        return api.post<{ id: string; code: string }>('/staff/work-units', body);
-      }
-      const { mode: _mode, id, ...body } = input;
-      return api.patch<{ id: string; code: string }>(`/staff/work-units/${id}`, body);
-    },
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: WORK_UNITS_KEY });
-      // The public form caches the list for 5 minutes.
-      void client.invalidateQueries({ queryKey: ['public', 'work-units'] });
-    },
-  });
-}

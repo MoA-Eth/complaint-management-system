@@ -31,7 +31,6 @@ import {
   type Upload,
 } from './reports.js';
 import type { UserListItem, UserWithTemporaryPassword } from '../../src/users/users.service.js';
-import type { AdminWorkUnit, PublicWorkUnit } from '../../src/work-units/work-units.service.js';
 
 const PASSWORD = 'green fields of teff 2026';
 const CSRF = { 'X-CMS-CSRF': '1' };
@@ -1062,59 +1061,6 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(res.body.errors.parentId).toEqual([
         'Subcategories cannot have their own subcategories',
       ]);
-    });
-  });
-
-  describe('work unit settings', () => {
-    it('adds, renames and deactivates a work unit; the public form follows; only admins change them', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      await officer.get('/api/staff/work-units').expect(200);
-      await officer
-        .post('/api/staff/work-units')
-        .set(CSRF)
-        .send({ nameEn: 'Not allowed' })
-        .expect(403);
-
-      const admin = await signIn((await createStaff('ADMIN')).email);
-      const name = `Seed Quality Directorate ${run}`;
-      const created = await admin
-        .post('/api/staff/work-units')
-        .set(CSRF)
-        .send({ nameEn: name, sortOrder: 50 })
-        .expect(201);
-      expect(created.body.code).toBe(`SEED_QUALITY_DIRECTORATE_${run.toUpperCase()}`);
-
-      const publicNames = async () => {
-        const res = await http().get('/api/public/work-units').expect(200);
-        const units: PublicWorkUnit[] = res.body;
-        return units.map((unit) => unit.name.en);
-      };
-      expect(await publicNames()).toContain(name);
-
-      await submitComplaint({ workUnitId: created.body.id });
-      await admin
-        .patch(`/api/staff/work-units/${created.body.id}`)
-        .set(CSRF)
-        .send({ nameAm: 'የዘር ጥራት', isActive: false })
-        .expect(200);
-      expect(await publicNames()).not.toContain(name);
-
-      // Reports keep an inactive unit, but new reports cannot choose it.
-      const list = await admin.get('/api/staff/work-units').expect(200);
-      const units: AdminWorkUnit[] = list.body;
-      expect(units.find((unit) => unit.id === created.body.id)).toMatchObject({
-        isActive: false,
-        reportCount: 1,
-        name: { en: name, am: 'የዘር ጥራት' },
-      });
-      await postReport(app.getHttpServer(), tipOff(ids, { workUnitId: created.body.id })).expect(
-        400,
-      );
-
-      const audit = await prisma.auditLog.findFirstOrThrow({
-        where: { action: 'work_unit.updated', entityId: created.body.id },
-      });
-      expect(audit.after).toEqual({ nameAm: 'የዘር ጥራት', isActive: false });
     });
   });
 });

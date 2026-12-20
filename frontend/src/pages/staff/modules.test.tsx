@@ -528,49 +528,6 @@ describe('settings and categories', () => {
   });
 });
 
-describe('work unit settings', () => {
-  it('lists work units with their report counts and adds one', async () => {
-    const fetchMock = mockApi({
-      'GET /api/auth/me': ok(admin),
-      'GET /api/staff/work-units': ok(adminWorkUnits),
-      'POST /api/staff/work-units': () => ({ status: 201, body: { id: 'new', code: 'SEED' } }),
-    });
-    const { user } = renderRoute('/app/settings/work-units');
-
-    const table = await screen.findByRole('table');
-    expect(within(table).getByText('Finance and Procurement')).toBeInTheDocument();
-    expect(within(table).getByText('12')).toBeInTheDocument();
-
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'finance');
-    expect(screen.getByText('Showing 1 of 2 work units')).toBeInTheDocument();
-    expect(within(table).queryByText('Not recorded (older complaints)')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add a work unit' });
-    await user.type(within(dialog).getByLabelText('Name in English'), 'Seed Quality Directorate');
-    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
-
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const post = fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
-    expect(sentBody(fetchMock, post)).toEqual({
-      nameEn: 'Seed Quality Directorate',
-      nameAm: null,
-      sortOrder: 100,
-    });
-
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
-    expect(within(crumbs).getByText('Work units')).toHaveAttribute('aria-current', 'page');
-
-    // The close (✕) button leaves without saving.
-    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
-    const again = await screen.findByRole('dialog', { name: 'Add a work unit' });
-    await user.click(within(again).getByRole('button', { name: 'Close' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
-  });
-});
-
 describe('audit log', () => {
   it('names actions in plain words and shows the details on request', async () => {
     mockApi({
