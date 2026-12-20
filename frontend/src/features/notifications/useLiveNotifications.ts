@@ -48,7 +48,7 @@ export function useLiveNotifications(enabled: boolean) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!enabled || typeof EventSource === 'undefined') return;
+    if (!enabled || typeof EventSource === 'undefined') return () => {};
     const source = new EventSource('/api/staff/notifications/stream');
 
     const onNotification = (event: MessageEvent) => {
