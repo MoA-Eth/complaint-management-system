@@ -31,10 +31,10 @@ export function clamdScan(
     socket.on('end', () => {
       // e.g. "stream: OK", "stream: Eicar-Test-Signature FOUND", "INSTREAM size limit exceeded. ERROR"
       const text = Buffer.concat(answer).toString('utf8').replace(/\0/g, '').trim();
-      if (/:\s*OK$/.test(text)) return finish(null, null);
       const found = /:\s*(.+)\s+FOUND$/.exec(text);
-      if (found) return finish(null, found[1]);
-      finish(new Error(`ClamAV could not scan the file: ${text || 'no answer'}`));
+      if (/:\s*OK$/.test(text)) finish(null, null);
+      else if (found) finish(null, found[1]);
+      else finish(new Error(`ClamAV could not scan the file: ${text || 'no answer'}`));
     });
 
     socket.connect(port, host, () => {

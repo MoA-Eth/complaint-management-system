@@ -92,7 +92,9 @@ export class EvidencePolicy {
     try {
       return await clamdScan(this.scanner.host, this.scanner.port, bytes);
     } catch (error) {
-      this.logger.error(`Virus scan failed: ${(error as Error).message}`);
+      this.logger.error(
+        `Virus scan failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new ServiceUnavailableException({
         code: 'SCAN_UNAVAILABLE',
         message: 'Files cannot be checked for viruses right now. Try again in a few minutes.',

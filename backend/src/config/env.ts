@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { FILE_TYPES, type FileType } from '../complaints/evidence-files.js';
 
+const isFileType = (value: string): value is FileType => FILE_TYPES.some((type) => type === value);
+
 const booleanString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true')
@@ -46,15 +48,15 @@ export const envSchema = z.object({
     .string()
     .default(FILE_TYPES.join(','))
     .transform((value, ctx) => {
-      const types = [...new Set(value.split(',').map((t) => t.trim().toLowerCase()))].filter(
+      const named = [...new Set(value.split(',').map((t) => t.trim().toLowerCase()))].filter(
         Boolean,
       );
-      const unknown = types.filter((t) => !(FILE_TYPES as readonly string[]).includes(t));
-      if (unknown.length > 0 || types.length === 0) {
+      const types = named.filter(isFileType);
+      if (types.length === 0 || types.length < named.length) {
         ctx.addIssue({ code: 'custom', message: `Use some of: ${FILE_TYPES.join(', ')}` });
         return z.NEVER;
       }
-      return types as FileType[];
+      return types;
     }),
   /** ClamAV daemon that scans every uploaded file. Unset: files are not scanned (development). */
   CLAMAV_HOST: z
