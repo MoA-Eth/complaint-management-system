@@ -369,7 +369,7 @@ function PriorityForm({
       return;
     }
     setError(undefined);
-    save.mutate(priority, {
+    save.mutate({ priority }, {
       onSuccess: () => {
         toast.success(t('priority.changed', { priority: t(`priority.${priority}`) }));
         onDone();
@@ -593,7 +593,7 @@ export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
       return;
     }
     setError(undefined);
-    add.mutate(body.trim(), {
+    add.mutate({ note: body.trim() }, {
       onSuccess: () => {
         setBody('');
         toast.success(t('caseView.noteSaved'));
