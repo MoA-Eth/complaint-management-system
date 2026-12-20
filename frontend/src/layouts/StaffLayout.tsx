@@ -13,6 +13,7 @@ import {
   Popover,
   SearchField,
 } from 'react-aria-components';
+import { ToastRegion } from '@/components/staff/Toasts';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
 import { useResetRequestCount } from '@/api/staff';
@@ -589,6 +590,7 @@ export function StaffLayout() {
           </div>
         </div>
       </main>
+      <ToastRegion />
     </div>
   );
 }

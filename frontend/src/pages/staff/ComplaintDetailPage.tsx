@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { api } from '@/api/client';
 import {
   attachmentUrl,
   CASE_ACTIONS,
@@ -10,6 +11,8 @@ import {
 } from '@/api/staff';
 import { Icon } from '@/components/staff/Icon';
 import { QueryError } from '@/components/staff/QueryError';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage } from '@/lib/errors';
 import { Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
@@ -67,6 +70,13 @@ function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
             href={attachmentUrl(complaint.id, file.id)}
             download={file.name}
             className="font-semibold"
+            onClick={(event) => {
+              // Fetch it ourselves so a failure is explained here, not on a raw error page.
+              event.preventDefault();
+              api
+                .download(attachmentUrl(complaint.id, file.id), file.name)
+                .catch((error: unknown) => toast.error(errorMessage(t, error)));
+            }}
           >
             {file.name}
           </a>{' '}

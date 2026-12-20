@@ -79,7 +79,52 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   throw new ApiError(res.status, code, message, errors, payload);
 }
 
+/** The file name from a Content-Disposition header, if there is one. */
+function fileNameFrom(header: string | null): string | undefined {
+  if (!header) return undefined;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      // fall through to the plain name
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(header)?.[1];
+}
+
+/**
+ * Fetches a file and hands it to the browser as a download. Failures throw the same errors as
+ * other requests, so the page can say what went wrong instead of opening a raw error page.
+ */
+async function download(url: string, fallbackName: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(url, { credentials: 'same-origin' });
+  } catch {
+    throw new NetworkError();
+  }
+  if (!res.ok) {
+    const data: unknown = await res.json().catch(() => undefined);
+    const payload = isRecord(data) ? data : {};
+    throw new ApiError(
+      res.status,
+      typeof payload.code === 'string' ? payload.code : undefined,
+      typeof payload.message === 'string' ? payload.message : res.statusText,
+    );
+  }
+  const blob = await res.blob();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileNameFrom(res.headers.get('Content-Disposition')) ?? fallbackName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
 export const api = {
+  download,
   get: <T>(path: string, query?: Query) => request<T>('GET', withQuery(path, query)),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),

@@ -31,6 +31,8 @@ import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
 import { useListParams } from '@/features/lists/useListParams';
 import { TemporaryPassword } from '@/features/users/TemporaryPassword';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 import { formatDateTime, localized } from '@/lib/format';
 import { isOneOf } from '@/lib/guards';
 import { Select } from '@/components/ui/Select';
@@ -134,17 +136,41 @@ function UserStatus({ user }: { user: UserListItem }) {
   );
 }
 
-/** The message for an API error that is not about one field. */
-function useFormFailure(error: unknown): string | undefined {
+/** The API's field names, mapped to each form's field ids. */
+const CREATE_FIELDS: Record<string, string> = {
+  email: 'user-email',
+  fullName: 'user-name',
+  role: 'user-role',
+  workUnitId: 'user-unit',
+};
+const EDIT_FIELDS: Record<string, string> = {
+  fullName: 'edit-name',
+  workUnitId: 'edit-unit',
+};
+
+/** The API's field messages, as error-summary entries next to the right fields. */
+function serverFieldErrors(error: unknown, fields: Record<string, string>): SummaryError[] {
+  return Object.entries(fieldErrorsFor(error, fields).byField).map(([id, message]) => ({
+    id,
+    message: message ?? '',
+  }));
+}
+
+/** The message for an API error that is not about one of the form's fields. */
+function useFormFailure(error: unknown, fields: Record<string, string>): string | undefined {
   const { t } = useTranslation();
   if (!error) return undefined;
   if (error instanceof ApiError) {
-    if (error.code === 'VALIDATION_FAILED') return undefined;
     if (error.code === 'LAST_ADMIN') return t('users.lastAdmin');
     if (error.code === 'CANNOT_CHANGE_OWN_ACCESS') return t('users.ownAccess');
+    if (error.code === 'RESET_OWN_PASSWORD') return t('users.resetOwn');
+    if (error.code === 'VALIDATION_FAILED') return fieldErrorsFor(error, fields).rest[0];
   }
-  return t('common.serverError');
+  return errorMessage(t, error);
 }
+
+const NAME_MAX = 150;
+const EMAIL_MAX = 254;
 
 function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPassword) => void }) {
   const { t } = useTranslation();
@@ -154,15 +180,18 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
   const [role, setRole] = useState<StaffRole | null>(null);
   const [workUnitId, setWorkUnitId] = useState<string | null>(null);
   const [errors, setErrors] = useState<SummaryError[]>([]);
-  const failure = useFormFailure(create.error);
+  const failure = useFormFailure(create.error, CREATE_FIELDS);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const found: SummaryError[] = [];
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > EMAIL_MAX) {
       found.push({ id: 'user-email', message: t('users.emailError') });
     }
-    if (fullName.trim().length < 2) found.push({ id: 'user-name', message: t('users.nameError') });
+    const nameLength = fullName.trim().length;
+    if (nameLength < 2 || nameLength > NAME_MAX) {
+      found.push({ id: 'user-name', message: t('users.nameError') });
+    }
     if (!role) found.push({ id: 'user-role', message: t('users.roleError') });
     if (role && UNIT_ROLES.includes(role) && !workUnitId) {
       found.push({ id: 'user-unit', message: t('users.unitError') });
@@ -178,15 +207,11 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
         workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
       },
       {
-        onSuccess: onCreated,
-        onError: (error) => {
-          if (error instanceof ApiError && error.fieldErrors.email) {
-            setErrors([{ id: 'user-email', message: error.fieldErrors.email[0] ?? '' }]);
-          }
-          if (error instanceof ApiError && error.fieldErrors.workUnitId) {
-            setErrors([{ id: 'user-unit', message: error.fieldErrors.workUnitId[0] ?? '' }]);
-          }
+        onSuccess: (result) => {
+          toast.success(t('users.created', { name: result.user.fullName }));
+          onCreated(result);
         },
+        onError: (error) => setErrors(serverFieldErrors(error, CREATE_FIELDS)),
       },
     );
   };
@@ -245,11 +270,12 @@ function EditUserForm({
   const [workUnitId, setWorkUnitId] = useState<string | null>(user.workUnitId);
   const [isActive, setIsActive] = useState(user.isActive);
   const [errors, setErrors] = useState<SummaryError[]>([]);
-  const failure = useFormFailure(update.error);
+  const failure = useFormFailure(update.error, EDIT_FIELDS);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (fullName.trim().length < 2) {
+    const nameLength = fullName.trim().length;
+    if (nameLength < 2 || nameLength > NAME_MAX) {
       setErrors([{ id: 'edit-name', message: t('users.nameError') }]);
       return;
     }
@@ -266,7 +292,13 @@ function EditUserForm({
         workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
         isActive,
       },
-      { onSuccess: onSaved },
+      {
+        onSuccess: () => {
+          toast.success(t('users.saved', { name: fullName.trim() }));
+          onSaved();
+        },
+        onError: (error) => setErrors(serverFieldErrors(error, EDIT_FIELDS)),
+      },
     );
   };
 
@@ -324,6 +356,7 @@ function ResetConfirm({
   const { t } = useTranslation();
   const { i18n } = useTranslation();
   const reset = useResetPassword();
+  const failure = useFormFailure(reset.error, {});
   return (
     <>
       {user.resetRequestedAt && (
@@ -341,9 +374,9 @@ function ResetConfirm({
         <li>{t('users.resetEffect1')}</li>
         <li>{t('users.resetEffect2')}</li>
       </ul>
-      {reset.isError && (
+      {failure && (
         <p role="alert" className="text-error mb-4 font-bold">
-          {t('common.serverError')}
+          {failure}
         </p>
       )}
       <SmallButton

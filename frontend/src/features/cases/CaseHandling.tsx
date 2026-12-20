@@ -11,11 +11,12 @@ import {
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
 import { SmallButton } from '@/components/staff/controls';
+import { toast } from '@/components/staff/Toasts';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { formatDateTime, localized } from '@/lib/format';
-import { isOneOf } from '@/lib/guards';
+import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 
 /** Steps that need a reason; the API refuses them without one too. */
 const NOTE_REQUIRED = ['reject', 'mark_duplicate', 'await_info', 'return', 'reopen'] as const;
@@ -25,8 +26,13 @@ const needsNote = (action: CaseAction): action is NoteAction =>
 /** Steps that end a case early; shown in a quieter style. */
 const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
 
-const FIELDS = ['note', 'assigneeId', 'summary', 'response'] as const;
-type Field = (typeof FIELDS)[number];
+type Field = 'note' | 'assigneeId' | 'summary' | 'response';
+const FIELDS: Record<string, Field> = {
+  note: 'note',
+  assigneeId: 'assigneeId',
+  summary: 'summary',
+  response: 'response',
+};
 
 function ActionForm({
   complaint,
@@ -74,25 +80,25 @@ function ActionForm({
           : {}),
       },
       {
-        onSuccess: onDone,
-        onError: (error) => {
-          if (error instanceof ApiError) {
-            const fields: Partial<Record<Field, string>> = {};
-            for (const [key, messages] of Object.entries(error.fieldErrors)) {
-              if (isOneOf(FIELDS, key)) fields[key] = messages[0];
-            }
-            setErrors(fields);
-          }
+        onSuccess: () => {
+          toast.success(t(`caseActions.${action}.done`));
+          onDone();
         },
+        onError: (error) => setErrors(fieldErrorsFor(error, FIELDS).byField),
       },
     );
   };
 
+  // Anything the form cannot show next to a field: a conflict, no permission, a network failure.
   let failure: string | undefined;
-  if (step.error instanceof ApiError && step.error.code !== 'VALIDATION_FAILED') {
-    failure = step.error.status === 409 ? t('caseActions.conflict') : t('caseActions.notAllowed');
-  } else if (step.error && !(step.error instanceof ApiError)) {
-    failure = t('common.serverError');
+  if (step.error instanceof ApiError && step.error.status === 409) {
+    failure = t('caseActions.conflict');
+  } else if (step.error instanceof ApiError && step.error.status === 403) {
+    failure = t('caseActions.notAllowed');
+  } else if (step.error) {
+    failure =
+      fieldErrorsFor(step.error, FIELDS).rest[0] ??
+      (Object.keys(errors).length > 0 ? undefined : errorMessage(t, step.error));
   }
   const summaryErrors: SummaryError[] = Object.entries(errors).map(([id, message]) => ({
     id: `case-${id}`,
@@ -320,7 +326,13 @@ export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
       return;
     }
     setError(undefined);
-    add.mutate(body.trim(), { onSuccess: () => setBody('') });
+    add.mutate(body.trim(), {
+      onSuccess: () => {
+        setBody('');
+        toast.success(t('caseView.noteSaved'));
+      },
+      onError: (failed) => setError(fieldErrorsFor(failed, { body: 'body' }).byField.body),
+    });
   };
 
   return (
@@ -366,9 +378,9 @@ export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
             maxLength={4000}
             error={error}
           />
-          {add.isError && (
+          {add.isError && !error && (
             <p role="alert" className="text-error mb-3 font-semibold">
-              {t('common.serverError')}
+              {errorMessage(t, add.error)}
             </p>
           )}
           <SmallButton type="submit" isDisabled={add.isPending}>

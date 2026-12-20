@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { api } from '@/api/client';
 import { useSearchParams } from 'react-router';
 import { reportCsvUrl, useReportSummary } from '@/api/staff';
 import { StatTile } from '@/components/staff/charts';
 import { DateInput, PageHeader, SmallButton } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage } from '@/lib/errors';
 import { formatCalendarDate, formatDateTime, formatNumber } from '@/lib/format';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,6 +39,7 @@ export function presetRange(preset: Preset, today: string): { from: string; to: 
 export function ReportsPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
+  const [downloading, setDownloading] = useState(false);
   const today = addisToday();
   const fallback = presetRange('thisMonth', today);
   const from = params.get('from') ?? fallback.from;
@@ -77,8 +82,14 @@ export function ReportsPage() {
             <SmallButton
               variant="primary"
               icon="download"
-              isDisabled={!data}
-              onPress={() => window.location.assign(reportCsvUrl(from, to))}
+              isDisabled={!data || downloading}
+              onPress={() => {
+                setDownloading(true);
+                api
+                  .download(reportCsvUrl(from, to), `complaints-report-${from}-to-${to}.csv`)
+                  .catch((error: unknown) => toast.error(errorMessage(t, error)))
+                  .finally(() => setDownloading(false));
+              }}
             >
               {t('reports.download')}
             </SmallButton>

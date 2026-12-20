@@ -1,6 +1,5 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '@/api/client';
 import {
   useAdminCategories,
   useSaveCategory,
@@ -29,12 +28,21 @@ import {
   filterCategories,
   type CategoryStatus,
 } from '@/features/categories/filterCategories';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
 import { isOneOf } from '@/lib/guards';
 
 type Mode =
   | { kind: 'create'; parent: AdminCategory | null }
   | { kind: 'edit'; category: AdminCategory; parent: AdminCategory | null };
+
+/** The API's field names, mapped to the form's field ids. */
+const FIELDS: Record<string, string> = {
+  nameEn: 'cat-name-en',
+  nameAm: 'cat-name-am',
+  sortOrder: 'cat-order',
+};
 
 function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
   const { t } = useTranslation();
@@ -71,17 +79,31 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
       mode.kind === 'create'
         ? { mode: 'create', parentId: mode.parent?.id, ...input }
         : { mode: 'update', id: mode.category.id, isActive: mode.category.isActive, ...input },
-      { onSuccess: onSaved },
+      {
+        onSuccess: () => {
+          toast.success(
+            t(mode.kind === 'create' ? 'categories.added' : 'categories.saved', {
+              name: input.nameEn,
+            }),
+          );
+          onSaved();
+        },
+        onError: (error) =>
+          setErrors(
+            Object.entries(fieldErrorsFor(error, FIELDS).byField).map(([id, message]) => ({
+              id,
+              message: message ?? '',
+            })),
+          ),
+      },
     );
   };
 
   const fieldError = (id: string) => errors.find((e) => e.id === id)?.message;
-  const failure =
-    save.error instanceof ApiError && save.error.code === 'VALIDATION_FAILED'
-      ? Object.values(save.error.fieldErrors).flat()[0]
-      : save.error
-        ? t('common.serverError')
-        : undefined;
+  const failure = save.error
+    ? (fieldErrorsFor(save.error, FIELDS).rest[0] ??
+      (errors.length > 0 ? undefined : errorMessage(t, save.error)))
+    : undefined;
 
   return (
     <form noValidate onSubmit={onSubmit}>
@@ -193,7 +215,20 @@ function Row({
           variant="quiet"
           isDisabled={toggle.isPending}
           aria-label={`${category.isActive ? t('categories.hide') : t('categories.show')} ${category.name.en}`}
-          onPress={() => toggle.mutate({ id: category.id, isActive: !category.isActive })}
+          onPress={() =>
+            toggle.mutate(
+              { id: category.id, isActive: !category.isActive },
+              {
+                onSuccess: () =>
+                  toast.success(
+                    t(category.isActive ? 'categories.hiddenDone' : 'categories.shownDone', {
+                      name: category.name.en,
+                    }),
+                  ),
+                onError: (error) => toast.error(errorMessage(t, error)),
+              },
+            )
+          }
         >
           {category.isActive ? t('categories.hide') : t('categories.show')}
         </SmallButton>
