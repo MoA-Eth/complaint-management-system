@@ -9,11 +9,11 @@ import { ApiError, NetworkError } from '@/api/client';
 export function errorMessage(t: TFunction, error: unknown): string {
   if (error instanceof NetworkError) return t('common.networkError');
   if (!(error instanceof ApiError)) return t('common.serverError');
-  if (error.status === 401) return t('common.signedOut');
-  if (error.status === 403) return t('common.forbiddenAction');
+  if (error.status === 401) return t('staffErrors.signedOut');
+  if (error.status === 403) return t('staffErrors.forbiddenAction');
   if (error.status === 404) return t('staffErrors.notFound');
-  if (error.status === 409) return t('common.conflict');
-  if (error.status === 429) return t('common.tooMany');
+  if (error.status === 409) return t('staffErrors.conflict');
+  if (error.status === 429) return t('staffErrors.tooMany');
   if (error.status === 400) {
     const first = Object.values(error.fieldErrors).flat()[0];
     // Our API's 400 messages are written for people (see backend common/validation.ts).

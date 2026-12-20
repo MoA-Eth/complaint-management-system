@@ -14,12 +14,7 @@
     "notSetYet": "Not set yet",
     "cancel": "Cancel",
     "close": "Close",
-    "errorPrefix": "Error: ",
-    "dismiss": "Dismiss",
-    "signedOut": "You have been signed out. Sign in again to continue.",
-    "forbiddenAction": "You are not allowed to do this. Ask an administrator if you need to.",
-    "conflict": "Someone else changed this while you were working on it. Reload the page and try again.",
-    "tooMany": "Too many attempts. Wait a few minutes and try again."
+    "errorPrefix": "Error: "
   },
   "language": {
     "label": "Language",
@@ -278,7 +273,12 @@
     "forbiddenTitle": "You do not have access to this page",
     "forbiddenBody": "Your role does not include this page. Ask an administrator if you need it.",
     "notFound": "We could not find that page or record. It may have been moved, or the link is wrong.",
-    "backToDashboard": "Go to the dashboard"
+    "backToDashboard": "Go to the dashboard",
+    "dismiss": "Dismiss",
+    "signedOut": "You have been signed out. Sign in again to continue.",
+    "forbiddenAction": "You are not allowed to do this. Ask an administrator if you need to.",
+    "conflict": "Someone else changed this while you were working on it. Reload the page and try again.",
+    "tooMany": "Too many attempts. Wait a few minutes and try again."
   },
   "login": {
     "title": "Sign in",

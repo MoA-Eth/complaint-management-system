@@ -65,8 +65,10 @@ export function ToastRegion() {
       {(['success', 'error'] as const).map((tone) => (
         <div
           key={tone}
-          role={tone === 'error' ? 'alert' : 'status'}
+          // Live regions without a role: they sit empty on every page, and an empty "alert"
+          // would be mistaken for one by assistive technology and tests.
           aria-live={tone === 'error' ? 'assertive' : 'polite'}
+          aria-atomic="false"
           className="flex w-full flex-col items-end gap-2 sm:w-96"
         >
           {items
@@ -86,7 +88,7 @@ export function ToastRegion() {
                 <p className="min-w-0 flex-1 py-2 break-words">{item.message}</p>
                 <IconButton
                   icon="close"
-                  label={t('common.dismiss')}
+                  label={t('staffErrors.dismiss')}
                   onPress={() => dismiss(item.id)}
                 />
               </div>
