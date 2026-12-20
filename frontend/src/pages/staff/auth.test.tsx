@@ -143,7 +143,7 @@ describe('temporary passwords', () => {
     await user.click(screen.getByRole('button', { name: 'Save password' }));
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText(/Your password has been changed/)).toBeInTheDocument();
+    expect(screen.getByText(/Your password is set/)).toBeInTheDocument();
     expect(sentBody(fetchMock, 1)).toEqual({
       currentPassword: 'kR7m-X4pQ-2sNa-Hb9c',
       newPassword: 'green fields of teff',
