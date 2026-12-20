@@ -134,14 +134,28 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
+  'forward',
+  'decide',
+  'resolve',
   'approve',
   'return',
+  'more_investigation',
   'close',
   'reject',
   'mark_duplicate',
   'reopen',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
+
+export const DECISION_OUTCOMES = ['UPHELD', 'NOT_UPHELD'] as const;
+export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
+export const DECISION_ACTIONS = [
+  'DISCIPLINARY',
+  'RECOVERY',
+  'ADMINISTRATIVE',
+  'EXTERNAL_REFERRAL',
+] as const;
+export type DecisionAction = (typeof DECISION_ACTIONS)[number];
 
 /** Internal; never shown to the complainant. */
 export interface CaseNote {
@@ -174,6 +188,9 @@ export interface StaffAttachment {
   mediaType: string;
   sizeBytes: number;
   sha256: string;
+  addedAt: string;
+  /** Staff member who added it during the investigation; null when the reporter sent it. */
+  uploadedBy: StaffPersonRef | null;
 }
 
 export interface StaffComplaintDetail extends StaffComplaintListItem {
@@ -211,9 +228,20 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     resolvedAt: string | null;
     closedAt: string | null;
   };
+  /** The executives' final decision, once made. */
+  decision: {
+    outcome: DecisionOutcome;
+    actions: DecisionAction[];
+    reason: string | null;
+    referredTo: string | null;
+    decidedAt: string;
+    decidedBy: StaffPersonRef | null;
+  } | null;
   notes: CaseNote[];
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  /** May add investigation files now. */
+  canAddFiles: boolean;
   canSetPriority: boolean;
   history: HistoryEntry[];
 }
@@ -244,6 +272,61 @@ export function useStaffComplaints(filters: ComplaintFilters) {
   });
 }
 
+export const NOTIFICATION_KINDS = [
+  'NEW_COMPLAINT',
+  'ASSIGNED',
+  'RESOLUTION_PROPOSED',
+  'RESOLUTION_APPROVED',
+  'SENT_BACK',
+  'REOPENED',
+  'AWAITING_DECISION',
+  'DECISION_MADE',
+  'MORE_INVESTIGATION',
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export interface StaffNotification {
+  id: string;
+  kind: NotificationKind;
+  complaintId: string;
+  referenceNumber: string;
+  createdAt: string;
+  read: boolean;
+}
+
+/** The latest notifications and how many are unread; checked every minute. */
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['staff', 'notifications'],
+    queryFn: () => api.get<{ items: StaffNotification[]; unread: number }>('/staff/notifications'),
+    refetchInterval: 60_000,
+  });
+}
+
+/** Mark these notifications read, or all of them when no ids are given. */
+export function useMarkNotificationsRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => api.post<void>('/staff/notifications/read', ids ? { ids } : {}),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff', 'notifications'] }),
+  });
+}
+
+/** How many cases wait for an executive decision (the executives' menu badge). */
+export function useAwaitingDecisionCount(enabled: boolean) {
+  return useQuery({
+    queryKey: ['staff', 'complaints', 'awaiting-decision-count'],
+    queryFn: () =>
+      api.get<Page<StaffComplaintListItem>>('/staff/complaints', {
+        status: 'AWAITING_DECISION',
+        pageSize: 1,
+      }),
+    select: (page) => page.total,
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
 /** Downloads go straight to the browser (a link), so the API can stream the file. */
 export const attachmentUrl = (complaintId: string, attachmentId: string) =>
   `/api/staff/complaints/${encodeURIComponent(complaintId)}/attachments/${encodeURIComponent(attachmentId)}`;
@@ -265,6 +348,9 @@ export interface CaseActionBody {
   priority?: Priority;
   summary?: string;
   response?: string;
+  outcome?: DecisionOutcome;
+  decisionActions?: DecisionAction[];
+  referredTo?: string;
 }
 
 /** A workflow step. Afterwards the case and the lists are fetched again. */
@@ -274,6 +360,19 @@ export function useCaseAction(id: string) {
     mutationFn: (body: CaseActionBody) =>
       api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
     onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+/** Investigation files added to a case. */
+export function useAddFiles(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (files: File[]) => {
+      const form = new FormData();
+      for (const file of files) form.append('files', file);
+      return api.postForm<void>(`/staff/complaints/${encodeURIComponent(id)}/attachments`, form);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
   });
 }
 

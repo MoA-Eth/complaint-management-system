@@ -1,11 +1,17 @@
 import type { ReadStream } from 'node:fs';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma, Priority } from '../../generated/prisma/index.js';
+import type {
+  ComplaintStatus,
+  NotificationKind,
+  Prisma,
+  Priority,
+} from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
@@ -13,6 +19,7 @@ import { CASE_MANAGERS, IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/perm
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
 import type { CaseActionDto } from './dto/case-action.dto.js';
@@ -24,6 +31,8 @@ import type {
   StaffPersonRef,
   StaffWorkUnitRef,
 } from './dto/staff-complaint-views.js';
+import type { UploadedEvidence } from './complaints.service.js';
+import { cleanFileName, detectEvidenceKind } from './evidence-files.js';
 import { EvidenceStore } from './evidence-store.js';
 import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
@@ -92,6 +101,43 @@ export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   return {};
 }
 
+const NO_DECISION = {
+  decisionOutcome: null,
+  decisionActions: [],
+  decisionReason: null,
+  decidedAt: null,
+  decidedById: null,
+  referredTo: null,
+} satisfies Prisma.ComplaintUncheckedUpdateInput;
+
+/**
+ * The executive decision: upheld with the actions to take, or not upheld, always with the reason.
+ * The executive may also reword the response the complainant will see.
+ */
+function decision(
+  dto: CaseActionDto,
+  actor: StaffPrincipal,
+  errors: Record<string, string[]>,
+): Prisma.ComplaintUncheckedUpdateInput {
+  const actions = [...new Set(dto.decisionActions ?? [])];
+  if (!dto.outcome) errors.outcome = ['Choose the decision'];
+  if (!dto.note) errors.note = ['Give the reason for the decision'];
+  if (dto.outcome === 'UPHELD' && actions.length === 0) {
+    errors.decisionActions = ['Choose at least one action'];
+  }
+  const referring = dto.outcome === 'UPHELD' && actions.includes('EXTERNAL_REFERRAL');
+  if (referring && !dto.referredTo) errors.referredTo = ['Say who the case is referred to'];
+  return {
+    decisionOutcome: dto.outcome,
+    decisionActions: dto.outcome === 'UPHELD' ? actions : [],
+    decisionReason: dto.note,
+    decidedAt: new Date(),
+    decidedById: actor.id,
+    referredTo: referring ? dto.referredTo : null,
+    ...(dto.response ? { publicResponse: dto.response } : {}),
+  };
+}
+
 const notFound = () =>
   new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: 'Complaint not found.' });
 
@@ -103,6 +149,7 @@ export class StaffComplaintsService {
     private readonly audit: AuditService,
     private readonly store: EvidenceStore,
     private readonly levels: ServiceLevelsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -151,7 +198,11 @@ export class StaffComplaintsService {
       include: {
         ...listInclude,
         suspectWorkUnit: true,
-        attachments: { orderBy: { createdAt: 'asc' } },
+        decidedBy: { select: { id: true, fullName: true } },
+        attachments: {
+          orderBy: { createdAt: 'asc' },
+          include: { uploadedBy: { select: { id: true, fullName: true } } },
+        },
         notes: {
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, fullName: true } } },
@@ -201,7 +252,10 @@ export class StaffComplaintsService {
         mediaType: file.mediaType,
         sizeBytes: file.sizeBytes,
         sha256: file.sha256,
+        addedAt: file.createdAt.toISOString(),
+        uploadedBy: file.uploadedBy ? personRef(file.uploadedBy) : null,
       })),
+      canAddFiles: canAddFiles(actor, complaint),
       hasWitnesses: complaint.hasWitnesses,
       reportedElsewhere: complaint.reportedElsewhere,
       reportedElsewhereTo: complaint.reportedElsewhereTo,
@@ -225,6 +279,17 @@ export class StaffComplaintsService {
         resolvedAt: complaint.resolvedAt?.toISOString() ?? null,
         closedAt: complaint.closedAt?.toISOString() ?? null,
       },
+      decision:
+        complaint.decisionOutcome && complaint.decidedAt
+          ? {
+              outcome: complaint.decisionOutcome,
+              actions: complaint.decisionActions,
+              reason: complaint.decisionReason,
+              referredTo: complaint.referredTo,
+              decidedAt: complaint.decidedAt.toISOString(),
+              decidedBy: complaint.decidedBy ? personRef(complaint.decidedBy) : null,
+            }
+          : null,
       notes: complaint.notes.map((note) => ({
         id: note.id,
         action: isCaseAction(note.action) ? note.action : null,
@@ -310,6 +375,7 @@ export class StaffComplaintsService {
     meta: RequestMeta,
   ): Promise<{ status: string }> {
     const rule = ACTION_RULES[dto.action];
+    let to = rule.to;
     const complaint = await this.prisma.complaint.findFirst({
       where: { AND: [{ id }, caseScope(actor)] },
       select: {
@@ -321,6 +387,8 @@ export class StaffComplaintsService {
         receivedAt: true,
         dueAt: true,
         slaPausedAt: true,
+        referenceNumber: true,
+        decisionActions: true,
       },
     });
     if (!complaint) throw notFound();
@@ -339,10 +407,10 @@ export class StaffComplaintsService {
 
     const errors: Record<string, string[]> = {};
     if (rule.noteRequired && !dto.note) errors.note = ['Give the reason'];
-    const data: Prisma.ComplaintUncheckedUpdateInput = {
-      status: rule.to,
-      statusChangedAt: new Date(),
-    };
+    if (dto.action === 'resolve' && complaint.decisionActions.includes('EXTERNAL_REFERRAL')) {
+      to = 'REFERRED';
+    }
+    const data: Prisma.ComplaintUncheckedUpdateInput = { status: to, statusChangedAt: new Date() };
 
     // The case is handled where the investigator works.
     let handlingUnitId = complaint.responsibleUnitId;
@@ -360,6 +428,7 @@ export class StaffComplaintsService {
     if (dto.action === 'reject' || dto.action === 'mark_duplicate') {
       data.publicResponse = dto.response ?? null;
     }
+    if (dto.action === 'decide') Object.assign(data, decision(dto, actor, errors));
     // The target date (BRD section 11): set at registration, stopped while waiting for
     // information, and started again from today when a case is reopened.
     const now = new Date();
@@ -384,11 +453,13 @@ export class StaffComplaintsService {
       data.slaPausedAt = null;
       data.dueAt = await this.levels.dueDate(this.prisma, complaint.priority ?? 'MEDIUM', now);
     }
-    if (dto.action === 'approve') data.resolvedAt = new Date();
-    if (dto.action === 'close') data.closedAt = new Date();
+    if (dto.action === 'resolve') data.resolvedAt = now;
+    if (dto.action === 'close') data.closedAt = now;
     if (dto.action === 'reopen') {
       data.resolvedAt = null;
       data.closedAt = null;
+      // A reopened case goes through the decision again.
+      Object.assign(data, NO_DECISION);
     }
     if (Object.keys(errors).length > 0) throw validationFailed(errors);
 
@@ -421,14 +492,15 @@ export class StaffComplaintsService {
         },
         after: {
           step: dto.action,
-          status: rule.to,
+          status: to,
           assigneeId: dto.action === 'assign' ? (dto.assigneeId ?? null) : complaint.assigneeId,
           responsibleUnitId: handlingUnitId,
         },
         meta,
       });
+      await this.announce(tx, dto, complaint, actor.id);
     });
-    return { status: rule.to };
+    return { status: to };
   }
 
   /**
@@ -452,6 +524,37 @@ export class StaffComplaintsService {
       return null;
     }
     return assignee.workUnitId;
+  }
+
+  /** Tell the people who need to act next (BRD section 12). */
+  private async announce(
+    tx: Prisma.TransactionClient,
+    dto: CaseActionDto,
+    complaint: { id: string; referenceNumber: string; assigneeId: string | null },
+    actorId: string,
+  ): Promise<void> {
+    const notify = (recipients: (string | null | undefined)[], kind: NotificationKind) =>
+      this.notifications.notify(tx, recipients, kind, complaint, actorId);
+    switch (dto.action) {
+      case 'assign':
+        return notify([dto.assigneeId], 'ASSIGNED');
+      case 'propose':
+        return notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
+      case 'forward':
+        return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
+      case 'decide':
+        return notify(await this.notifications.caseManagers(tx), 'DECISION_MADE');
+      case 'more_investigation':
+        return notify([complaint.assigneeId], 'MORE_INVESTIGATION');
+      case 'resolve':
+        return notify([complaint.assigneeId], 'RESOLUTION_APPROVED');
+      case 'return':
+        return notify([complaint.assigneeId], 'SENT_BACK');
+      case 'reopen':
+        return notify([complaint.assigneeId], 'REOPENED');
+      default:
+        return undefined;
+    }
   }
 
   /**
@@ -512,6 +615,90 @@ export class StaffComplaintsService {
     return entry?.occurredAt ?? fallback;
   }
 
+  /**
+   * Files the investigator (or a complaint officer) adds while working the case: interview
+   * records, photos, documents. Checked like the reporter's files and kept beside them; each one
+   * is audited.
+   */
+  async addFiles(
+    id: string,
+    files: UploadedEvidence[],
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { AND: [{ id }, caseScope(actor)] },
+      select: { id: true, status: true, assigneeId: true },
+    });
+    if (!complaint) throw notFound();
+    if (!canAddFiles(actor, complaint)) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Files can be added only while the case is being handled.',
+      });
+    }
+    if (files.length === 0) throw validationFailed({ files: ['Choose at least one file'] });
+    for (const file of files) {
+      if (file.size === 0 || !detectEvidenceKind(file.buffer, cleanFileName(file.originalname))) {
+        throw new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Check the files.',
+          errors: {
+            files: [
+              `${cleanFileName(file.originalname)} must be a PDF, JPG, PNG or Word (.docx) file`,
+            ],
+          },
+        });
+      }
+    }
+
+    const stored: { storageKey: string }[] = [];
+    try {
+      const saved: {
+        name: string;
+        mediaType: string;
+        size: number;
+        sha256: string;
+        storageKey: string;
+      }[] = [];
+      for (const file of files) {
+        const name = cleanFileName(file.originalname);
+        const mediaType =
+          detectEvidenceKind(file.buffer, name)?.mediaType ?? 'application/octet-stream';
+        const result = await this.store.save(file.buffer);
+        stored.push(result);
+        saved.push({ name, mediaType, size: file.size, ...result });
+      }
+      await this.prisma.$transaction(async (tx) => {
+        for (const file of saved) {
+          const created = await tx.complaintAttachment.create({
+            data: {
+              complaintId: id,
+              originalName: file.name,
+              mediaType: file.mediaType,
+              sizeBytes: file.size,
+              sha256: file.sha256,
+              storageKey: file.storageKey,
+              uploadedById: actor.id,
+            },
+          });
+          await this.audit.record(tx, {
+            actorType: 'STAFF',
+            actorId: actor.id,
+            action: 'complaint.attachment_added',
+            entityType: 'complaint',
+            entityId: id,
+            after: { attachmentId: created.id, sha256: created.sha256 },
+            meta,
+          });
+        }
+      });
+    } catch (error) {
+      await Promise.all(stored.map((file) => this.store.remove(file.storageKey).catch(() => {})));
+      throw error;
+    }
+  }
+
   /** An internal note (BR-08). The text stays on the case; the audit log records only that it was added. */
   async addNote(id: string, body: string, actor: StaffPrincipal, meta: RequestMeta): Promise<void> {
     if (!NOTE_WRITERS.includes(actor.role)) {
@@ -548,6 +735,20 @@ export class StaffComplaintsService {
     });
     return users.map(personRef);
   }
+}
+
+/**
+ * The investigator on their own case, or a complaint officer, while the case is registered and
+ * not yet finished.
+ */
+function canAddFiles(
+  actor: StaffPrincipal,
+  complaint: { status: ComplaintStatus; assigneeId: string | null },
+): boolean {
+  if (complaint.status === 'SUBMITTED' || FINISHED_STATUSES.includes(complaint.status)) {
+    return false;
+  }
+  return complaint.assigneeId === actor.id || CASE_MANAGERS.includes(actor.role);
 }
 
 function isCaseAction(value: string | null): value is CaseAction {

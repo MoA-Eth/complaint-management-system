@@ -2,6 +2,8 @@ import type {
   ComplaintChannel,
   ComplaintStatus,
   ContactMethod,
+  DecisionAction,
+  DecisionOutcome,
   EvidenceAvailability,
   IncidentStatus,
   Priority,
@@ -77,6 +79,9 @@ export interface StaffAttachment {
   mediaType: string;
   sizeBytes: number;
   sha256: string;
+  addedAt: string;
+  /** Staff member who added it during the investigation; null when the reporter sent it. */
+  uploadedBy: StaffPersonRef | null;
 }
 
 export interface StaffComplaintDetail extends StaffComplaintListItem {
@@ -116,10 +121,21 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     resolvedAt: string | null;
     closedAt: string | null;
   };
+  /** The executives' final decision, once made. */
+  decision: {
+    outcome: DecisionOutcome;
+    actions: DecisionAction[];
+    reason: string | null;
+    referredTo: string | null;
+    decidedAt: string;
+    decidedBy: StaffPersonRef | null;
+  } | null;
   notes: CaseNote[];
   /** The workflow steps this user can take now. */
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  /** May add investigation files now. */
+  canAddFiles: boolean;
   /** Officers and administrators, on a registered case that is still open. */
   canSetPriority: boolean;
   history: HistoryEntry[];

@@ -5,6 +5,7 @@ import { addisDate } from '../common/addis-time.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed, type FieldErrors } from '../common/validation.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkUnitsService } from '../work-units/work-units.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
@@ -46,7 +47,13 @@ const NOT_FOUND_MESSAGE =
   'We could not find a complaint with that reference number and tracking code. Check both and try again.';
 
 /** Statuses where the organization's response is shown to the complainant. */
-const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = ['RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE'];
+const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = [
+  'RESOLVED',
+  'REFERRED',
+  'CLOSED',
+  'REJECTED',
+  'DUPLICATE',
+];
 
 @Injectable()
 export class ComplaintsService {
@@ -58,6 +65,7 @@ export class ComplaintsService {
     private readonly audit: AuditService,
     private readonly workUnits: WorkUnitsService,
     private readonly store: EvidenceStore,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -169,6 +177,12 @@ export class ComplaintsService {
           },
           meta,
         });
+        await this.notifications.notify(
+          tx,
+          await this.notifications.caseManagers(tx),
+          'NEW_COMPLAINT',
+          created,
+        );
 
         return created;
       });

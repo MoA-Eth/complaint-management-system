@@ -1,0 +1,39 @@
+// In-system notifications for staff (BRD section 12, FR-015 web half). One row per recipient.
+enum NotificationKind {
+  /// A complaint came in through the public portal (to complaint officers).
+  NEW_COMPLAINT
+  /// A case was assigned to you.
+  ASSIGNED
+  /// An investigator proposed a resolution that needs approval (to complaint officers).
+  RESOLUTION_PROPOSED
+  /// A case you investigated was resolved.
+  RESOLUTION_APPROVED
+  /// Your proposed resolution was sent back for more work.
+  SENT_BACK
+  /// A case you investigated was reopened.
+  REOPENED
+  /// A case is waiting for an executive's decision (to executives).
+  AWAITING_DECISION
+  /// An executive decided a case (to complaint officers).
+  DECISION_MADE
+  /// An executive asked for more investigation (to the investigator).
+  MORE_INVESTIGATION
+
+  @@map("notification_kind")
+}
+
+model Notification {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  recipientId     String           @map("recipient_id") @db.Uuid
+  recipient       StaffUser        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  kind            NotificationKind
+  complaintId     String           @map("complaint_id") @db.Uuid
+  complaint       Complaint        @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  referenceNumber String           @map("reference_number") @db.VarChar(32)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt          DateTime?        @map("read_at") @db.Timestamptz(3)
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@map("notification")
+}

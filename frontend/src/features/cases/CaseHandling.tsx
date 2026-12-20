@@ -3,18 +3,24 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/client';
 import {
   CASE_ACTIONS,
+  DECISION_ACTIONS,
+  DECISION_OUTCOMES,
   useAddNote,
   useAssignees,
   useCaseAction,
   useSetPriority,
   type CaseAction,
+  type DecisionAction,
+  type DecisionOutcome,
   type Priority,
   type StaffComplaintDetail,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
 import { SmallButton } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
+import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
+import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { formatDateTime, localized } from '@/lib/format';
@@ -22,16 +28,41 @@ import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priority';
 
 /** Steps that need a reason; the API refuses them without one too. */
-const NOTE_REQUIRED = ['reject', 'mark_duplicate', 'await_info', 'return', 'reopen'] as const;
+const NOTE_REQUIRED = [
+  'reject',
+  'mark_duplicate',
+  'await_info',
+  'return',
+  'reopen',
+  'decide',
+  'more_investigation',
+] as const;
 type NoteAction = (typeof NOTE_REQUIRED)[number];
 const needsNote = (action: CaseAction): action is NoteAction =>
   (NOTE_REQUIRED as readonly string[]).includes(action);
 /** Steps that end a case early; shown in a quieter style. */
-const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
+const SECONDARY: CaseAction[] = [
+  'reject',
+  'mark_duplicate',
+  'return',
+  'await_info',
+  'more_investigation',
+];
 
-type Field = 'note' | 'assigneeId' | 'summary' | 'response' | 'priority';
+type Field =
+  | 'note'
+  | 'assigneeId'
+  | 'summary'
+  | 'response'
+  | 'priority'
+  | 'outcome'
+  | 'decisionActions'
+  | 'referredTo';
 const FIELDS: Record<string, Field> = {
   priority: 'priority',
+  outcome: 'outcome',
+  decisionActions: 'decisionActions',
+  referredTo: 'referredTo',
   note: 'note',
   assigneeId: 'assigneeId',
   summary: 'summary',
@@ -49,12 +80,19 @@ function ActionForm({
 }) {
   const { t } = useTranslation();
   const step = useCaseAction(complaint.id);
-  const [values, setValues] = useState<Record<Exclude<Field, 'priority'>, string>>({
+  const [values, setValues] = useState<
+    Record<'note' | 'assigneeId' | 'summary' | 'response' | 'referredTo', string>
+  >({
     note: '',
     assigneeId: complaint.assignee?.id ?? '',
     summary: '',
-    response: '',
+    // Executives start from the investigator's draft response.
+    response: action === 'decide' ? (complaint.resolution.response ?? '') : '',
+    referredTo: '',
   });
+  const [outcome, setOutcome] = useState<DecisionOutcome | null>(null);
+  const [decisionActions, setDecisionActions] = useState<DecisionAction[]>([]);
+  const referring = outcome === 'UPHELD' && decisionActions.includes('EXTERNAL_REFERRAL');
   const assignees = useAssignees(action === 'assign');
   const [priority, setPriority] = useState<Priority>(
     complaint.priority ?? suggestedPriority(complaint),
@@ -74,6 +112,14 @@ function ActionForm({
       if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
       if (!values.response.trim()) found.response = t('caseActions.responseError');
     }
+    if (action === 'decide') {
+      if (!outcome) found.outcome = t('decision.outcomeError');
+      if (outcome === 'UPHELD' && decisionActions.length === 0) {
+        found.decisionActions = t('decision.actionsError');
+      }
+      if (referring && !values.referredTo.trim()) found.referredTo = t('decision.referredToError');
+      if (!values.note.trim()) found.note = t('decision.reasonError');
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -84,8 +130,15 @@ function ActionForm({
         ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
-        ...(['propose', 'reject', 'mark_duplicate'].includes(action)
+        ...(['propose', 'reject', 'mark_duplicate', 'decide'].includes(action)
           ? { response: values.response.trim() || undefined }
+          : {}),
+        ...(action === 'decide' && outcome
+          ? {
+              outcome,
+              decisionActions: outcome === 'UPHELD' ? decisionActions : [],
+              referredTo: referring ? values.referredTo.trim() : undefined,
+            }
           : {}),
       },
       {
@@ -120,7 +173,11 @@ function ActionForm({
         errors={summaryErrors}
         message={summaryErrors.length === 0 ? failure : undefined}
       />
-      <p className="mb-4">{t(`caseActions.${action}.body`)}</p>
+      <p className="mb-4">
+        {action === 'resolve' && complaint.decision?.actions.includes('EXTERNAL_REFERRAL')
+          ? t('caseActions.resolve.referBody')
+          : t(`caseActions.${action}.body`)}
+      </p>
 
       {action === 'register' && (
         <PriorityField
@@ -177,13 +234,66 @@ function ActionForm({
         </>
       )}
 
-      {action === 'approve' && complaint.resolution.response && (
+      {(action === 'forward' || action === 'decide' || action === 'more_investigation') &&
+        complaint.resolution.summary && (
+          <div className="bg-surface-muted mb-4 rounded-[var(--radius-control)] p-4">
+            <p className="text-sm font-semibold">{t('caseView.findings')}</p>
+            <p className="mb-3 break-words whitespace-pre-wrap">{complaint.resolution.summary}</p>
+            <p className="text-sm font-semibold">{t('caseView.response')}</p>
+            <p className="break-words whitespace-pre-wrap">{complaint.resolution.response}</p>
+          </div>
+        )}
+
+      {action === 'resolve' && complaint.decision && (
         <div className="bg-surface-muted mb-4 rounded-[var(--radius-control)] p-4">
-          <p className="text-sm font-semibold">{t('caseView.findings')}</p>
-          <p className="mb-3 whitespace-pre-wrap">{complaint.resolution.summary}</p>
-          <p className="text-sm font-semibold">{t('caseView.response')}</p>
-          <p className="whitespace-pre-wrap">{complaint.resolution.response}</p>
+          <DecisionDetails decision={complaint.decision} />
         </div>
+      )}
+
+      {action === 'decide' && (
+        <>
+          <RadioGroup
+            id="case-outcome"
+            label={t('decision.outcome')}
+            labelSize="normal"
+            value={outcome}
+            onChange={(next) => setOutcome(DECISION_OUTCOMES.find((o) => o === next) ?? null)}
+            error={errors.outcome}
+            options={DECISION_OUTCOMES.map((value) => ({
+              value,
+              label: t(`decision.${value}`),
+              hint: t(`decision.${value}_hint`),
+            }))}
+          />
+          {outcome === 'UPHELD' && (
+            <CheckboxGroup
+              id="case-decisionActions"
+              label={t('decision.actions')}
+              hint={t('decision.actionsHint')}
+              labelSize="normal"
+              value={decisionActions}
+              onChange={(next) =>
+                setDecisionActions(DECISION_ACTIONS.filter((value) => next.includes(value)))
+              }
+              error={errors.decisionActions}
+              options={DECISION_ACTIONS.map((value) => ({
+                value,
+                label: t(`decision.${value}`),
+              }))}
+            />
+          )}
+          {referring && (
+            <TextField
+              id="case-referredTo"
+              label={t('decision.referredTo')}
+              hint={t('decision.referredToHint')}
+              value={values.referredTo}
+              onChange={set('referredTo')}
+              maxLength={300}
+              error={errors.referredTo}
+            />
+          )}
+        </>
       )}
 
       <TextField
@@ -198,6 +308,20 @@ function ActionForm({
         maxLength={4000}
         error={errors.note}
       />
+
+      {action === 'decide' && (
+        <TextField
+          id="case-response"
+          label={t('caseActions.response')}
+          hint={t('decision.responseHint')}
+          value={values.response}
+          onChange={set('response')}
+          multiline
+          rows={4}
+          maxLength={2000}
+          error={errors.response}
+        />
+      )}
 
       {(action === 'reject' || action === 'mark_duplicate') && (
         <TextField
@@ -387,13 +511,55 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
   );
 }
 
+/** The executives' decision: outcome, actions, where it was referred, and why. */
+function DecisionDetails({
+  decision,
+}: {
+  decision: NonNullable<StaffComplaintDetail['decision']>;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <>
+      <p className="font-semibold">{t(`decision.${decision.outcome}`)}</p>
+      {decision.actions.length > 0 && (
+        <ul className="mt-1 list-disc pl-6">
+          {decision.actions.map((value) => (
+            <li key={value}>
+              {t(`decision.${value}`)}
+              {value === 'EXTERNAL_REFERRAL' && decision.referredTo && <>: {decision.referredTo}</>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {decision.reason && (
+        <>
+          <p className="text-ink-muted mt-3 text-sm font-semibold">{t('decision.reason')}</p>
+          <p className="break-words whitespace-pre-wrap">{decision.reason}</p>
+        </>
+      )}
+      <p className="text-ink-muted mt-3 text-sm">
+        {t('decision.decidedBy', {
+          name: decision.decidedBy?.name ?? '—',
+          date: formatDateTime(decision.decidedAt, i18n.language),
+        })}
+      </p>
+    </>
+  );
+}
+
 /** The findings and the response, once proposed. Internal findings are labelled as such. */
 export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
   const { summary, response } = complaint.resolution;
-  if (!summary && !response) return null;
+  if (!summary && !response && !complaint.decision) return null;
   return (
     <section aria-labelledby="case-resolution" className="mb-8">
+      {complaint.decision && (
+        <div className="border-line-soft mb-6 rounded-[var(--radius-card)] border p-4">
+          <h2 className="mb-2 text-lg font-bold">{t('decision.title')}</h2>
+          <DecisionDetails decision={complaint.decision} />
+        </div>
+      )}
       <h2 id="case-resolution" className="mb-2 text-lg font-bold">
         {t('caseView.resolution')}
       </h2>

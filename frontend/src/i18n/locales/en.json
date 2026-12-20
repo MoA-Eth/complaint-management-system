@@ -202,6 +202,8 @@
     "UNDER_INVESTIGATION": "Being investigated",
     "AWAITING_INFORMATION": "Waiting for information from you",
     "RESOLUTION_PROPOSED": "Being finalised",
+    "AWAITING_DECISION": "Awaiting the final decision",
+    "DECISION_MADE": "Decision made",
     "RESOLVED": "Resolved",
     "CLOSED": "Closed",
     "ESCALATED": "Escalated",
@@ -233,6 +235,9 @@
     "dashboard": "Dashboard",
     "complaints": "Complaints",
     "myCases": "My cases",
+    "awaitingDecision": "Awaiting decision",
+    "awaitingDecisionCount_one": "{{count}} case awaiting your decision",
+    "awaitingDecisionCount_other": "{{count}} cases awaiting your decision",
     "reports": "Reports",
     "resetRequests_one": "{{count}} person asked for a new password",
     "resetRequests_other": "{{count}} people asked for a new password",
@@ -430,8 +435,8 @@
     "propose": {
       "label": "Propose resolution",
       "title": "Propose a resolution",
-      "body": "A complaints officer approves it before it reaches the complainant.",
-      "confirm": "Send for approval",
+      "body": "A complaints officer checks it and sends it to the executives for the final decision.",
+      "confirm": "Send for review",
       "done": "Resolution proposed"
     },
     "approve": {
@@ -448,6 +453,37 @@
       "noteLabel": "What still needs to be done?",
       "confirm": "Send back",
       "done": "Sent back for more work"
+    },
+    "forward": {
+      "label": "Send for decision",
+      "title": "Send to the executives for decision",
+      "body": "The executives review the findings and make the final decision. Send it back instead if the investigation is not complete.",
+      "confirm": "Send for decision",
+      "done": "Sent to the executives"
+    },
+    "decide": {
+      "label": "Record decision",
+      "title": "Record the final decision",
+      "body": "The complaints officer carries out the decision and resolves the case.",
+      "noteLabel": "Reason for the decision",
+      "confirm": "Record decision",
+      "done": "Decision recorded"
+    },
+    "more_investigation": {
+      "label": "Ask for more investigation",
+      "title": "Ask for more investigation",
+      "body": "The case goes back to the investigator.",
+      "noteLabel": "What still needs to be investigated?",
+      "confirm": "Send back to investigator",
+      "done": "Sent back for more investigation"
+    },
+    "resolve": {
+      "label": "Mark resolved",
+      "title": "Mark the case resolved",
+      "body": "Do this once the decision has been carried out. The complainant will then see the response when they track their complaint.",
+      "referBody": "Do this once the case has been handed over. The case will show as referred, and the complainant will see the response when they track their complaint.",
+      "confirm": "Mark resolved",
+      "done": "Case resolved"
     },
     "close": {
       "label": "Close case",
@@ -592,7 +628,15 @@
     "confidentialNote": "Reported in confidence: do not share these details outside the case.",
     "viewAudited": "Opening a report is recorded in the audit log.",
     "history": "History",
-    "evidenceTitle": "Evidence and witnesses"
+    "evidenceTitle": "Evidence and witnesses",
+    "fileAddedBy": "Added by {{name}} on {{date}}",
+    "fileFromReporter": "Sent by the reporter",
+    "addFiles": "Add investigation files",
+    "addFilesHint": "Interview records, photos or documents. PDF, JPG, PNG or Word (.docx); up to 5 files of 10 MB each. Only staff see them.",
+    "uploadFiles": "Upload files",
+    "filesAdded_one": "File added",
+    "filesAdded_other": "{{count}} files added",
+    "chooseFiles": "Choose at least one file"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -607,7 +651,9 @@
       "attachment_downloaded": "Evidence file downloaded",
       "assigned": "Complaint assigned",
       "status_changed": "Complaint status changed",
-      "note_added": "Internal note added"
+      "note_added": "Internal note added",
+      "attachment_added": "Investigation file added",
+      "priority_changed": "Priority changed"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -895,5 +941,49 @@
     "nameError": "Enter the holiday name (2 to 120 characters)",
     "holidayAdded": "{{name}} added",
     "holidayRemoved": "{{name}} removed"
+  },
+  "decision": {
+    "title": "Executive decision",
+    "outcome": "Decision",
+    "UPHELD": "Upheld",
+    "UPHELD_hint": "The complaint is substantiated and action will be taken.",
+    "NOT_UPHELD": "Not upheld",
+    "NOT_UPHELD_hint": "The complaint is not substantiated; no action against anyone.",
+    "outcomeError": "Choose the decision",
+    "actions": "Actions to take",
+    "actionsHint": "Select all that apply.",
+    "actionsError": "Choose at least one action",
+    "DISCIPLINARY": "Disciplinary action against the staff involved",
+    "RECOVERY": "Recover the money or property lost",
+    "ADMINISTRATIVE": "Correct the service or process",
+    "EXTERNAL_REFERRAL": "Refer to another body (for example the police or the anti-corruption commission)",
+    "referredTo": "Refer to",
+    "referredToHint": "The body that will take the case on.",
+    "referredToError": "Say who the case is referred to",
+    "reasonError": "Give the reason for the decision",
+    "responseHint": "You can reword the investigator’s draft. The complainant sees this once the case is resolved.",
+    "decidedBy": "Decided by {{name}} on {{date}}",
+    "reason": "Reason",
+    "proposal": "Investigator’s proposal"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "openUnread_one": "Notifications, {{count}} unread",
+    "openUnread_other": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "Nothing new.",
+    "failed": "Notifications could not be loaded.",
+    "unread": "unread",
+    "kind": {
+      "NEW_COMPLAINT": "New complaint {{ref}} was submitted",
+      "ASSIGNED": "{{ref}} was assigned to you",
+      "RESOLUTION_PROPOSED": "A resolution was proposed on {{ref}}",
+      "RESOLUTION_APPROVED": "{{ref}}, which you investigated, was resolved",
+      "SENT_BACK": "{{ref}} was sent back to you for more work",
+      "REOPENED": "{{ref}} was reopened",
+      "AWAITING_DECISION": "{{ref}} is waiting for your decision",
+      "DECISION_MADE": "A decision was made on {{ref}}: carry it out",
+      "MORE_INVESTIGATION": "The executives asked for more investigation on {{ref}}"
+    }
   }
 }

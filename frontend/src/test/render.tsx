@@ -39,12 +39,17 @@ type Handler = (body: unknown) => { status: number; body: unknown };
  * Replaces fetch with fixed API responses, keyed by "METHOD /api/path" (with or without the
  * query string). Returns the mock so tests can inspect the requests that were sent.
  */
+/** Requests every staff page makes in the background (the notification bell). */
+const BACKGROUND: Record<string, Handler> = {
+  'GET /api/staff/notifications': () => ({ status: 200, body: { items: [], unread: 0 } }),
+};
+
 export function mockApi(handlers: Record<string, Handler>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? 'GET';
     const key = `${method} ${url}`;
-    const handler = handlers[key] ?? handlers[`${method} ${url.split('?')[0]}`];
+    const handler = handlers[key] ?? handlers[`${method} ${url.split('?')[0]}`] ?? BACKGROUND[key];
     if (!handler) throw new Error(`Unexpected request: ${key}`);
     const requestBody: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     const { status, body } = handler(requestBody);

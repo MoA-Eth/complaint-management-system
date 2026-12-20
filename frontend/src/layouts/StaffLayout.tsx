@@ -13,10 +13,11 @@ import {
   Popover,
   SearchField,
 } from 'react-aria-components';
+import { NotificationBell } from '@/components/staff/NotificationBell';
 import { ToastRegion } from '@/components/staff/Toasts';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe, type StaffUser } from '@/api/auth';
-import { useResetRequestCount } from '@/api/staff';
+import { useAwaitingDecisionCount, useResetRequestCount } from '@/api/staff';
 import { IconButton, SmallButton } from '@/components/staff/controls';
 import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from '@/components/staff/Icon';
@@ -26,6 +27,7 @@ import {
   AUDIT_LOG_ROLES,
   CASE_READERS,
   DASHBOARD_ROLES,
+  EXECUTIVES,
 } from '@/features/staff/permissions';
 import type { StaffRole } from '@/api/auth';
 import { isRecord } from '@/lib/guards';
@@ -34,6 +36,8 @@ import { RouteErrorPage } from '@/pages/RouteErrorPage';
 
 interface NavItem {
   to: string;
+  /** A filtered view of the page, e.g. "status=AWAITING_DECISION". */
+  search?: string;
   label: string;
   icon: IconName;
   end?: boolean;
@@ -66,6 +70,8 @@ function NavBadge({ badge }: { badge?: Badge }) {
 function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   const { t } = useTranslation();
   const resetRequests = useResetRequestCount(user.role === 'ADMIN').data ?? 0;
+  const executive = EXECUTIVES.includes(user.role);
+  const awaiting = useAwaitingDecisionCount(executive).data ?? 0;
   const requestsBadge = {
     count: resetRequests,
     label: t('staffNav.resetRequests', { count: resetRequests }),
@@ -74,6 +80,20 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
     work: [
       ...(DASHBOARD_ROLES.includes(user.role)
         ? [{ to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard' as const, end: true }]
+        : []),
+      ...(executive
+        ? [
+            {
+              to: '/app/complaints',
+              search: 'status=AWAITING_DECISION',
+              label: t('staffNav.awaitingDecision'),
+              icon: 'check' as const,
+              badge: {
+                count: awaiting,
+                label: t('staffNav.awaitingDecisionCount', { count: awaiting }),
+              },
+            },
+          ]
         : []),
       ...(CASE_READERS.includes(user.role)
         ? [{ to: '/app/complaints', label: t(casesLabelKey(user.role)), icon: 'inbox' as const }]
@@ -135,8 +155,16 @@ const subItemClass = ({ isActive }: { isActive: boolean }) =>
  */
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const baseId = useId();
+  // Two links to one page (all complaints, and a filtered view): only the one in view is current.
+  const query = new URLSearchParams(search);
+  const showsFilter = (filter: string) =>
+    [...new URLSearchParams(filter)].every(([key, value]) => query.get(key) === value);
+  const matchesView = (item: NavItem) =>
+    item.search
+      ? showsFilter(item.search)
+      : !items.some((other) => other.to === item.to && other.search && showsFilter(other.search));
   // What the person chose with a chevron; until then a section is open only while you are in it.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   // On a sub-page the section keeps its pill too, so the menu shows both levels.
@@ -149,12 +177,12 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   return (
     <ul className="space-y-1">
       {items.map((item, index) => (
-        <li key={item.to} className="relative">
+        <li key={item.search ? `${item.to}?${item.search}` : item.to} className="relative">
           <NavLink
-            to={item.to}
+            to={item.search ? `${item.to}?${item.search}` : item.to}
             end={item.end ?? Boolean(item.children)}
             className={({ isActive }) =>
-              `${itemClass({ isActive: isActive || inSection(item) })} ${item.children ? 'pr-12' : ''}`
+              `${itemClass({ isActive: (isActive && matchesView(item)) || inSection(item) })} ${item.children ? 'pr-12' : ''}`
             }
             onClick={() => {
               if (item.children) setOpen(item, true);
@@ -477,6 +505,9 @@ function TopBar({
               : 'hidden'
         }
       />
+      <div className="ml-auto">
+        <NotificationBell />
+      </div>
     </div>
   );
 }

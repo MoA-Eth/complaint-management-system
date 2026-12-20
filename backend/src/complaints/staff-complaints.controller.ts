@@ -10,14 +10,19 @@ import {
   Post,
   Query,
   StreamableFile,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
 import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
 import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
+import type { UploadedEvidence } from './complaints.service.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
+import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
 import type {
   Page,
   StaffComplaintDetail,
@@ -95,6 +100,24 @@ export class StaffComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     return this.complaints.addNote(id, dto.body, actor, meta);
+  }
+
+  @Post(':id/attachments')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_EVIDENCE_FILES, {
+      limits: { fileSize: MAX_EVIDENCE_FILE_BYTES, files: MAX_EVIDENCE_FILES, fields: 1 },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Add investigation files to a case (audited)' })
+  addFiles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFiles() files: UploadedEvidence[] | undefined,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.complaints.addFiles(id, files ?? [], actor, meta);
   }
 
   @Get(':id/attachments/:attachmentId')

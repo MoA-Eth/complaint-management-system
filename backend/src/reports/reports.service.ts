@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 /** Longest period one report may cover. */
 export const MAX_REPORT_DAYS = 3 * 366;
 
-const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'CLOSED'];
+const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 
 /**
  * Counts for complaints received in a period. Counts only: no names, phone numbers or free text,
@@ -71,7 +71,7 @@ export class ReportsService {
         SELECT AVG(EXTRACT(EPOCH FROM ("status_changed_at" - "received_at")) / 86400)::float8 AS days
         FROM "complaint"
         WHERE "received_at" >= ${start} AND "received_at" < ${end}
-          AND "status"::text IN ('RESOLVED', 'CLOSED')`,
+          AND "status"::text IN ('RESOLVED', 'REFERRED', 'CLOSED')`,
     ]);
 
     const averageDays = average[0]?.days;

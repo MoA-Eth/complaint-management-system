@@ -1,0 +1,108 @@
+import { Injectable } from '@nestjs/common';
+import type { NotificationKind, Prisma } from '../../generated/prisma/index.js';
+import type { StaffPrincipal } from '../auth/auth.decorators.js';
+import { EXECUTIVES } from '../auth/permissions.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+export interface StaffNotification {
+  id: string;
+  kind: NotificationKind;
+  complaintId: string;
+  referenceNumber: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationList {
+  items: StaffNotification[];
+  unread: number;
+}
+
+/** How many recent notifications the bell shows. */
+const SHOWN = 30;
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * In-system notifications (BRD section 12). Written in the same transaction as the change they
+ * announce, so a rolled-back step announces nothing. Nobody is told about their own action.
+ */
+@Injectable()
+export class NotificationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Tell these people about a case. Duplicates and the person acting are left out. */
+  async notify(
+    tx: Tx,
+    recipients: (string | null | undefined)[],
+    kind: NotificationKind,
+    complaint: { id: string; referenceNumber: string },
+    actorId?: string,
+  ): Promise<void> {
+    const ids = [...new Set(recipients)].filter(
+      (id): id is string => typeof id === 'string' && id !== actorId,
+    );
+    if (ids.length === 0) return;
+    await tx.notification.createMany({
+      data: ids.map((recipientId) => ({
+        recipientId,
+        kind,
+        complaintId: complaint.id,
+        referenceNumber: complaint.referenceNumber,
+      })),
+    });
+  }
+
+  /** Active complaint officers, who register, assign and resolve; administrators if there are none. */
+  async caseManagers(tx: Tx): Promise<string[]> {
+    const officers = await tx.staffUser.findMany({
+      where: { role: 'OFFICER', isActive: true },
+      select: { id: true },
+    });
+    if (officers.length > 0) return officers.map((user) => user.id);
+    const admins = await tx.staffUser.findMany({
+      where: { role: 'ADMIN', isActive: true },
+      select: { id: true },
+    });
+    return admins.map((user) => user.id);
+  }
+
+  /** Active executives, who make the final decision. */
+  async executives(tx: Tx): Promise<string[]> {
+    const users = await tx.staffUser.findMany({
+      where: { role: { in: EXECUTIVES }, isActive: true },
+      select: { id: true },
+    });
+    return users.map((user) => user.id);
+  }
+
+  async list(actor: StaffPrincipal): Promise<NotificationList> {
+    const [rows, unread] = await this.prisma.$transaction([
+      this.prisma.notification.findMany({
+        where: { recipientId: actor.id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: SHOWN,
+      }),
+      this.prisma.notification.count({ where: { recipientId: actor.id, readAt: null } }),
+    ]);
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        complaintId: row.complaintId,
+        referenceNumber: row.referenceNumber,
+        createdAt: row.createdAt.toISOString(),
+        read: row.readAt !== null,
+      })),
+      unread,
+    };
+  }
+
+  /** Mark some (or, without ids, all) of your notifications as read. */
+  async markRead(actor: StaffPrincipal, ids?: string[]): Promise<void> {
+    await this.prisma.notification.updateMany({
+      where: { recipientId: actor.id, readAt: null, ...(ids ? { id: { in: ids } } : {}) },
+      data: { readAt: new Date() },
+    });
+  }
+}

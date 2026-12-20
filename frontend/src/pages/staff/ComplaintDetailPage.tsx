@@ -17,6 +17,7 @@ import { Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
+import { AddFiles } from '@/features/cases/AddFiles';
 import { CaseHandling, CaseNotes, CaseResolution } from '@/features/cases/CaseHandling';
 import { isOneOf, isRecord } from '@/lib/guards';
 import { formatFileSize } from '@/components/ui/FileUpload';
@@ -60,33 +61,49 @@ function HistoryList({ entries }: { entries: HistoryEntry[] }) {
 function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t, i18n } = useTranslation();
   if (complaint.attachments.length === 0) {
-    return <span className="text-ink-muted">{t('caseView.noFiles')}</span>;
+    return (
+      <>
+        <span className="text-ink-muted">{t('caseView.noFiles')}</span>
+        {complaint.canAddFiles && <AddFiles complaintId={complaint.id} />}
+      </>
+    );
   }
   return (
-    <ul className="space-y-2">
-      {complaint.attachments.map((file) => (
-        <li key={file.id} className="break-words">
-          <a
-            href={attachmentUrl(complaint.id, file.id)}
-            download={file.name}
-            className="font-semibold"
-            onClick={(event) => {
-              // Fetch it ourselves so a failure is explained here, not on a raw error page.
-              event.preventDefault();
-              api
-                .download(attachmentUrl(complaint.id, file.id), file.name)
-                .catch((error: unknown) => toast.error(errorMessage(t, error)));
-            }}
-          >
-            {file.name}
-          </a>{' '}
-          <span className="text-ink-muted text-sm">
-            ({formatFileSize(file.sizeBytes, i18n.language)})
-          </span>
-        </li>
-      ))}
-      <li className="text-ink-muted text-sm">{t('caseView.downloadAudited')}</li>
-    </ul>
+    <>
+      <ul className="space-y-2">
+        {complaint.attachments.map((file) => (
+          <li key={file.id} className="break-words">
+            <a
+              href={attachmentUrl(complaint.id, file.id)}
+              download={file.name}
+              className="font-semibold"
+              onClick={(event) => {
+                // Fetch it ourselves so a failure is explained here, not on a raw error page.
+                event.preventDefault();
+                api
+                  .download(attachmentUrl(complaint.id, file.id), file.name)
+                  .catch((error: unknown) => toast.error(errorMessage(t, error)));
+              }}
+            >
+              {file.name}
+            </a>{' '}
+            <span className="text-ink-muted text-sm">
+              ({formatFileSize(file.sizeBytes, i18n.language)})
+            </span>
+            <span className="text-ink-muted block text-sm">
+              {file.uploadedBy
+                ? t('caseView.fileAddedBy', {
+                    name: file.uploadedBy.name,
+                    date: formatDateTime(file.addedAt, i18n.language),
+                  })
+                : t('caseView.fileFromReporter')}
+            </span>
+          </li>
+        ))}
+        <li className="text-ink-muted text-sm">{t('caseView.downloadAudited')}</li>
+      </ul>
+      {complaint.canAddFiles && <AddFiles complaintId={complaint.id} />}
+    </>
   );
 }
 

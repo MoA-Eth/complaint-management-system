@@ -206,6 +206,8 @@
     "UNDER_INVESTIGATION": "በማጣራት ላይ",
     "AWAITING_INFORMATION": "ከእርስዎ መረጃ በመጠበቅ ላይ",
     "RESOLUTION_PROPOSED": "በመጠናቀቅ ላይ",
+    "AWAITING_DECISION": "የመጨረሻ ውሳኔ በመጠበቅ ላይ",
+    "DECISION_MADE": "ውሳኔ ተሰጥቷል",
     "RESOLVED": "ተፈትቷል",
     "CLOSED": "ተዘግቷል",
     "ESCALATED": "ለበላይ አካል ተላልፏል",

@@ -69,9 +69,11 @@ const base = {
   preferredLanguage: 'en',
   identityHidden: false,
   resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
+  decision: null,
   notes: [],
   allowedActions: [] as string[],
   canAddNote: true,
+  canAddFiles: false,
   history: [],
 };
 const CASE = `GET /api/staff/complaints/${base.id}`;
@@ -98,9 +100,9 @@ describe('menus and landing page per role', () => {
     await screen.findByRole('button', { name: 'Filters' });
   });
 
-  it('gives executives only the figures', async () => {
+  it('gives executives the figures and the cases awaiting their decision', async () => {
     mockApi({ 'GET /api/auth/me': ok(as('VIEWER')) });
-    renderRoute('/app/complaints');
+    renderRoute('/app/settings');
 
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
@@ -108,8 +110,9 @@ describe('menus and landing page per role', () => {
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
     expect(within(menu).getByRole('link', { name: 'Dashboard' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: 'Reports' })).toBeVisible();
-    expect(within(menu).queryByRole('link', { name: 'Complaints' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('searchbox', { name: 'Search complaints' })).not.toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: /Awaiting decision/ })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: 'Complaints' })).toBeVisible();
+    expect(within(menu).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   it('lets auditors open the audit log but not settings', async () => {

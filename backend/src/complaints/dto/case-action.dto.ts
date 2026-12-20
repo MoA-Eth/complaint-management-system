@@ -1,7 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { Priority } from '../../../generated/prisma/index.js';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
+import { DecisionAction, DecisionOutcome, Priority } from '../../../generated/prisma/index.js';
 import { trimOrUndefined } from '../../common/paging.js';
 import { CASE_ACTIONS, type CaseAction } from '../workflow.js';
 
@@ -41,13 +50,36 @@ export class CaseActionDto {
   summary?: string;
 
   @ApiPropertyOptional({
-    description: 'propose, reject, mark_duplicate: the response shown to the complainant',
+    description: 'propose, reject, mark_duplicate, decide: the response shown to the complainant',
   })
   @IsOptional()
   @Transform(trimOrUndefined)
   @IsString()
   @MaxLength(2000)
   response?: string;
+
+  @ApiPropertyOptional({ enum: DecisionOutcome, description: 'decide: the executive decision' })
+  @IsOptional()
+  @IsEnum(DecisionOutcome, { message: 'Choose the decision' })
+  outcome?: DecisionOutcome;
+
+  @ApiPropertyOptional({
+    enum: DecisionAction,
+    isArray: true,
+    description: 'decide: the actions to take when the complaint is upheld',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsEnum(DecisionAction, { each: true, message: 'Choose the actions to take' })
+  decisionActions?: DecisionAction[];
+
+  @ApiPropertyOptional({ description: 'decide: the body the case is referred to' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(300)
+  referredTo?: string;
 }
 
 export class AddNoteDto {

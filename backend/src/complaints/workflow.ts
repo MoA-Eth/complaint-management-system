@@ -1,14 +1,16 @@
 import type { ComplaintStatus } from '../../generated/prisma/index.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { CASE_MANAGERS } from '../auth/permissions.js';
+import { CASE_MANAGERS, EXECUTIVES } from '../auth/permissions.js';
 
 /**
  * The case lifecycle (BRD section 10):
  *
  *   Submitted -> Registered -> Assigned -> Under investigation <-> Awaiting information
- *     -> Resolution proposed -> Resolved -> Closed
+ *     -> Resolution proposed -> Awaiting decision -> Decision made -> Resolved (or Referred) -> Closed
  *
- * with Rejected and Duplicate at review, sending a proposal back for more work, and reopening.
+ * An officer checks the investigator's proposal and sends it to the executives, who make the final
+ * decision; the officer then carries it out. Rejected and Duplicate happen at review; a proposal can
+ * be sent back for more work, by the officer or the executives; finished cases can be reopened.
  */
 export const CASE_ACTIONS = [
   'register',
@@ -19,8 +21,13 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
+  /** No longer offered: executives decide (see decide). Kept so older history still reads. */
   'approve',
   'return',
+  'forward',
+  'decide',
+  'more_investigation',
+  'resolve',
   'close',
   'reopen',
 ] as const;
@@ -29,9 +36,10 @@ export type CaseAction = (typeof CASE_ACTIONS)[number];
 /**
  * Who takes a step:
  * - manager: complaint officers and administrators, on any case;
- * - assignee: the person the case is assigned to.
+ * - assignee: the person the case is assigned to;
+ * - executive: the executives, who make the final decision on every case.
  */
-type Party = 'manager' | 'assignee';
+type Party = 'manager' | 'assignee' | 'executive';
 
 export interface ActionRule {
   from: ComplaintStatus[];
@@ -89,21 +97,36 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['assignee'],
     noteRequired: false,
   },
-  approve: {
-    from: ['RESOLUTION_PROPOSED'],
-    to: 'RESOLVED',
-    by: ['manager'],
-    noteRequired: false,
-  },
+  approve: { from: [], to: 'RESOLVED', by: ['manager'], noteRequired: false },
   return: {
     from: ['RESOLUTION_PROPOSED'],
     to: 'UNDER_INVESTIGATION',
     by: ['manager'],
     noteRequired: true,
   },
-  close: { from: ['RESOLVED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
+  forward: {
+    from: ['RESOLUTION_PROPOSED'],
+    to: 'AWAITING_DECISION',
+    by: ['manager'],
+    noteRequired: false,
+  },
+  decide: {
+    from: ['AWAITING_DECISION'],
+    to: 'DECISION_MADE',
+    by: ['executive'],
+    noteRequired: false,
+  },
+  more_investigation: {
+    from: ['AWAITING_DECISION'],
+    to: 'UNDER_INVESTIGATION',
+    by: ['executive'],
+    noteRequired: true,
+  },
+  // Becomes Referred instead when the decision sends the case to another body.
+  resolve: { from: ['DECISION_MADE'], to: 'RESOLVED', by: ['manager'], noteRequired: false },
+  close: { from: ['RESOLVED', 'REFERRED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
   reopen: {
-    from: ['RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE'],
+    from: ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE'],
     to: 'REOPENED',
     by: ['manager'],
     noteRequired: true,
@@ -120,14 +143,15 @@ function parties(actor: StaffPrincipal, state: CaseState): Set<Party> {
   const result = new Set<Party>();
   if (CASE_MANAGERS.includes(actor.role)) result.add('manager');
   if (state.assigneeId === actor.id) result.add('assignee');
+  if (EXECUTIVES.includes(actor.role)) result.add('executive');
   return result;
 }
 
 export function canTake(actor: StaffPrincipal, state: CaseState, action: CaseAction): boolean {
   const rule = ACTION_RULES[action];
   if (!rule.from.includes(state.status)) return false;
-  // Nobody approves or sends back their own proposed resolution (separation of duties).
-  if ((action === 'approve' || action === 'return') && state.assigneeId === actor.id) return false;
+  // Nobody passes on or sends back their own proposed resolution (separation of duties).
+  if ((action === 'forward' || action === 'return') && state.assigneeId === actor.id) return false;
   const roles = parties(actor, state);
   return rule.by.some((party) => roles.has(party));
 }

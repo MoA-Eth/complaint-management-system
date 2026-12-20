@@ -372,9 +372,27 @@ describe('Staff sign-in, users and modules (real database)', () => {
         response: 'We looked into your report and action has been taken. Thank you.',
       }).expect(200);
 
-      // The investigator cannot approve their own resolution; the officer does.
-      await step(investigator, id, { action: 'approve' }).expect(403);
-      await step(officer, id, { action: 'approve' }).expect(200);
+      // The investigator cannot pass on their own proposal; the officer sends it to the executives.
+      await step(investigator, id, { action: 'forward' }).expect(403);
+      await step(officer, id, { action: 'approve' }).expect(409);
+      await step(officer, id, { action: 'forward' }).expect(200);
+
+      // Only executives decide, always with a reason; upheld needs the actions to take.
+      const executive = await signIn((await createStaff('VIEWER')).email);
+      await step(officer, id, { action: 'decide', outcome: 'UPHELD' }).expect(403);
+      const unclear = await step(executive, id, { action: 'decide', outcome: 'UPHELD' }).expect(
+        400,
+      );
+      expect(Object.keys(unclear.body.errors).sort()).toEqual(['decisionActions', 'note']);
+      await step(executive, id, {
+        action: 'decide',
+        outcome: 'UPHELD',
+        decisionActions: ['DISCIPLINARY', 'RECOVERY'],
+        note: 'The findings are supported by two witnesses.',
+      }).expect(200);
+
+      // The officer carries out the decision and resolves the case.
+      await step(officer, id, { action: 'resolve' }).expect(200);
       await step(officer, id, { action: 'close' }).expect(200);
       // A step on a case that has moved on is a conflict, not a silent change.
       await step(officer, id, { action: 'close' }).expect(409);
@@ -383,7 +401,12 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const c: StaffComplaintDetail = detail.body;
       expect(c.status).toBe('CLOSED');
       expect(c.assignee).toEqual({ id: investigatorUser.id, name: `Investigator ${run}` });
-      expect(c.notes.map((n) => n.action)).toEqual(['assign', null]);
+      expect(c.notes.map((n) => n.action)).toEqual(['assign', null, 'decide']);
+      expect(c.decision).toMatchObject({
+        outcome: 'UPHELD',
+        actions: ['DISCIPLINARY', 'RECOVERY'],
+        reason: 'The findings are supported by two witnesses.',
+      });
       expect(c.resolution.closedAt).not.toBeNull();
       expect(c.allowedActions).toEqual(['reopen']);
       expect(c.history.map((h) => h.action)).toEqual(
@@ -419,7 +442,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(c.allowedActions).toContain('assign');
     });
 
-    it('lets auditors read cases without the reporter, and viewers only see figures', async () => {
+    it('lets auditors read cases without the reporter, and executives read them in full', async () => {
       const { referenceNumber } = await submitComplaint({ ...confidential });
       const id = await caseId(referenceNumber);
       const auditor = await signIn((await createStaff('AUDITOR')).email);
@@ -443,7 +466,11 @@ describe('Staff sign-in, users and modules (real database)', () => {
         .get('/api/staff/reports/summary')
         .query({ from: '2026-12-01', to: '2026-12-02' })
         .expect(200);
-      await viewer.get('/api/staff/complaints').expect(403);
+      const full: StaffComplaintDetail = (
+        await viewer.get(`/api/staff/complaints/${id}`).expect(200)
+      ).body;
+      expect(full.identityHidden).toBe(false);
+      expect(full.allowedActions).toEqual([]);
       await viewer.get('/api/staff/audit').expect(403);
 
       const investigator = await signIn(

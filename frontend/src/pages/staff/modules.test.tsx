@@ -192,6 +192,8 @@ describe('complaints inbox', () => {
             mediaType: 'application/pdf',
             sizeBytes: 250_000,
             sha256: 'a'.repeat(64),
+            addedAt: '2026-12-01T08:00:00.000Z',
+            uploadedBy: null,
           },
         ],
         hasWitnesses: true,
@@ -209,9 +211,11 @@ describe('complaints inbox', () => {
         preferredLanguage: 'en',
         identityHidden: false,
         resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
+        decision: null,
         notes: [],
         allowedActions: ['register', 'reject', 'mark_duplicate'],
         canAddNote: true,
+        canAddFiles: false,
         history: [
           {
             id: '7',

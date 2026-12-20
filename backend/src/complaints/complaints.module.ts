@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CategoriesModule } from '../categories/categories.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ServiceLevelsModule } from '../service-levels/service-levels.module.js';
 import { WorkUnitsModule } from '../work-units/work-units.module.js';
 import { ComplaintsService } from './complaints.service.js';
@@ -9,7 +10,7 @@ import { StaffComplaintsController } from './staff-complaints.controller.js';
 import { StaffComplaintsService } from './staff-complaints.service.js';
 
 @Module({
-  imports: [CategoriesModule, WorkUnitsModule, ServiceLevelsModule],
+  imports: [CategoriesModule, WorkUnitsModule, ServiceLevelsModule, NotificationsModule],
   controllers: [PublicComplaintsController, StaffComplaintsController],
   providers: [ComplaintsService, StaffComplaintsService, EvidenceStore],
 })
