@@ -22,7 +22,7 @@ export interface PublicComplaintStatus {
   otherTipType: string | null;
   /** Where it happened (question 2). */
   workUnit: LocalizedName;
-  /** Set once an SLA applies (later release). */
+  /** The target resolution date, once the case is registered and while it is open. */
   expectedResolutionAt: string | null;
   /** The organization's response, once resolved (later release). */
   response: string | null;

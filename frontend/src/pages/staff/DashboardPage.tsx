@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
-import { DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
+import { CASE_READERS, DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
 import { useCategories } from '@/api/complaints';
 import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
@@ -18,6 +18,9 @@ export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   const role = me.data?.user.role;
+  // Executives see figures only; links into the complaints list would lead them to "no access".
+  const canOpenCases = role !== undefined && CASE_READERS.includes(role);
+  const caseLink = (to: string | undefined) => (canOpenCases ? to : undefined);
   const list = useListParams(FILTERS);
   const dashboard = useDashboard(
     Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
@@ -112,7 +115,7 @@ export function DashboardPage() {
         <div className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
             <HeroFigure label={t('dashboard.open')} value={dashboard.data.totals.open}>
-              <Link to="/app/complaints">{t('dashboard.openLink')}</Link>
+              {canOpenCases && <Link to="/app/complaints">{t('dashboard.openLink')}</Link>}
             </HeroFigure>
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />
@@ -120,7 +123,11 @@ export function DashboardPage() {
                 label={t('dashboard.last7')}
                 value={dashboard.data.totals.receivedLast7Days}
               />
-              <StatTile label={t('dashboard.all')} value={dashboard.data.totals.all} />
+              <StatTile
+                label={t('dashboard.overdue')}
+                value={dashboard.data.totals.overdue}
+                note={t('dashboard.overdueNote')}
+              />
               <StatTile
                 label={t('dashboard.anonymous')}
                 value={dashboard.data.totals.anonymous}
@@ -141,13 +148,27 @@ export function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <MeterList
+              title={t('dashboard.byPriority')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byPriority.map((row) => ({
+                key: row.priority ?? 'none',
+                label: row.priority ? t(`priority.${row.priority}`) : t('dashboard.notRegistered'),
+                count: row.count,
+                to: caseLink(
+                  row.priority
+                    ? `/app/complaints?priority=${row.priority}`
+                    : '/app/complaints?status=SUBMITTED',
+                ),
+              }))}
+            />
+            <MeterList
               title={t('dashboard.byStatus')}
               emptyLabel={t('dashboard.none')}
               rows={dashboard.data.byStatus.map((row) => ({
                 key: row.status,
                 label: t(`status.${row.status}`),
                 count: row.count,
-                to: `/app/complaints?status=${row.status}`,
+                to: caseLink(`/app/complaints?status=${row.status}`),
               }))}
             />
             <MeterList
@@ -157,7 +178,9 @@ export function DashboardPage() {
                 key: row.categoryId ?? 'other',
                 label: row.name ? localized(row.name, i18n.language) : t('dashboard.otherOnly'),
                 count: row.count,
-                to: row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
+                to: caseLink(
+                  row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
+                ),
               }))}
             />
             <MeterList
@@ -167,7 +190,7 @@ export function DashboardPage() {
                 key: row.workUnitId,
                 label: localized(row.name, i18n.language),
                 count: row.count,
-                to: `/app/complaints?workUnitId=${row.workUnitId}`,
+                to: caseLink(`/app/complaints?workUnitId=${row.workUnitId}`),
               }))}
             />
             <MeterList
@@ -177,7 +200,7 @@ export function DashboardPage() {
                 key: row.channel,
                 label: t(`channels.${row.channel}`),
                 count: row.count,
-                to: `/app/complaints?channel=${row.channel}`,
+                to: caseLink(`/app/complaints?channel=${row.channel}`),
               }))}
             />
           </div>

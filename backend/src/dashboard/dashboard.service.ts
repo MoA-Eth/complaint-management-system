@@ -1,18 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintChannel, ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
+import type {
+  ComplaintChannel,
+  ComplaintStatus,
+  Prisma,
+  Priority,
+} from '../../generated/prisma/index.js';
 import type { LocalizedName } from '../categories/categories.service.js';
 import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
+import { FINISHED_STATUSES, overdueWhere } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { DashboardQueryDto } from './dashboard-query.dto.js';
-
-/** Statuses where handling has ended; everything else counts as open. */
-export const FINISHED_STATUSES: ComplaintStatus[] = [
-  'RESOLVED',
-  'CLOSED',
-  'REJECTED',
-  'WITHDRAWN',
-  'DUPLICATE',
-];
 
 /** Days shown in the "received per day" chart, ending today. */
 export const TREND_DAYS = 14;
@@ -24,7 +21,11 @@ export interface DashboardSummary {
     receivedToday: number;
     receivedLast7Days: number;
     anonymous: number;
+    /** Open cases past their target date. */
+    overdue: number;
   };
+  /** Open cases by priority; null for those not registered yet. */
+  byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: ComplaintChannel; count: number }[];
   /**
@@ -53,13 +54,20 @@ export class DashboardService {
     const weekStart = new Date(todayStart.getTime() - 6 * DAY_MS);
     const trendStart = new Date(todayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
 
-    const [all, open, receivedToday, receivedLast7Days, anonymous] = await Promise.all([
+    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue] = await Promise.all([
       this.prisma.complaint.count({ where: base }),
       this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
       this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
       this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
       this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
+      this.prisma.complaint.count({ where: and(overdueWhere(now)) }),
     ]);
+    const byPriority = await this.prisma.complaint.groupBy({
+      by: ['priority'],
+      where: and({ status: { notIn: FINISHED_STATUSES } }),
+      _count: { _all: true },
+    });
+    const PRIORITY_ORDER: (Priority | null)[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', null];
 
     const [byStatus, byChannel, byUnit, byType, otherOnly, perDay] = await Promise.all([
       this.prisma.complaint.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
@@ -102,7 +110,10 @@ export class DashboardService {
 
     const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
     return {
-      totals: { all, open, receivedToday, receivedLast7Days, anonymous },
+      totals: { all, open, receivedToday, receivedLast7Days, anonymous, overdue },
+      byPriority: byPriority
+        .map((row) => ({ priority: row.priority, count: row._count._all }))
+        .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)),
       byStatus: byStatus
         .map((row) => ({ status: row.status, count: row._count._all }))
         .sort(byCount),

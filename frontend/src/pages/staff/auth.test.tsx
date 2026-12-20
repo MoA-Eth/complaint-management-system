@@ -12,7 +12,8 @@ import {
 } from '@/test/render';
 
 const dashboard = {
-  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0 },
+  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0, overdue: 0 },
+  byPriority: [],
   byStatus: [],
   byChannel: [],
   byTipType: [],

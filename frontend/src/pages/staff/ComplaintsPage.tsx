@@ -4,6 +4,7 @@ import { useMe } from '@/api/auth';
 import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
 import {
   CHANNELS,
+  PRIORITIES,
   useAdminWorkUnits,
   useStaffComplaints,
   type StaffComplaintListItem,
@@ -23,8 +24,17 @@ import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
 import { formatDateTime, localized } from '@/lib/format';
+import { DueDate, PriorityTag } from '@/features/cases/Priority';
 
-const FILTERS = ['status', 'assignee', 'tipTypeId', 'workUnitId', 'channel'] as const;
+const FILTERS = [
+  'status',
+  'priority',
+  'due',
+  'assignee',
+  'tipTypeId',
+  'workUnitId',
+  'channel',
+] as const;
 
 /** The kinds of wrongdoing the report names. */
 function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
@@ -79,6 +89,24 @@ export function ComplaintsPage() {
       value: filter('status'),
       onChange: (status) => update({ status }),
       options: COMPLAINT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'priority',
+      label: t('priority.label'),
+      allLabel: t('complaints.all'),
+      value: filter('priority'),
+      onChange: (priority) => update({ priority }),
+      options: PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'due',
+      label: t('priority.dueFilter'),
+      allLabel: t('complaints.all'),
+      value: filter('due'),
+      onChange: (due) => update({ due }),
+      options: [{ value: 'overdue', label: t('priority.overdueOnly') }],
     },
     // Investigators only ever see their own cases, so the choice would mean nothing to them.
     ...(isInvestigator
@@ -177,6 +205,8 @@ export function ComplaintsPage() {
                 <TypeLine complaint={complaint} />
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <StatusTag status={complaint.status} />
+                  <PriorityTag priority={complaint.priority} />
+                  {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
                   <span>{localized(complaint.workUnit.name, i18n.language)}</span>
                   {complaint.assignee && <span>· {complaint.assignee.name}</span>}
                   <span className="text-ink-muted">
@@ -195,6 +225,7 @@ export function ComplaintsPage() {
                 <th className={thClass}>{t('complaints.reference')}</th>
                 <th className={thClass}>{t('complaints.subject')}</th>
                 <th className={thClass}>{t('complaints.status')}</th>
+                <th className={thClass}>{t('priority.due')}</th>
                 <th className={thClass}>{t('complaints.workUnit')}</th>
                 <th className={thClass}>{t('complaints.assignedTo')}</th>
                 <th className={thClass}>{t('complaints.received')}</th>
@@ -214,7 +245,13 @@ export function ComplaintsPage() {
                     <Flags complaint={complaint} />
                   </td>
                   <td className={tdClass}>
-                    <StatusTag status={complaint.status} />
+                    <span className="flex flex-col items-start gap-1">
+                      <StatusTag status={complaint.status} />
+                      <PriorityTag priority={complaint.priority} />
+                    </span>
+                  </td>
+                  <td className={`${tdClass} text-sm`}>
+                    <DueDate complaint={complaint} compact />
                   </td>
                   <td className={tdClass}>{localized(complaint.workUnit.name, i18n.language)}</td>
                   <td className={tdClass}>

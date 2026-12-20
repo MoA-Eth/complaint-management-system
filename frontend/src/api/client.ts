@@ -29,7 +29,7 @@ function isFieldErrors(value: unknown): value is Record<string, string[]> {
   );
 }
 
-type Method = 'GET' | 'POST' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 export type Query = Record<string, string | number | undefined | null>;
 
 /** "/staff/complaints" + { q: 'x', page: 2 } -> "/staff/complaints?q=x&page=2" (empty values left out). */
@@ -128,6 +128,8 @@ export const api = {
   get: <T>(path: string, query?: Query) => request<T>('GET', withQuery(path, query)),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
+  delete: (path: string) => request<void>('DELETE', path),
   /** multipart/form-data, for requests that carry files. */
   postForm: <T>(path: string, form: FormData) => request<T>('POST', path, form),
 };

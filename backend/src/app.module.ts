@@ -12,6 +12,7 @@ import { ComplaintsModule } from './complaints/complaints.module.js';
 import { validateEnv, type Env } from './config/env.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { ServiceLevelsModule } from './service-levels/service-levels.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { WorkUnitsModule } from './work-units/work-units.module.js';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module.js';
     ComplaintsModule,
     DashboardModule,
     ReportsModule,
+    ServiceLevelsModule,
     WorkUnitsModule,
   ],
   // Order matters: rate limits apply before the session lookup, so floods never reach the database.

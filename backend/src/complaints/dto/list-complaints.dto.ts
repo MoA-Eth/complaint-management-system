@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { ComplaintChannel, ComplaintStatus } from '../../../generated/prisma/index.js';
+import { ComplaintChannel, ComplaintStatus, Priority } from '../../../generated/prisma/index.js';
 import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
 export class ListComplaintsDto extends PageQueryDto {
@@ -49,4 +49,16 @@ export class ListComplaintsDto extends PageQueryDto {
   @Transform(trimOrUndefined)
   @IsUUID()
   responsibleUnitId?: string;
+
+  @ApiPropertyOptional({ enum: Priority })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsEnum(Priority)
+  priority?: Priority;
+
+  @ApiPropertyOptional({ enum: ['overdue'], description: 'Only cases past their target date' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsIn(['overdue'])
+  due?: 'overdue';
 }

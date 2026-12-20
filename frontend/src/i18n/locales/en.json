@@ -253,7 +253,8 @@
     "publicSite": "Public site",
     "opensInNewTab": "(opens in a new tab)",
     "accountMenu": "Account: {{name}}",
-    "subPages": "{{name}} pages"
+    "subPages": "{{name}} pages",
+    "serviceLevels": "Service levels"
   },
   "roles": {
     "OFFICER": "Complaints officer",
@@ -509,7 +510,11 @@
     "byWorkUnit": "By department",
     "from": "Received from",
     "to": "Received to",
-    "filtered": "Figures for complaints matching these filters."
+    "filtered": "Figures for complaints matching these filters.",
+    "overdue": "Overdue",
+    "overdueNote": "Open cases past their target date",
+    "byPriority": "Open cases by priority",
+    "notRegistered": "Not registered yet"
   },
   "channels": {
     "WEB": "Website",
@@ -787,13 +792,9 @@
         "title": "Organisation structure",
         "body": "Directorates, departments, regions and branches that complaints are routed to."
       },
-      "sla": {
-        "title": "Service levels and escalation",
-        "body": "Response and resolution times by priority, with automatic escalation."
-      },
-      "statuses": {
-        "title": "Statuses and priorities",
-        "body": "The steps a complaint goes through and how urgent it is."
+      "escalation": {
+        "title": "Escalation",
+        "body": "Who is alerted as a case nears and passes its target date."
       },
       "templates": {
         "title": "Notification templates",
@@ -807,6 +808,10 @@
     "workUnits": {
       "title": "Departments",
       "body": "The Ministry’s offices and directorates reporters choose from (questions 2 and 5)."
+    },
+    "serviceLevels": {
+      "title": "Service levels",
+      "body": "How many working days each priority allows, and the public holidays that do not count."
     }
   },
   "header": {
@@ -843,5 +848,52 @@
     "showing_one": "Showing {{shown}} of {{total}} department",
     "showing_other": "Showing {{shown}} of {{total}} departments",
     "noneFound": "No departments match your search."
+  },
+  "priority": {
+    "label": "Priority",
+    "hint": "Sets the target date for resolving it, counted in working days from when it was received.",
+    "CRITICAL": "Critical",
+    "HIGH": "High",
+    "MEDIUM": "Medium",
+    "LOW": "Low",
+    "within_one": "Resolve within {{count}} working day",
+    "within_other": "Resolve within {{count}} working days",
+    "error": "Choose a priority",
+    "overdue": "Overdue",
+    "paused": "Clock stopped",
+    "notSet": "Not set yet",
+    "due": "Target date",
+    "change": "Change priority",
+    "changeTitle": "Change the priority",
+    "changeBody": "The target date is worked out again from when the case was received.",
+    "save": "Change priority",
+    "changed": "Priority changed to {{priority}}",
+    "same": "Choose a different priority",
+    "any": "Any priority",
+    "overdueOnly": "Overdue only",
+    "dueFilter": "Target date"
+  },
+  "serviceLevels": {
+    "title": "Service levels",
+    "lead": "Target times for resolving complaints (BRD section 11). Counted in working days: Saturdays, Sundays and the holidays below do not count.",
+    "targetsTitle": "Target resolution time",
+    "targetsLead": "Changes apply to cases registered, reopened or given a new priority afterwards. Cases already running keep their date.",
+    "daysFor": "{{priority}}: working days to resolve",
+    "daysError": "Enter a whole number of working days from 1 to 365",
+    "save": "Save targets",
+    "saved": "Service levels saved",
+    "holidaysTitle": "Public holidays",
+    "holidaysLead": "Ethiopian public holidays move from year to year; add each one for the coming year.",
+    "noHolidays": "No holidays added yet.",
+    "date": "Date",
+    "name": "Name",
+    "nameHint": "For example Ethiopian Christmas (Genna)",
+    "addTitle": "Add a holiday",
+    "add": "Add holiday",
+    "remove": "Remove",
+    "dateError": "Choose a date",
+    "nameError": "Enter the holiday name (2 to 120 characters)",
+    "holidayAdded": "{{name}} added",
+    "holidayRemoved": "{{name}} removed"
   }
 }

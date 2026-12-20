@@ -340,7 +340,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       // Investigators see nothing until a case is theirs.
       await investigator.get(`/api/staff/complaints/${id}`).expect(404);
 
-      await step(officer, id, { action: 'register' }).expect(200);
+      await step(officer, id, { action: 'register', priority: 'HIGH' }).expect(200);
       // Officers choose from every active investigator; no department is asked for.
       const people = await officer.get('/api/staff/complaints/assignees').expect(200);
       expect(people.body.map((p: { id: string }) => p.id)).toContain(investigatorUser.id);

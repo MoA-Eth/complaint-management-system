@@ -6,7 +6,9 @@ import {
   useAddNote,
   useAssignees,
   useCaseAction,
+  useSetPriority,
   type CaseAction,
+  type Priority,
   type StaffComplaintDetail,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
@@ -17,6 +19,7 @@ import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { formatDateTime, localized } from '@/lib/format';
 import { errorMessage, fieldErrorsFor } from '@/lib/errors';
+import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priority';
 
 /** Steps that need a reason; the API refuses them without one too. */
 const NOTE_REQUIRED = ['reject', 'mark_duplicate', 'await_info', 'return', 'reopen'] as const;
@@ -26,8 +29,9 @@ const needsNote = (action: CaseAction): action is NoteAction =>
 /** Steps that end a case early; shown in a quieter style. */
 const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
 
-type Field = 'note' | 'assigneeId' | 'summary' | 'response';
+type Field = 'note' | 'assigneeId' | 'summary' | 'response' | 'priority';
 const FIELDS: Record<string, Field> = {
+  priority: 'priority',
   note: 'note',
   assigneeId: 'assigneeId',
   summary: 'summary',
@@ -45,13 +49,16 @@ function ActionForm({
 }) {
   const { t } = useTranslation();
   const step = useCaseAction(complaint.id);
-  const [values, setValues] = useState<Record<Field, string>>({
+  const [values, setValues] = useState<Record<Exclude<Field, 'priority'>, string>>({
     note: '',
     assigneeId: complaint.assignee?.id ?? '',
     summary: '',
     response: '',
   });
   const assignees = useAssignees(action === 'assign');
+  const [priority, setPriority] = useState<Priority>(
+    complaint.priority ?? suggestedPriority(complaint),
+  );
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
 
@@ -62,6 +69,7 @@ function ActionForm({
     if (action === 'assign') {
       if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
     }
+    if (action === 'register' && !priority) found.priority = t('priority.error');
     if (action === 'propose') {
       if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
       if (!values.response.trim()) found.response = t('caseActions.responseError');
@@ -74,6 +82,7 @@ function ActionForm({
         action,
         note: values.note.trim() || undefined,
         ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
+        ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
         ...(['propose', 'reject', 'mark_duplicate'].includes(action)
           ? { response: values.response.trim() || undefined }
@@ -112,6 +121,15 @@ function ActionForm({
         message={summaryErrors.length === 0 ? failure : undefined}
       />
       <p className="mb-4">{t(`caseActions.${action}.body`)}</p>
+
+      {action === 'register' && (
+        <PriorityField
+          id="case-priority"
+          value={priority}
+          onChange={setPriority}
+          error={errors.priority}
+        />
+      )}
 
       {action === 'assign' && (
         <Select
@@ -207,10 +225,56 @@ function ActionForm({
   );
 }
 
+/** A new priority for an open case; the target date follows. */
+function PriorityForm({
+  complaint,
+  onDone,
+}: {
+  complaint: StaffComplaintDetail;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const save = useSetPriority(complaint.id);
+  const [priority, setPriority] = useState<Priority>(complaint.priority ?? 'MEDIUM');
+  const [error, setError] = useState<string | undefined>();
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (priority === complaint.priority) {
+      setError(t('priority.same'));
+      return;
+    }
+    setError(undefined);
+    save.mutate(priority, {
+      onSuccess: () => {
+        toast.success(t('priority.changed', { priority: t(`priority.${priority}`) }));
+        onDone();
+      },
+      onError: (failed) =>
+        setError(fieldErrorsFor(failed, { priority: 'priority' }).byField.priority),
+    });
+  };
+
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary
+        errors={error ? [{ id: 'change-priority', message: error }] : []}
+        message={!error && save.error ? errorMessage(t, save.error) : undefined}
+      />
+      <p className="mb-4">{t('priority.changeBody')}</p>
+      <PriorityField id="change-priority" value={priority} onChange={setPriority} error={error} />
+      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+        {t('priority.save')}
+      </SmallButton>
+    </form>
+  );
+}
+
 /** Where the case stands, who has it, and the steps this user can take now. */
 export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<CaseAction | null>(null);
+  const [changingPriority, setChangingPriority] = useState(false);
   const actions = CASE_ACTIONS.filter((action) => complaint.allowedActions.includes(action));
   const main = actions.filter((action) => !SECONDARY.includes(action));
   const other = actions.filter((action) => SECONDARY.includes(action));
@@ -228,6 +292,22 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
         {t('caseView.handling')}
       </h2>
       <dl className="space-y-2">
+        <div>
+          <dt className="text-ink-muted text-sm">{t('priority.label')}</dt>
+          <dd>
+            {complaint.priority ? (
+              <PriorityTag priority={complaint.priority} />
+            ) : (
+              <span className="text-ink-muted">{t('priority.notSet')}</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted text-sm">{t('priority.due')}</dt>
+          <dd>
+            <DueDate complaint={complaint} />
+          </dd>
+        </div>
         <div>
           <dt className="text-ink-muted text-sm">{t('caseView.responsibleUnit')}</dt>
           <dd>
@@ -270,10 +350,31 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
               {label(action)}
             </SmallButton>
           ))}
+          {complaint.canSetPriority && (
+            <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
+              {t('priority.change')}
+            </SmallButton>
+          )}
+        </div>
+      ) : complaint.canSetPriority ? (
+        <div className="mt-4">
+          <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
+            {t('priority.change')}
+          </SmallButton>
         </div>
       ) : (
         <p className="text-ink-muted mt-4 text-sm">{t('caseView.noSteps')}</p>
       )}
+
+      <Dialog
+        title={t('priority.changeTitle')}
+        isOpen={changingPriority}
+        onOpenChange={(isOpen) => !isOpen && setChangingPriority(false)}
+      >
+        {changingPriority && (
+          <PriorityForm complaint={complaint} onDone={() => setChangingPriority(false)} />
+        )}
+      </Dialog>
 
       <Dialog
         title={open ? t(`caseActions.${open}.title`) : ''}

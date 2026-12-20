@@ -5,15 +5,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '../../generated/prisma/index.js';
+import type { Prisma, Priority } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
+import { CASE_MANAGERS, IDENTITY_HIDDEN_ROLES, NOTE_WRITERS } from '../auth/permissions.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
 import type { CaseActionDto } from './dto/case-action.dto.js';
 import type { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
@@ -24,6 +25,7 @@ import type {
   StaffWorkUnitRef,
 } from './dto/staff-complaint-views.js';
 import { EvidenceStore } from './evidence-store.js';
+import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
   allowedActions,
@@ -69,6 +71,10 @@ function listItem(complaint: ListRow): StaffComplaintListItem {
     workUnit: workUnitRef(complaint.workUnit),
     responsibleUnit: complaint.responsibleUnit ? workUnitRef(complaint.responsibleUnit) : null,
     assignee: complaint.assignee ? personRef(complaint.assignee) : null,
+    priority: complaint.priority,
+    dueAt: complaint.dueAt?.toISOString() ?? null,
+    overdue: isOverdue(complaint, new Date()),
+    slaPaused: complaint.slaPausedAt !== null,
   };
 }
 
@@ -96,6 +102,7 @@ export class StaffComplaintsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly store: EvidenceStore,
+    private readonly levels: ServiceLevelsService,
   ) {}
 
   async list(
@@ -115,6 +122,8 @@ export class StaffComplaintsService {
     if (query.assignee === 'me') filters.assigneeId = actor.id;
     if (query.assignee === 'none') filters.assigneeId = null;
     if (query.responsibleUnitId) filters.responsibleUnitId = query.responsibleUnitId;
+    if (query.priority) filters.priority = query.priority;
+    if (query.due === 'overdue') Object.assign(filters, overdueWhere(new Date()));
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.complaint.count({ where }),
@@ -225,6 +234,10 @@ export class StaffComplaintsService {
       })),
       allowedActions: allowedActions(actor, complaint),
       canAddNote: NOTE_WRITERS.includes(actor.role),
+      canSetPriority:
+        CASE_MANAGERS.includes(actor.role) &&
+        complaint.status !== 'SUBMITTED' &&
+        !FINISHED_STATUSES.includes(complaint.status),
       history: entries.map((entry) => ({
         id: entry.id.toString(),
         occurredAt: entry.occurredAt.toISOString(),
@@ -299,7 +312,16 @@ export class StaffComplaintsService {
     const rule = ACTION_RULES[dto.action];
     const complaint = await this.prisma.complaint.findFirst({
       where: { AND: [{ id }, caseScope(actor)] },
-      select: { id: true, status: true, assigneeId: true, responsibleUnitId: true },
+      select: {
+        id: true,
+        status: true,
+        assigneeId: true,
+        responsibleUnitId: true,
+        priority: true,
+        receivedAt: true,
+        dueAt: true,
+        slaPausedAt: true,
+      },
     });
     if (!complaint) throw notFound();
     if (!canTake(actor, complaint, dto.action)) {
@@ -337,6 +359,30 @@ export class StaffComplaintsService {
     }
     if (dto.action === 'reject' || dto.action === 'mark_duplicate') {
       data.publicResponse = dto.response ?? null;
+    }
+    // The target date (BRD section 11): set at registration, stopped while waiting for
+    // information, and started again from today when a case is reopened.
+    const now = new Date();
+    if (dto.action === 'register') {
+      if (dto.priority) {
+        data.priority = dto.priority;
+        data.dueAt = await this.levels.dueDate(this.prisma, dto.priority, complaint.receivedAt);
+      } else {
+        errors.priority = ['Choose a priority'];
+      }
+    }
+    if (dto.action === 'await_info') data.slaPausedAt = now;
+    if (dto.action === 'resume' && complaint.slaPausedAt) {
+      data.slaPausedAt = null;
+      if (complaint.dueAt) {
+        data.dueAt = new Date(
+          complaint.dueAt.getTime() + (now.getTime() - complaint.slaPausedAt.getTime()),
+        );
+      }
+    }
+    if (dto.action === 'reopen') {
+      data.slaPausedAt = null;
+      data.dueAt = await this.levels.dueDate(this.prisma, complaint.priority ?? 'MEDIUM', now);
     }
     if (dto.action === 'approve') data.resolvedAt = new Date();
     if (dto.action === 'close') data.closedAt = new Date();
@@ -406,6 +452,64 @@ export class StaffComplaintsService {
       return null;
     }
     return assignee.workUnitId;
+  }
+
+  /**
+   * A new priority for a registered, open case. The target date is worked out again from the
+   * day the case was received (or reopened), keeping any pause for information.
+   */
+  async setPriority(
+    id: string,
+    priority: Priority,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<{ priority: string; dueAt: string | null }> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { AND: [{ id }, caseScope(actor)] },
+      select: { id: true, status: true, priority: true, dueAt: true, receivedAt: true },
+    });
+    if (!complaint) throw notFound();
+    if (complaint.status === 'SUBMITTED' || FINISHED_STATUSES.includes(complaint.status)) {
+      throw new ConflictException({
+        code: 'PRIORITY_NOT_OPEN',
+        message: 'Priority can be changed only on a registered case that is still open.',
+      });
+    }
+    // A reopened case counts from the reopening, as the reopen step set it.
+    const from =
+      complaint.status === 'REOPENED'
+        ? await this.reopenedAt(id, complaint.receivedAt)
+        : complaint.receivedAt;
+    const dueAt = await this.levels.dueDate(this.prisma, priority, from);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.complaint.update({ where: { id }, data: { priority, dueAt } });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.priority_changed',
+        entityType: 'complaint',
+        entityId: id,
+        before: { priority: complaint.priority, dueAt: complaint.dueAt?.toISOString() ?? null },
+        after: { priority, dueAt: dueAt.toISOString() },
+        meta,
+      });
+    });
+    return { priority, dueAt: dueAt.toISOString() };
+  }
+
+  /** When the case was last reopened, from its history. */
+  private async reopenedAt(id: string, fallback: Date): Promise<Date> {
+    const entry = await this.prisma.auditLog.findFirst({
+      where: {
+        entityType: 'complaint',
+        entityId: id,
+        action: 'complaint.status_changed',
+        after: { path: ['step'], equals: 'reopen' },
+      },
+      orderBy: { id: 'desc' },
+      select: { occurredAt: true },
+    });
+    return entry?.occurredAt ?? fallback;
   }
 
   /** An internal note (BR-08). The text stays on the case; the audit log records only that it was added. */

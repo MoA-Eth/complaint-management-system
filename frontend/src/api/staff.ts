@@ -15,7 +15,11 @@ export interface DashboardSummary {
     receivedToday: number;
     receivedLast7Days: number;
     anonymous: number;
+    /** Open cases past their target date. */
+    overdue: number;
   };
+  /** Open cases by priority; null for those not registered yet. */
+  byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: Channel; count: number }[];
   /** A report can name several types; null = described only under "Other". */
@@ -106,7 +110,16 @@ export interface StaffComplaintListItem {
   /** The unit handling it, once assigned. */
   responsibleUnit: StaffWorkUnitRef | null;
   assignee: StaffPersonRef | null;
+  priority: Priority | null;
+  /** Target resolution date, once registered. */
+  dueAt: string | null;
+  overdue: boolean;
+  /** Waiting for information: the clock is stopped. */
+  slaPaused: boolean;
 }
+
+export const PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+export type Priority = (typeof PRIORITIES)[number];
 
 export interface StaffPersonRef {
   id: string;
@@ -201,6 +214,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   notes: CaseNote[];
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  canSetPriority: boolean;
   history: HistoryEntry[];
 }
 
@@ -211,6 +225,8 @@ export interface ComplaintFilters {
   tipTypeId?: string;
   workUnitId?: string;
   assignee?: string;
+  priority?: string;
+  due?: string;
   page?: number;
 }
 
@@ -246,6 +262,7 @@ export interface CaseActionBody {
   note?: string;
   workUnitId?: string;
   assigneeId?: string;
+  priority?: Priority;
   summary?: string;
   response?: string;
 }
@@ -256,6 +273,19 @@ export function useCaseAction(id: string) {
   return useMutation({
     mutationFn: (body: CaseActionBody) =>
       api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+/** A new priority; the target date is worked out again. */
+export function useSetPriority(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (priority: Priority) =>
+      api.post<{ priority: Priority; dueAt: string | null }>(
+        `/staff/complaints/${encodeURIComponent(id)}/priority`,
+        { priority },
+      ),
     onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
   });
 }
@@ -500,5 +530,57 @@ export function useAdminWorkUnits() {
   return useQuery({
     queryKey: WORK_UNITS_KEY,
     queryFn: () => api.get<AdminWorkUnit[]>('/staff/work-units'),
+  });
+}
+
+// ---- Service levels ---------------------------------------------------------------------
+
+/** Target resolution time per priority, in working days. */
+export type ServiceLevels = Record<Priority, number>;
+export interface Holiday {
+  date: string;
+  name: string;
+}
+
+const LEVELS_KEY = ['staff', 'service-levels'] as const;
+const HOLIDAYS_KEY = ['staff', 'service-levels', 'holidays'] as const;
+
+export function useServiceLevels(enabled = true) {
+  return useQuery({
+    queryKey: LEVELS_KEY,
+    queryFn: () => api.get<ServiceLevels>('/staff/service-levels'),
+    enabled,
+  });
+}
+
+export function useSaveServiceLevels() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (levels: ServiceLevels) => api.put<ServiceLevels>('/staff/service-levels', levels),
+    onSuccess: () => client.invalidateQueries({ queryKey: LEVELS_KEY }),
+  });
+}
+
+export function useHolidays() {
+  return useQuery({
+    queryKey: HOLIDAYS_KEY,
+    queryFn: () => api.get<Holiday[]>('/staff/service-levels/holidays'),
+  });
+}
+
+export function useAddHoliday() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (holiday: Holiday) => api.post<Holiday>('/staff/service-levels/holidays', holiday),
+    onSuccess: () => client.invalidateQueries({ queryKey: HOLIDAYS_KEY }),
+  });
+}
+
+export function useRemoveHoliday() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (date: string) =>
+      api.delete(`/staff/service-levels/holidays/${encodeURIComponent(date)}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: HOLIDAYS_KEY }),
   });
 }

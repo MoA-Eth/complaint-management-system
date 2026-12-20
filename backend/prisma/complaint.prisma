@@ -27,6 +27,16 @@ enum ComplaintStatus {
   @@map("complaint_status")
 }
 
+// BRD section 8. Set when the case is registered; drives the target resolution date.
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+
+  @@map("priority")
+}
+
 enum ContactMethod {
   SMS
   EMAIL
@@ -124,6 +134,11 @@ model Complaint {
   trackingLockedUntil    DateTime? @map("tracking_locked_until") @db.Timestamptz(3)
 
   // Handling (BRD section 10)
+  priority          Priority?
+  /// Target resolution time (BRD section 11): working days for the priority, from receipt.
+  dueAt             DateTime?       @map("due_at") @db.Timestamptz(3)
+  /// While waiting for information the clock stops; on resuming, dueAt moves on by the pause.
+  slaPausedAt       DateTime?       @map("sla_paused_at") @db.Timestamptz(3)
   /// The unit responsible for handling it (BR-04); set when it is assigned.
   responsibleUnitId String?         @map("responsible_unit_id") @db.Uuid
   responsibleUnit   WorkUnit?       @relation("ResponsibleUnit", fields: [responsibleUnitId], references: [id], onDelete: Restrict)
@@ -146,6 +161,7 @@ model Complaint {
   @@index([workUnitId])
   @@index([assigneeId])
   @@index([responsibleUnitId])
+  @@index([dueAt])
   @@map("complaint")
 }
 

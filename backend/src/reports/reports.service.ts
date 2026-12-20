@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { validationFailed } from '../common/validation.js';
-import { FINISHED_STATUSES } from '../dashboard/dashboard.service.js';
+import { FINISHED_STATUSES } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Longest period one report may cover. */

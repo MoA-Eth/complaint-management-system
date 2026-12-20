@@ -13,10 +13,10 @@ import {
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
-import { CASE_READERS } from '../auth/permissions.js';
+import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { AddNoteDto, CaseActionDto } from './dto/case-action.dto.js';
+import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
   Page,
@@ -70,6 +70,19 @@ export class StaffComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<{ status: string }> {
     return this.complaints.act(id, dto, actor, meta);
+  }
+
+  @Post(':id/priority')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...CASE_MANAGERS)
+  @ApiOperation({ summary: 'Change the priority of an open case; the target date follows' })
+  setPriority(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPriorityDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ priority: string; dueAt: string | null }> {
+    return this.complaints.setPriority(id, dto.priority, actor, meta);
   }
 
   @Post(':id/notes')

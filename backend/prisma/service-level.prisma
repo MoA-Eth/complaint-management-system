@@ -1,0 +1,18 @@
+// Target resolution time per priority, in working days (BRD section 11, BR-14). Administrators
+// change these in Settings; a change applies to cases registered or re-prioritised afterwards.
+model ServiceLevel {
+  priority       Priority @id
+  resolutionDays Int      @map("resolution_days")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("service_level")
+}
+
+// Days that do not count as working days, besides Saturdays and Sundays.
+model PublicHoliday {
+  date      DateTime @id @db.Date
+  name      String   @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("public_holiday")
+}

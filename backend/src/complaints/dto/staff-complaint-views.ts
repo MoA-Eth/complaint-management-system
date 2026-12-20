@@ -4,6 +4,7 @@ import type {
   ContactMethod,
   EvidenceAvailability,
   IncidentStatus,
+  Priority,
 } from '../../../generated/prisma/index.js';
 import type { LocalizedName } from '../../categories/categories.service.js';
 import type { CaseAction } from '../workflow.js';
@@ -34,6 +35,14 @@ export interface StaffComplaintListItem {
   /** The unit handling it, once assigned. */
   responsibleUnit: StaffWorkUnitRef | null;
   assignee: StaffPersonRef | null;
+  /** Set when the case is registered (BRD section 8). */
+  priority: Priority | null;
+  /** Target resolution date (BRD section 11). */
+  dueAt: string | null;
+  /** Past the target date and still open. */
+  overdue: boolean;
+  /** Waiting for information: the clock is stopped. */
+  slaPaused: boolean;
 }
 
 export interface StaffPersonRef {
@@ -111,5 +120,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   /** The workflow steps this user can take now. */
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  /** Officers and administrators, on a registered case that is still open. */
+  canSetPriority: boolean;
   history: HistoryEntry[];
 }

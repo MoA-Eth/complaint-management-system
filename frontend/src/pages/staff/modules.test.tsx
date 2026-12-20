@@ -67,7 +67,15 @@ describe('dashboard', () => {
     mockApi({
       'GET /api/auth/me': ok(officer),
       'GET /api/staff/dashboard': ok({
-        totals: { all: 120, open: 87, receivedToday: 4, receivedLast7Days: 31, anonymous: 30 },
+        totals: {
+          all: 120,
+          open: 87,
+          receivedToday: 4,
+          receivedLast7Days: 31,
+          anonymous: 30,
+          overdue: 3,
+        },
+        byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],
         byChannel: [{ channel: 'WEB', count: 120 }],
         byTipType: [

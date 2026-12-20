@@ -1,8 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Priority } from '../../../generated/prisma/index.js';
 import { trimOrUndefined } from '../../common/paging.js';
 import { CASE_ACTIONS, type CaseAction } from '../workflow.js';
+
+export class SetPriorityDto {
+  @ApiProperty({ enum: Priority })
+  @IsEnum(Priority, { message: 'Choose a priority' })
+  priority: Priority;
+}
 
 export class CaseActionDto {
   @ApiProperty({ enum: CASE_ACTIONS })
@@ -20,6 +27,11 @@ export class CaseActionDto {
   @IsOptional()
   @IsUUID('all', { message: 'Choose who will investigate' })
   assigneeId?: string;
+
+  @ApiPropertyOptional({ enum: Priority, description: 'register: the case priority' })
+  @IsOptional()
+  @IsEnum(Priority, { message: 'Choose a priority' })
+  priority?: Priority;
 
   @ApiPropertyOptional({ description: 'propose: findings and what was done (internal)' })
   @IsOptional()
