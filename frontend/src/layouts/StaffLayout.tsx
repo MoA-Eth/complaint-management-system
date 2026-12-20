@@ -233,7 +233,8 @@ function initials(name: string): string {
   return letters.map((part) => part.charAt(0).toUpperCase()).join('');
 }
 
-function Brand({ onDark = false }: { onDark?: boolean }) {
+/** The service name, and under it the signed-in person's role, so each role sees where it is. */
+function Brand({ role, onDark = false }: { role: StaffRole; onDark?: boolean }) {
   const { t } = useTranslation();
   return (
     <Link
@@ -244,7 +245,7 @@ function Brand({ onDark = false }: { onDark?: boolean }) {
       <span className="leading-tight">
         <span className="block text-base font-bold">{t('common.serviceName')}</span>
         <span className={`${onDark ? 'text-nav-muted' : 'text-ink-muted'} block text-sm`}>
-          {t('staffNav.workspace')}
+          {t(`roles.${role}`)}
         </span>
       </span>
     </Link>
@@ -522,7 +523,7 @@ export function StaffLayout() {
       <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden">
         <BrandStripe />
         <div className="border-nav-rule border-b px-4 py-4">
-          <Brand onDark />
+          <Brand role={user.role} onDark />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <SideNav user={user} />
@@ -533,7 +534,7 @@ export function StaffLayout() {
       <header className="border-rule bg-surface sticky top-0 z-30 border-b lg:hidden print:hidden">
         <BrandStripe />
         <div className="flex items-center justify-between gap-3 px-4 py-2">
-          <Brand />
+          <Brand role={user.role} />
           <SmallButton
             variant="neutral"
             icon="menu"
@@ -554,7 +555,7 @@ export function StaffLayout() {
           <Dialog aria-label={t('staffNav.label')} className="flex h-full flex-col outline-none">
             <BrandStripe />
             <div className="border-nav-rule flex items-center justify-between border-b px-4 py-3">
-              <Brand onDark />
+              <Brand role={user.role} onDark />
               <IconButton
                 icon="close"
                 label={t('staffNav.closeMenu')}
