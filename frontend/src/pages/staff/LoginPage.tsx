@@ -76,11 +76,13 @@ export function LoginPage() {
   return (
     <>
       <title>{`${t('login.title')} | ${t('common.serviceName')}`}</title>
-      <p className="text-brand text-sm font-semibold tracking-wide uppercase">
+      <p className="text-brand border-line flex items-center gap-3 border-b pb-3 text-sm font-bold tracking-wide uppercase">
+        <Icon name="team" className="size-6" />
         {t('login.eyebrow')}
       </p>
-      <h1 className="mt-1 text-3xl leading-tight font-bold">{t('login.title')}</h1>
-      <p className="text-ink-muted mt-2 mb-8">{t('login.lead')}</p>
+      {/* Shown only to screen readers: the card's label already says where you are. */}
+      <h1 className="sr-only">{t('login.title')}</h1>
+      <div className="mb-6" />
       <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
       <form noValidate onSubmit={onSubmit}>
         <TextField
@@ -112,16 +114,19 @@ export function LoginPage() {
           onChange={setShowPassword}
         />
         <Button type="submit" isDisabled={login.isPending} className="w-full">
-          {login.isPending ? t('login.signingIn') : t('login.submit')}
+          <span className="inline-flex items-center gap-2">
+            <Icon name="signIn" className="size-5" />
+            {login.isPending ? t('login.signingIn') : t('login.submit')}
+          </span>
         </Button>
       </form>
-      <div className="bg-surface-muted text-ink-muted mt-8 flex gap-3 rounded-[var(--radius-control)] p-4 text-sm">
-        <Icon name="key" className="mt-0.5 size-4" />
+      <div className="bg-brand/5 border-brand/20 text-ink mt-6 flex justify-center gap-3 rounded-[var(--radius-control)] border p-3 text-sm">
+        <Icon name="key" className="text-brand mt-0.5 size-4" />
         <p>
           {t('login.forgot')} <Link to="/app/forgot-password">{t('login.forgotLink')}</Link>
         </p>
       </div>
-      <p className="border-rule mt-8 border-t pt-6 text-sm">
+      <p className="mt-6 text-center text-sm">
         <Link to="/" className="inline-flex items-center gap-1">
           <Icon name="chevronLeft" className="size-4" />
           {t('login.publicLink')}

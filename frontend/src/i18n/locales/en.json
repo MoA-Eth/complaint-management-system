@@ -281,7 +281,6 @@
   "login": {
     "title": "Sign in",
     "eyebrow": "Staff workspace",
-    "lead": "Use the email address and password your administrator gave you.",
     "email": "Email address",
     "password": "Password",
     "showPassword": "Show password",
@@ -317,14 +316,16 @@
       },
       "confidential": {
         "title": "Reporters stay protected",
-        "body": "Names and phone numbers are shown only to the staff handling a case."
+        "body": "Names and phone numbers are shown only to authorised staff."
       },
       "audit": {
         "title": "Every action recorded",
         "body": "Opening a case, downloading a file or changing a status is logged."
       }
     },
-    "country": "Federal Democratic Republic of Ethiopia"
+    "country": "Federal Democratic Republic of Ethiopia",
+    "brandTitle": "Complaints:",
+    "brandStaff": "Staff"
   },
   "password": {
     "title": "Change your password",

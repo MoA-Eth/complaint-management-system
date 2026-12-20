@@ -91,6 +91,15 @@
   --text-3xl: 1.5rem;
 }
 
+/* The sign-in pages keep the public site's MoA green, although they sit in the staff area. */
+[data-area='staff'] .auth-theme {
+  --color-brand: #00703c;
+  --color-brand-dark: #005a30;
+  --color-brand-darker: #002d18;
+  --color-link: #00703c;
+  --color-link-hover: #002d18;
+}
+
 @layer base {
   html {
     color: var(--color-ink);
