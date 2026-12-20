@@ -29,7 +29,7 @@ export function useListParams<K extends string>(filterKeys: readonly K[]) {
   // Search as you type, once typing pauses. Replaces the history entry, so Back skips the letters.
   useEffect(() => {
     const typed = search.trim();
-    if (typed === q) return;
+    if (typed === q) return undefined;
     const timer = setTimeout(() => {
       setRanQ(typed);
       setParams(
