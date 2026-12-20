@@ -11,6 +11,14 @@ export function formatDateTime(iso: string, language: string): string {
   }).format(new Date(iso));
 }
 
+/** "23 Dec 2026", in Ethiopian local time: for lists, where a long date wraps. */
+export function formatMediumDate(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+    dateStyle: 'medium',
+    timeZone: TIME_ZONE,
+  }).format(new Date(iso));
+}
+
 export function formatTime(iso: string, language: string): string {
   return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
     timeStyle: 'short',

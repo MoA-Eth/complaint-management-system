@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
+import { smallTextClass, useCompactFields } from './fieldSize';
 import { errorClass, fieldGroup, hintClass, labelClass } from './fieldStyles';
 
 export interface FileUploadProps {
@@ -42,6 +43,7 @@ export function FileUpload({
 }: FileUploadProps) {
   const { t, i18n } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const compact = useCompactFields();
   const invalid = Boolean(error);
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -61,7 +63,10 @@ export function FileUpload({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className={hintClass}>
+        <p
+          id={hintId}
+          className={compact ? `text-ink-muted mt-1 block ${smallTextClass(true)}` : hintClass}
+        >
           {hint}
         </p>
       )}
@@ -82,7 +87,7 @@ export function FileUpload({
         aria-invalid={invalid || undefined}
         onChange={(event) => add(event.currentTarget.files)}
         className={
-          'mt-2 block w-full max-w-full text-base sm:text-lg ' +
+          `mt-2 block w-full max-w-full text-transparent ${compact ? 'text-base' : 'text-base sm:text-lg'} ` +
           'file:border-line file:bg-surface file:mr-4 file:min-h-11 file:cursor-pointer file:border ' +
           'file:text-brand file:rounded-[var(--radius-control)] file:px-4 file:py-2 file:font-semibold ' +
           'hover:file:border-brand file:transition-colors ' +
@@ -113,7 +118,7 @@ export function FileUpload({
           ))}
         </ul>
       )}
-      <p className="text-ink-muted mt-2">
+      <p className={`text-ink-muted mt-2 ${compact ? 'text-sm' : ''}`}>
         {t('submit.filesChosen', { count: files.length, max: maxFiles })}
       </p>
     </div>

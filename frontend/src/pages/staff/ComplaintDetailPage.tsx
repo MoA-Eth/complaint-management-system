@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { api } from '@/api/client';
@@ -13,7 +14,7 @@ import { Icon } from '@/components/staff/Icon';
 import { QueryError } from '@/components/staff/QueryError';
 import { toast } from '@/components/staff/Toasts';
 import { errorMessage } from '@/lib/errors';
-import { Tag } from '@/components/staff/controls';
+import { SmallButton, Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
@@ -43,25 +44,37 @@ function historyLabel(t: TFunction, entry: HistoryEntry): string {
   return actionLabel(t, entry.action);
 }
 
+/** How many of the latest steps show before "Show all". */
+const HISTORY_SHOWN = 6;
+
 function HistoryList({ entries }: { entries: HistoryEntry[] }) {
   const { t, i18n } = useTranslation();
+  const [all, setAll] = useState(false);
+  const hidden = all ? 0 : Math.max(0, entries.length - HISTORY_SHOWN);
   return (
-    <ol className="border-rule border-l-2 pl-5">
-      {entries.map((entry) => (
-        <li key={entry.id} className="relative pb-5 last:pb-0">
-          <span
-            aria-hidden
-            className="bg-ink absolute top-2 -left-[27px] size-3 rounded-full ring-2 ring-white"
-          />
-          <p className="font-semibold">{historyLabel(t, entry)}</p>
-          <p className="text-ink-muted text-sm">
-            {formatDateTime(entry.occurredAt, i18n.language)}
-            {' · '}
-            {entry.actor.name ?? t(`actorTypes.${entry.actor.type}`)}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <>
+      {hidden > 0 && (
+        <SmallButton className="mb-4" onPress={() => setAll(true)}>
+          {t('caseView.showAllHistory', { count: entries.length })}
+        </SmallButton>
+      )}
+      <ol className="border-rule border-l-2 pl-5">
+        {entries.slice(hidden).map((entry) => (
+          <li key={entry.id} className="relative pb-5 last:pb-0">
+            <span
+              aria-hidden
+              className="bg-ink absolute top-2 -left-[27px] size-3 rounded-full ring-2 ring-white"
+            />
+            <p className="font-semibold">{historyLabel(t, entry)}</p>
+            <p className="text-ink-muted text-sm">
+              {formatDateTime(entry.occurredAt, i18n.language)}
+              {' · '}
+              {entry.actor.name ?? t(`actorTypes.${entry.actor.type}`)}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -71,7 +84,6 @@ function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
     return (
       <>
         <span className="text-ink-muted">{t('caseView.noFiles')}</span>
-        {complaint.canAddFiles && <AddFiles complaintId={complaint.id} />}
       </>
     );
   }
@@ -109,7 +121,6 @@ function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
         ))}
         <li className="text-ink-muted text-sm">{t('caseView.downloadAudited')}</li>
       </ul>
-      {complaint.canAddFiles && <AddFiles complaintId={complaint.id} />}
     </>
   );
 }
@@ -178,13 +189,11 @@ export function ComplaintDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <CaseResolution complaint={c} />
-          <CaseReplies complaint={c} />
-          <CaseFeedback complaint={c} />
-          <CommitteeOpinionForm complaint={c} />
-          <CaseNotes complaint={c} />
+          {/* What was reported comes first; the work on it follows. */}
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
+          <CaseResolution complaint={c} />
+          <CommitteeOpinionForm complaint={c} />
 
           <h2 className="mb-2 text-lg font-bold">{t('caseView.wrongdoing')}</h2>
           <SummaryList
@@ -246,8 +255,19 @@ export function ComplaintDetailPage() {
               { key: 'witnesses', label: t('caseView.witnesses'), value: yesNo(c.hasWitnesses) },
             ]}
           />
+          {c.canAddFiles && (
+            <section className="border-line-soft mt-6 rounded-[var(--radius-card)] border p-4 [&_form]:mt-0 [&>form>div]:mb-4">
+              <AddFiles complaintId={c.id} />
+            </section>
+          )}
 
-          <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
+          <div className="mt-8">
+            <CaseReplies complaint={c} />
+            <CaseFeedback complaint={c} />
+            <CaseNotes complaint={c} />
+          </div>
+
+          <h2 className="mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
           <SummaryList
             rows={[
               {

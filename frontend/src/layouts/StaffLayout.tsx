@@ -1,3 +1,4 @@
+import { CompactFieldsContext } from '@/components/ui/fieldSize';
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -632,7 +633,9 @@ export function StaffLayout() {
                 </output>
               )}
             <ToolbarSlotContext value={slot}>
-              <Outlet />
+              <CompactFieldsContext value>
+                <Outlet />
+              </CompactFieldsContext>
             </ToolbarSlotContext>
           </div>
         </div>

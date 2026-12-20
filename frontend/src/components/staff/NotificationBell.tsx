@@ -43,7 +43,7 @@ export function NotificationBell() {
             aria-hidden
             className="bg-error absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full px-1 text-xs leading-5 font-semibold text-white"
           >
-            {unread > 99 ? '99+' : unread}
+            {unread > 9 ? '9+' : unread}
           </span>
         )}
       </Button>

@@ -238,7 +238,7 @@ export function PageHeader({
   );
 }
 
-/** A small uppercase tag, e.g. "Sensitive" or "Inactive". */
+/** A small tag, e.g. "Sensitive" or "Inactive". */
 export function Tag({
   tone = 'neutral',
   children,
@@ -255,7 +255,7 @@ export function Tag({
   };
   return (
     <span
-      className={`inline-block rounded-[var(--radius-control)] px-1.5 py-0.5 text-xs font-semibold tracking-wide whitespace-nowrap uppercase ${tones[tone]}`}
+      className={`inline-block rounded-[var(--radius-control)] px-1.5 py-0.5 text-sm font-semibold whitespace-nowrap ${tones[tone]}`}
     >
       {children}
     </span>

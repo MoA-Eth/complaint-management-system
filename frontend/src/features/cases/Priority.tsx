@@ -7,7 +7,7 @@ import {
 } from '@/api/staff';
 import { Tag } from '@/components/staff/controls';
 import { RadioGroup } from '@/components/ui/RadioGroup';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatMediumDate } from '@/lib/format';
 
 const TONES = {
   CRITICAL: 'danger',
@@ -31,13 +31,6 @@ export function suggestedPriority(complaint: StaffComplaintListItem): Priority {
 const FINISHED = ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE', 'WITHDRAWN'];
 
 /** "21 Dec 2026", in Addis Ababa time, for tight table cells. */
-function shortDate(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
-    dateStyle: 'medium',
-    timeZone: 'Africa/Addis_Ababa',
-  }).format(new Date(iso));
-}
-
 /** The target date, and whether it has passed or the clock is stopped. */
 export function DueDate({
   complaint,
@@ -57,7 +50,7 @@ export function DueDate({
         className={`${complaint.overdue ? 'text-error font-semibold' : ''} ${compact ? 'whitespace-nowrap' : ''}`}
       >
         {compact
-          ? shortDate(complaint.dueAt, i18n.language)
+          ? formatMediumDate(complaint.dueAt, i18n.language)
           : formatDateTime(complaint.dueAt, i18n.language)}
       </span>
       {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}

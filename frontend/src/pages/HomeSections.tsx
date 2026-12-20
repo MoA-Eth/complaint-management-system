@@ -44,11 +44,12 @@ export function WhatYouCanReport() {
       <div className="wide-width">
         <SectionTitle id="home-what">{t('home.whatTitle')}</SectionTitle>
         <p className="text-ink-muted mx-auto mt-3 max-w-2xl text-center">{t('home.whatLead')}</p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Centred rows, so a part-filled last row has no gap at its end. */}
+        <ul className="mt-8 flex flex-wrap justify-center gap-3">
           {categories.data.map((category) => (
             <li
               key={category.id}
-              className={`${cardClass} flex items-center gap-3 px-4 py-3 font-semibold`}
+              className={`${cardClass} flex w-full items-center gap-3 px-4 py-3 font-semibold sm:w-[calc(50%-0.375rem)] lg:w-[calc(25%-0.5625rem)]`}
             >
               <span
                 aria-hidden

@@ -24,7 +24,7 @@ import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
 import { hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
-import { formatDateTime, localized } from '@/lib/format';
+import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
 import { DueDate, PriorityTag } from '@/features/cases/Priority';
 
 const FILTERS = [
@@ -240,7 +240,7 @@ export function ComplaintsPage() {
                 <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
                   {complaint.referenceNumber}
                 </Link>
-                <p className="mt-0.5 break-words">{complaint.summary}</p>
+                <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
                 <TypeLine complaint={complaint} />
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <StatusTag status={complaint.status} />
@@ -279,7 +279,10 @@ export function ComplaintsPage() {
                     </Link>
                   </td>
                   <td className={tdClass}>
-                    <span className="block break-words">{complaint.summary}</span>
+                    {/* Two lines keep rows short; the full text is on the case page. */}
+                    <span className="line-clamp-2 break-words" title={complaint.summary}>
+                      {complaint.summary}
+                    </span>
                     <TypeLine complaint={complaint} />
                     <Flags complaint={complaint} />
                   </td>
@@ -299,7 +302,10 @@ export function ComplaintsPage() {
                     )}
                   </td>
                   <td className={`${tdClass} text-sm whitespace-nowrap`}>
-                    {formatDateTime(complaint.receivedAt, i18n.language)}
+                    {formatMediumDate(complaint.receivedAt, i18n.language)}
+                    <span className="text-ink-muted block">
+                      {formatTime(complaint.receivedAt, i18n.language)}
+                    </span>
                   </td>
                 </tr>
               ))}

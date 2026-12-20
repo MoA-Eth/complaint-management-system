@@ -7,6 +7,7 @@ import {
   TextArea,
   TextField as AriaTextField,
 } from 'react-aria-components';
+import { smallTextClass, useCompactFields } from './fieldSize';
 import { errorClass, fieldGroup, hintClass, inputClass, labelClass } from './fieldStyles';
 
 export interface TextFieldProps {
@@ -52,6 +53,7 @@ export function TextField({
   className = '',
 }: TextFieldProps) {
   const { t } = useTranslation();
+  const compact = useCompactFields();
   const invalid = Boolean(error);
   const remaining = maxLength === undefined ? undefined : maxLength - value.length;
 
@@ -69,7 +71,10 @@ export function TextField({
           {label} {optional && <span className="font-normal">{t('common.optional')}</span>}
         </Label>
         {hint && (
-          <Text slot="description" className={hintClass}>
+          <Text
+            slot="description"
+            className={compact ? `text-ink-muted mt-1 block ${smallTextClass(true)}` : hintClass}
+          >
             {hint}
           </Text>
         )}
@@ -89,7 +94,7 @@ export function TextField({
         {remaining !== undefined && (
           <p
             aria-live="polite"
-            className={`mt-1 text-base sm:text-lg ${remaining < 0 ? 'text-error font-bold' : 'text-ink-muted'}`}
+            className={`mt-1 ${smallTextClass(compact)} ${remaining < 0 ? 'text-error font-bold' : 'text-ink-muted'}`}
           >
             {remaining >= 0
               ? t('submit.charactersLeft', { count: remaining })

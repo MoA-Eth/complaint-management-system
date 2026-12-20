@@ -667,6 +667,7 @@
     "noSteps": "There is nothing for you to do on this case now.",
     "resolution": "Resolution",
     "earlierProposal": "Earlier proposal",
+    "showAllHistory": "Show all {{count}} steps",
     "earlierProposalLead": "This was proposed before the case was sent back or reopened. It is not the current outcome; the investigator will propose a new resolution.",
     "findings": "Findings and action taken (internal)",
     "response": "Response to the complainant",
