@@ -19,12 +19,17 @@ import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorator
 import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
+<<<<<<< HEAD
 import {
   AddNoteDto,
   CaseActionDto,
   GiveOpinionDto,
   SetPriorityDto,
 } from './dto/case-action.dto.js';
+=======
+import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
+import { CreateComplaintCommitteeDto } from './dto/create-complaint-committee.dto.js';
+>>>>>>> 20fec53 (Add investigation committees)
 import type { UploadedEvidence } from './complaints.service.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
@@ -61,10 +66,30 @@ export class StaffComplaintsController {
     return this.complaints.assignees();
   }
 
+<<<<<<< HEAD
   @Get('committee-candidates')
   @ApiOperation({ summary: 'Active investigators and auditors who can sit on a case committee' })
   committeeCandidates(): Promise<CommitteeCandidate[]> {
     return this.complaints.committeeCandidates();
+=======
+  @Get('committee-users')
+  @ApiOperation({ summary: 'Active staff users available to form a committee' })
+  committeeUsers(): Promise<StaffPersonRef[]> {
+    return this.complaints.committeeUsers();
+  }
+
+  @Post(':id/committee')
+  @HttpCode(HttpStatus.OK)
+  @Roles('OFFICER', 'ADMIN')
+  @ApiOperation({ summary: 'Form an investigation committee' })
+  createCommittee(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateComplaintCommitteeDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.complaints.createCommittee(id, dto, actor, meta);
+>>>>>>> 20fec53 (Add investigation committees)
   }
 
   @Get(':id')

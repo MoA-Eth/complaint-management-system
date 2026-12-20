@@ -106,6 +106,17 @@ export interface StaffAttachment {
   uploadedBy: StaffPersonRef | null;
 }
 
+export interface ComplaintCommitteeView {
+  id: string;
+  name: string;
+  chair: StaffPersonRef;
+  members: StaffPersonRef[];
+  decision: string | null;
+  decisionOutcome: string | null;
+  decisionAt: string | null;
+  createdAt: string;
+}
+
 export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
   /** YYYY-MM-DD, or null if the reporter did not give a date. */
@@ -172,5 +183,6 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   canAddFiles: boolean;
   /** Officers and administrators, on a registered case that is still open. */
   canSetPriority: boolean;
+  committee: ComplaintCommitteeView | null;
   history: HistoryEntry[];
 }

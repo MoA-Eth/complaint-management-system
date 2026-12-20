@@ -182,6 +182,17 @@ export interface StaffPersonRef {
   name: string;
 }
 
+export interface ComplaintCommitteeView {
+  id: string;
+  name: string;
+  chair: StaffPersonRef;
+  members: StaffPersonRef[];
+  decision: string | null;
+  decisionOutcome: string | null;
+  decisionAt: string | null;
+  createdAt: string;
+}
+
 /** Workflow steps, in the order they usually happen. */
 export const CASE_ACTIONS = [
   'register',
@@ -310,6 +321,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   /** May add investigation files now. */
   canAddFiles: boolean;
   canSetPriority: boolean;
+  committee: ComplaintCommitteeView | null;
   history: HistoryEntry[];
 }
 
@@ -497,6 +509,29 @@ export function useGiveOpinion(id: string) {
 }
 
 /** Active investigators a case can be assigned to. */
+export function useCommitteeUsers(enabled = true) {
+  return useQuery({
+    queryKey: ['staff', 'committee-users'],
+    enabled,
+    queryFn: () => api.get<StaffPersonRef[]>('/staff/complaints/committee-users'),
+  });
+}
+
+export function useCreateComplaintCommittee(complaintId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; chairId: string; memberIds: string[] }) =>
+      api.post<ComplaintCommitteeView>(
+        `/staff/complaints/${encodeURIComponent(complaintId)}/committee`,
+        body,
+      ),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['staff', 'complaint', complaintId] });
+      client.invalidateQueries({ queryKey: ['staff', 'complaints'] });
+    },
+  });
+}
+
 export function useAssignees(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'assignees'],

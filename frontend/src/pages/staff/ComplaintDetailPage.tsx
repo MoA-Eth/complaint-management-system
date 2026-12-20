@@ -176,13 +176,16 @@ export function ComplaintDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0 lg:order-1">
           <CaseResolution complaint={c} />
           <CaseReplies complaint={c} />
+<<<<<<< HEAD
           <CaseFeedback complaint={c} />
           <CommitteeOpinionForm complaint={c} />
           <CaseNotes complaint={c} />
+=======
+>>>>>>> 20fec53 (Add investigation committees)
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
 
@@ -277,8 +280,15 @@ export function ComplaintDetailPage() {
           />
         </div>
 
-        <div className="min-w-0 space-y-8">
+        <div className="min-w-0 space-y-8 lg:order-2">
           <CaseHandling complaint={c} />
+          <div className="space-y-4">
+            <CaseNotes complaint={c} />
+            <section className="bg-surface-muted rounded-[var(--radius-control)] min-w-0 p-4">
+              <h2 className="mb-2 text-lg font-bold">{t('caseView.addEvidence')}</h2>
+              <AddFiles complaintId={c.id} />
+            </section>
+          </div>
           <section className="bg-surface-muted rounded-[var(--radius-control)] p-4">
             <h2 className="mb-2 text-lg font-bold">{t('caseView.complainant')}</h2>
             {c.complainant ? (

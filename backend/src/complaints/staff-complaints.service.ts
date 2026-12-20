@@ -12,6 +12,7 @@ import type {
   Priority,
   StaffRole,
 } from '../../generated/prisma/index.js';
+import { BadRequestException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
@@ -35,6 +36,8 @@ import type {
   StaffWorkUnitRef,
 } from './dto/staff-complaint-views.js';
 import type { UploadedEvidence } from './complaints.service.js';
+import type { CreateComplaintCommitteeDto } from './dto/create-complaint-committee.dto.js';
+import { cleanFileName, detectEvidenceKind } from './evidence-files.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
@@ -69,6 +72,7 @@ function summarize(text: string): string {
 
 function listItem(complaint: ListRow, isCommitteeMember = false): StaffComplaintListItem {
   return {
+    escalatedAt: complaint.escalatedAt?.toISOString() ?? null,
     id: complaint.id,
     referenceNumber: complaint.referenceNumber,
     summary: summarize(complaint.description),
@@ -90,12 +94,15 @@ function listItem(complaint: ListRow, isCommitteeMember = false): StaffComplaint
     dueAt: complaint.dueAt?.toISOString() ?? null,
     overdue: isOverdue(complaint, new Date()),
     slaPaused: complaint.slaPausedAt !== null,
+<<<<<<< HEAD
     escalatedAt:
       complaint.escalatedAt && !FINISHED_STATUSES.includes(complaint.status)
         ? complaint.escalatedAt.toISOString()
         : null,
     committeeSize: complaint._count.members,
     isCommitteeMember,
+=======
+>>>>>>> 20fec53 (Add investigation committees)
   };
 }
 
@@ -271,16 +278,25 @@ export class StaffComplaintsService {
           orderBy: { createdAt: 'asc' },
           include: { uploadedBy: { select: { id: true, fullName: true } } },
         },
+<<<<<<< HEAD
         replies: { orderBy: { createdAt: 'asc' } },
         feedback: { orderBy: { createdAt: 'asc' } },
         members: {
           orderBy: { createdAt: 'asc' },
           include: { staff: { select: { id: true, fullName: true, role: true, jobTitle: true } } },
+=======
+        committee: {
+          include: {
+            chair: { select: { id: true, fullName: true } },
+            members: { include: { staff: { select: { id: true, fullName: true } } } },
+          },
+>>>>>>> 20fec53 (Add investigation committees)
         },
         notes: {
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, fullName: true } } },
         },
+        replies: { orderBy: { createdAt: 'asc' } },
       },
     });
     if (!complaint) throw notFound();
@@ -387,6 +403,7 @@ export class StaffComplaintsService {
         createdAt: entry.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
+<<<<<<< HEAD
       canAddNote: can(actor, 'ADD_NOTES') || isCommitteeMember,
       committee: complaint.members.map((member) => ({
         ...committeeView(member),
@@ -396,6 +413,21 @@ export class StaffComplaintsService {
       })),
       isCommitteeMember,
       canGiveOpinion: isCommitteeMember && OPINION_STATUSES.includes(complaint.status),
+=======
+      canAddNote: NOTE_WRITERS.includes(actor.role),
+      committee: complaint.committee
+        ? {
+            id: complaint.committee.id,
+            name: complaint.committee.name,
+            chair: personRef(complaint.committee.chair),
+            members: complaint.committee.members.map((member) => personRef(member.staff)),
+            decision: complaint.committee.decision,
+            decisionOutcome: complaint.committee.decisionOutcome,
+            decisionAt: complaint.committee.decisionAt?.toISOString() ?? null,
+            createdAt: complaint.committee.createdAt.toISOString(),
+          }
+        : null,
+>>>>>>> 20fec53 (Add investigation committees)
       canSetPriority:
         CASE_MANAGERS.includes(actor.role) &&
         complaint.status !== 'SUBMITTED' &&
@@ -938,6 +970,7 @@ export class StaffComplaintsService {
     });
   }
 
+<<<<<<< HEAD
   private committeeRoles() {
     return this.permissions.rolesWith('JOIN_COMMITTEE');
   }
@@ -950,6 +983,84 @@ export class StaffComplaintsService {
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
     return users.map((staff) => committeeView({ staff }));
+=======
+  async committeeUsers(): Promise<StaffPersonRef[]> {
+    const users = await this.prisma.staffUser.findMany({
+      where: { isActive: true },
+      select: { id: true, fullName: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    });
+    return users.map(personRef);
+  }
+
+  async createCommittee(
+    complaintId: string,
+    dto: CreateComplaintCommitteeDto,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ) {
+    const memberIds = Array.from(new Set(dto.memberIds));
+    if (!memberIds.includes(dto.chairId)) {
+      throw new BadRequestException({ code: 'CHAIR_NOT_MEMBER', message: 'The chairman must be one of the committee members.' });
+    }
+
+    const existing = await this.prisma.complaint.findUnique({
+      where: { id: complaintId },
+      select: { id: true, committee: { select: { id: true } } },
+    });
+    if (!existing) throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: 'Complaint not found.' });
+    if (existing.committee) {
+      throw new BadRequestException({ code: 'COMMITTEE_EXISTS', message: 'A committee is already formed for this complaint.' });
+    }
+
+    const members = await this.prisma.staffUser.findMany({
+      where: { id: { in: memberIds }, isActive: true },
+      select: { id: true, fullName: true },
+    });
+    if (members.length !== memberIds.length) {
+      throw new BadRequestException({ code: 'INVALID_MEMBER', message: 'Every committee member must be an active staff user.' });
+    }
+
+    const committee = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.complaintCommittee.create({
+        data: {
+          complaintId,
+          name: dto.name,
+          chairId: dto.chairId,
+          members: { create: memberIds.map((staffId) => ({ staffId })) },
+        },
+        include: {
+          chair: { select: { id: true, fullName: true } },
+          members: { include: { staff: { select: { id: true, fullName: true } } } },
+        },
+      });
+      await tx.complaint.update({
+        where: { id: complaintId },
+        data: { status: 'UNDER_INVESTIGATION', statusChangedAt: new Date() },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.committee_formed',
+        entityType: 'complaint',
+        entityId: complaintId,
+        after: { committeeId: created.id, name: dto.name, chairId: dto.chairId, memberIds },
+        meta,
+      });
+      return created;
+    });
+
+    return {
+      id: committee.id,
+      name: committee.name,
+      chair: personRef(committee.chair),
+      members: committee.members.map((member) => personRef(member.staff)),
+      decision: committee.decision,
+      decisionOutcome: committee.decisionOutcome,
+      decisionAt: committee.decisionAt?.toISOString() ?? null,
+      createdAt: committee.createdAt.toISOString(),
+    };
+>>>>>>> 20fec53 (Add investigation committees)
   }
 
   /** Who a case can be assigned to: every active investigator. */

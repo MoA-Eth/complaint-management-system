@@ -8,6 +8,8 @@ import {
   DECISION_OUTCOMES,
   useAddNote,
   useAssignees,
+  useCommitteeUsers,
+  useCreateComplaintCommittee,
   useCaseAction,
   useCommitteeCandidates,
   useGiveOpinion,
@@ -24,6 +26,7 @@ import {
 import { Dialog } from '@/components/staff/Dialog';
 import { SmallButton, Tag } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { RadioGroup } from '@/components/ui/RadioGroup';
@@ -487,6 +490,12 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<CaseAction | null>(null);
   const [changingPriority, setChangingPriority] = useState(false);
+  const [committeeOpen, setCommitteeOpen] = useState(false);
+  const [committeeName, setCommitteeName] = useState('');
+  const [committeeMemberIds, setCommitteeMemberIds] = useState<string[]>([]);
+  const [committeeChairId, setCommitteeChairId] = useState<string | null>(null);
+  const committeeUsers = useCommitteeUsers(committeeOpen);
+  const createCommittee = useCreateComplaintCommittee(complaint.id);
   const actions = CASE_ACTIONS.filter((action) => complaint.allowedActions.includes(action));
   const main = actions.filter((action) => !SECONDARY.includes(action));
   const other = actions.filter((action) => SECONDARY.includes(action));
@@ -591,6 +600,14 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
         )}
       </dl>
 
+      {complaint.canSetPriority && (
+        <div className="mt-4">
+          <SmallButton variant="secondary" onPress={() => setCommitteeOpen(true)}>
+            {t('caseActions.formCommittee')}
+          </SmallButton>
+        </div>
+      )}
+
       {actions.length > 0 ? (
         <div className="mt-4 flex flex-wrap gap-2">
           {main.map((action, index) => (
@@ -630,6 +647,83 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       >
         {changingPriority && (
           <PriorityForm complaint={complaint} onDone={() => setChangingPriority(false)} />
+        )}
+      </Dialog>
+
+      <Dialog
+        title={t('caseActions.formCommitteeTitle')}
+        isOpen={committeeOpen}
+        onOpenChange={(isOpen) => !isOpen && setCommitteeOpen(false)}
+      >
+        {committeeOpen && (
+          <div className="space-y-5">
+            <TextField
+              id="committee-name"
+              label={t('caseActions.committeeName')}
+              value={committeeName}
+              onChange={setCommitteeName}
+              maxLength={150}
+            />
+            <div>
+              <p className="mb-1 text-base font-semibold sm:text-lg">{t('caseActions.committeeMembers')}</p>
+              <div className="mt-3 max-h-48 space-y-1 overflow-y-auto pr-1">
+                {(committeeUsers.data ?? []).map((person) => (
+                  <Checkbox
+                    key={person.id}
+                    id={`committee-member-${person.id}`}
+                    label={person.name}
+                    checked={committeeMemberIds.includes(person.id)}
+                    onChange={(checked) => {
+                      setCommitteeMemberIds((current) => checked
+                        ? [...current, person.id]
+                        : current.filter((id) => id !== person.id));
+                      if (!checked && committeeChairId === person.id) setCommitteeChairId(null);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+            {committeeMemberIds.length > 0 && (
+              <RadioGroup
+                id="committee-chair"
+                label={t('caseActions.committeeChair')}
+                labelSize="normal"
+                value={committeeChairId}
+                onChange={setCommitteeChairId}
+                options={(committeeUsers.data ?? [])
+                  .filter((person) => committeeMemberIds.includes(person.id))
+                  .map((person) => ({ value: person.id, label: person.name }))}
+              />
+            )}
+            <div className="flex justify-end">
+              <SmallButton
+                variant="primary"
+                isDisabled={
+                  committeeName.trim().length < 2 ||
+                  committeeMemberIds.length === 0 ||
+                  !committeeChairId ||
+                  committeeMemberIds.includes(committeeChairId) === false ||
+                  createCommittee.isPending
+                }
+                onPress={() => {
+                  if (
+                    committeeName.trim().length < 2 ||
+                    committeeMemberIds.length === 0 ||
+                    !committeeChairId ||
+                    !committeeMemberIds.includes(committeeChairId)
+                  ) return;
+                  createCommittee.mutate(
+                    { name: committeeName.trim(), chairId: committeeChairId, memberIds: committeeMemberIds },
+                    { onSuccess: () => setCommitteeOpen(false) },
+                  );
+                }}
+              >
+                {createCommittee.isPending
+                  ? t('caseActions.formingCommittee')
+                  : t('caseActions.formCommittee')}
+              </SmallButton>
+            </div>
+          </div>
         )}
       </Dialog>
 
@@ -907,7 +1001,7 @@ export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
   };
 
   return (
-    <section aria-labelledby="case-notes" className="mb-8">
+    <section aria-labelledby="case-notes" className="bg-surface-muted rounded-[var(--radius-control)] min-w-0 p-4">
       <h2 id="case-notes" className="mb-1 text-lg font-bold">
         {t('caseView.notes')}
       </h2>
@@ -945,7 +1039,7 @@ export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
             value={body}
             onChange={setBody}
             multiline
-            rows={3}
+            rows={6}
             maxLength={4000}
             error={error}
           />
