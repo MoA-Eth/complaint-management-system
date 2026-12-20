@@ -103,10 +103,9 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   };
 }
 
-/** Investigators see only their own cases, supervisors their unit's: the menu says so. */
+/** Investigators see only their own cases: the menu says so. */
 function casesLabelKey(role: StaffRole) {
   if (role === 'INVESTIGATOR') return 'staffNav.myCases' as const;
-  if (role === 'SUPERVISOR') return 'staffNav.unitCases' as const;
   return 'staffNav.complaints' as const;
 }
 

@@ -7,20 +7,17 @@ import type { StaffRole } from '../../generated/prisma/index.js';
 export const CASE_READERS: StaffRole[] = [
   'ADMIN',
   'OFFICER',
-  'SUPERVISOR',
   'INVESTIGATOR',
   'AUDITOR',
 ];
 /** Counts only, never personal data. */
-export const DASHBOARD_ROLES: StaffRole[] = ['ADMIN', 'OFFICER', 'SUPERVISOR', 'AUDITOR', 'VIEWER'];
+export const DASHBOARD_ROLES: StaffRole[] = ['ADMIN', 'OFFICER', 'AUDITOR', 'VIEWER'];
 export const AUDIT_LOG_ROLES: StaffRole[] = ['ADMIN', 'AUDITOR'];
 /** Register, reject, assign anywhere, close and reopen. */
 export const CASE_MANAGERS: StaffRole[] = ['ADMIN', 'OFFICER'];
 /** May add internal notes to the cases they can see. */
-export const NOTE_WRITERS: StaffRole[] = ['ADMIN', 'OFFICER', 'SUPERVISOR', 'INVESTIGATOR'];
-/** Can be given a case to investigate. */
-export const ASSIGNABLE_ROLES: StaffRole[] = ['INVESTIGATOR', 'SUPERVISOR'];
+export const NOTE_WRITERS: StaffRole[] = ['ADMIN', 'OFFICER', 'INVESTIGATOR'];
 /** Must belong to a work unit. */
-export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR', 'SUPERVISOR'];
+export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];
 /** See the case but not who reported it. */
 export const IDENTITY_HIDDEN_ROLES: StaffRole[] = ['AUDITOR'];

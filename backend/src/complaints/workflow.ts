@@ -29,10 +29,9 @@ export type CaseAction = (typeof CASE_ACTIONS)[number];
 /**
  * Who takes a step:
  * - manager: complaint officers and administrators, on any case;
- * - supervisor: a supervisor, on cases of their own work unit;
  * - assignee: the person the case is assigned to.
  */
-type Party = 'manager' | 'supervisor' | 'assignee';
+type Party = 'manager' | 'assignee';
 
 export interface ActionRule {
   from: ComplaintStatus[];
@@ -68,7 +67,7 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
   assign: {
     from: OPEN_FOR_ASSIGNMENT,
     to: 'ASSIGNED',
-    by: ['manager', 'supervisor'],
+    by: ['manager'],
     noteRequired: false,
   },
   start: { from: ['ASSIGNED'], to: 'UNDER_INVESTIGATION', by: ['assignee'], noteRequired: false },
@@ -93,20 +92,20 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
   approve: {
     from: ['RESOLUTION_PROPOSED'],
     to: 'RESOLVED',
-    by: ['manager', 'supervisor'],
+    by: ['manager'],
     noteRequired: false,
   },
   return: {
     from: ['RESOLUTION_PROPOSED'],
     to: 'UNDER_INVESTIGATION',
-    by: ['manager', 'supervisor'],
+    by: ['manager'],
     noteRequired: true,
   },
   close: { from: ['RESOLVED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
   reopen: {
     from: ['RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE'],
     to: 'REOPENED',
-    by: ['manager', 'supervisor'],
+    by: ['manager'],
     noteRequired: true,
   },
 };
@@ -120,13 +119,6 @@ export interface CaseState {
 function parties(actor: StaffPrincipal, state: CaseState): Set<Party> {
   const result = new Set<Party>();
   if (CASE_MANAGERS.includes(actor.role)) result.add('manager');
-  if (
-    actor.role === 'SUPERVISOR' &&
-    actor.workUnitId !== null &&
-    state.responsibleUnitId === actor.workUnitId
-  ) {
-    result.add('supervisor');
-  }
   if (state.assigneeId === actor.id) result.add('assignee');
   return result;
 }

@@ -233,7 +233,6 @@
     "dashboard": "Dashboard",
     "complaints": "Complaints",
     "myCases": "My cases",
-    "unitCases": "Unit cases",
     "reports": "Reports",
     "resetRequests_one": "{{count}} person asked for a new password",
     "resetRequests_other": "{{count}} people asked for a new password",
@@ -259,15 +258,13 @@
   "roles": {
     "OFFICER": "Complaints officer",
     "INVESTIGATOR": "Investigator",
-    "SUPERVISOR": "Supervisor",
     "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
-    "VIEWER": "Management viewer"
+    "VIEWER": "Executive"
   },
   "roleHints": {
-    "OFFICER": "Sees every complaint: registers, rejects, assigns, closes and reopens them.",
+    "OFFICER": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
     "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
-    "SUPERVISOR": "Sees their department's complaints: assigns within the department and approves or returns resolutions.",
     "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
     "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it."
@@ -427,7 +424,7 @@
     "propose": {
       "label": "Propose resolution",
       "title": "Propose a resolution",
-      "body": "A supervisor or complaints officer approves it before it reaches the complainant.",
+      "body": "A complaints officer approves it before it reaches the complainant.",
       "confirm": "Send for approval",
       "done": "Resolution proposed"
     },
@@ -518,8 +515,7 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "CMP-2026-00001256, a word or a name",
-    "leadInvestigator": "The complaints assigned to you. Only you, your supervisor and the complaints officers can see them.",
-    "leadSupervisor": "The complaints your department is responsible for, and any assigned to you.",
+    "leadInvestigator": "The complaints assigned to you. Only you and the complaints officers can see them.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me",
     "notAssigned": "Not assigned",

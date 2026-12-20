@@ -52,8 +52,7 @@ export function ComplaintsPage() {
   const { t, i18n } = useTranslation();
   const list = useListParams(FILTERS);
   const { filter, update } = list;
-  const role = useMe().data?.user.role;
-  const isInvestigator = role === 'INVESTIGATOR';
+  const isInvestigator = useMe().data?.user.role === 'INVESTIGATOR';
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -132,20 +131,8 @@ export function ComplaintsPage() {
   return (
     <>
       <PageHeader
-        title={
-          isInvestigator
-            ? t('staffNav.myCases')
-            : role === 'SUPERVISOR'
-              ? t('staffNav.unitCases')
-              : t('complaints.title')
-        }
-        description={
-          isInvestigator
-            ? t('complaints.leadInvestigator')
-            : role === 'SUPERVISOR'
-              ? t('complaints.leadSupervisor')
-              : t('complaints.lead')
-        }
+        title={isInvestigator ? t('staffNav.myCases') : t('complaints.title')}
+        description={isInvestigator ? t('complaints.leadInvestigator') : t('complaints.lead')}
       />
 
       <PageToolbar

@@ -6,8 +6,6 @@ enum StaffRole {
   ADMIN
   /// Investigates the complaints assigned to them, and only those.
   INVESTIGATOR
-  /// Oversees the complaints of their work unit: assigns within it, approves resolutions.
-  SUPERVISOR
   /// Reads every complaint (without the reporter's identity) and the audit log; changes nothing.
   AUDITOR
   /// Management: dashboard and reports only.
@@ -38,7 +36,7 @@ model StaffUser {
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions            StaffSession[]
-  /// Investigators and supervisors belong to a work unit; it limits what they see and handle.
+  /// Investigators belong to a work unit; it limits what they see and handle.
   workUnitId          String?         @map("work_unit_id") @db.Uuid
   workUnit            WorkUnit?       @relation("StaffWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
   assignedComplaints  Complaint[]     @relation("Assignee")

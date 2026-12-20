@@ -98,7 +98,7 @@ describe('menus and landing page per role', () => {
     await screen.findByRole('button', { name: 'Filters' });
   });
 
-  it('gives management viewers only the figures', async () => {
+  it('gives executives only the figures', async () => {
     mockApi({ 'GET /api/auth/me': ok(as('VIEWER')) });
     renderRoute('/app/complaints');
 

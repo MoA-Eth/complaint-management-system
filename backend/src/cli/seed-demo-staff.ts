@@ -1,15 +1,16 @@
 /**
  * LOCAL DEMOS ONLY. Creates (or refreshes) one staff account per role, all with the password in
- * DEMO_STAFF_PASSWORD, ready to use without the first-sign-in password change. Investigators and
- * supervisors join the first active work unit. Refuses to run unless APP_ENV is "dev".
+ * DEMO_STAFF_PASSWORD, ready to use without the first-sign-in password change. The investigator
+ * joins the first active work unit. Refuses to run unless APP_ENV is "dev".
  *
  *   docker exec -e DEMO_STAFF_PASSWORD="..." cms-backend node dist/cli/seed-demo-staff.js
  *
- * Accounts: admin@demo.local, officer@demo.local, supervisor@demo.local,
- * investigator@demo.local, auditor@demo.local, viewer@demo.local.
+ * Accounts: admin@demo.local, officer@demo.local, investigator@demo.local,
+ * auditor@demo.local, viewer@demo.local.
  */
 import { NestFactory } from '@nestjs/core';
 import type { StaffRole } from '../../generated/prisma/index.js';
+import { UNIT_ROLES } from '../auth/permissions.js';
 import { AppModule } from '../app.module.js';
 import { hashPassword, PASSWORD_MIN_LENGTH } from '../auth/password.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -17,12 +18,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const ACCOUNTS: { role: StaffRole; email: string; fullName: string }[] = [
   { role: 'ADMIN', email: 'admin@demo.local', fullName: 'Demo Administrator' },
   { role: 'OFFICER', email: 'officer@demo.local', fullName: 'Demo Officer' },
-  { role: 'SUPERVISOR', email: 'supervisor@demo.local', fullName: 'Demo Supervisor' },
   { role: 'INVESTIGATOR', email: 'investigator@demo.local', fullName: 'Demo Investigator' },
   { role: 'AUDITOR', email: 'auditor@demo.local', fullName: 'Demo Auditor' },
-  { role: 'VIEWER', email: 'viewer@demo.local', fullName: 'Demo Management Viewer' },
+  { role: 'VIEWER', email: 'viewer@demo.local', fullName: 'Demo Executive' },
 ];
-const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR', 'SUPERVISOR'];
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 const fail = (line: string) => {
@@ -43,7 +42,7 @@ try {
     where: { isActive: true, code: { not: 'NOT_RECORDED' } },
     orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }],
   });
-  if (!unit) throw new Error('No active work unit to put the investigator and supervisor in.');
+  if (!unit) throw new Error('No active work unit to put the investigator in.');
   const passwordHash = await hashPassword(password);
 
   for (const account of ACCOUNTS) {
@@ -65,7 +64,7 @@ try {
     });
     say(`${account.role.padEnd(12)} ${account.email}`);
   }
-  say(`Investigator and supervisor work unit: ${unit.nameEn}`);
+  say(`Investigator work unit: ${unit.nameEn}`);
 } finally {
   await app.close();
 }

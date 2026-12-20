@@ -45,7 +45,6 @@ function ActionForm({
     summary: '',
     response: '',
   });
-  // Every active investigator (a supervisor gets only their own department's).
   const assignees = useAssignees(action === 'assign');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));

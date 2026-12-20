@@ -78,16 +78,11 @@ const personRef = (user: { id: string; fullName: string }): StaffPersonRef => ({
 });
 
 /**
- * The cases a staff member may see: investigators only those assigned to them, supervisors those
- * of their work unit, everyone else (officers, administrators, auditors) all of them.
+ * The cases a staff member may see: investigators only those assigned to them, everyone else
+ * (officers, administrators, auditors) all of them.
  */
 export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   if (actor.role === 'INVESTIGATOR') return { assigneeId: actor.id };
-  if (actor.role === 'SUPERVISOR') {
-    return actor.workUnitId
-      ? { OR: [{ responsibleUnitId: actor.workUnitId }, { assigneeId: actor.id }] }
-      : { assigneeId: actor.id };
-  }
   return {};
 }
 
@@ -327,10 +322,10 @@ export class StaffComplaintsService {
       statusChangedAt: new Date(),
     };
 
-    // The case is handled where the investigator works, which keeps supervisors' views right.
+    // The case is handled where the investigator works.
     let handlingUnitId = complaint.responsibleUnitId;
     if (dto.action === 'assign') {
-      handlingUnitId = await this.checkAssignment(dto, actor, errors);
+      handlingUnitId = await this.checkAssignment(dto, errors);
       data.responsibleUnitId = handlingUnitId;
       data.assigneeId = dto.assigneeId;
     }
@@ -391,12 +386,11 @@ export class StaffComplaintsService {
   }
 
   /**
-   * The case goes to an active investigator; supervisors may pick only investigators of their own
-   * department. Returns the investigator's department, which becomes the case's handling unit.
+   * The case goes to an active investigator. Returns the investigator's department, which becomes
+   * the case's handling unit.
    */
   private async checkAssignment(
     dto: CaseActionDto,
-    actor: StaffPrincipal,
     errors: Record<string, string[]>,
   ): Promise<string | null> {
     if (!dto.assigneeId) {
@@ -404,20 +398,11 @@ export class StaffComplaintsService {
       return null;
     }
     const assignee = await this.prisma.staffUser.findFirst({
-      where: {
-        id: dto.assigneeId,
-        isActive: true,
-        role: 'INVESTIGATOR',
-        ...(actor.role === 'SUPERVISOR' ? { workUnitId: actor.workUnitId ?? '' } : {}),
-      },
+      where: { id: dto.assigneeId, isActive: true, role: 'INVESTIGATOR' },
       select: { workUnitId: true },
     });
     if (!assignee) {
-      errors.assigneeId = [
-        actor.role === 'SUPERVISOR'
-          ? 'Choose an investigator of your own department'
-          : 'Choose an active investigator',
-      ];
+      errors.assigneeId = ['Choose an active investigator'];
       return null;
     }
     return assignee.workUnitId;
@@ -450,14 +435,10 @@ export class StaffComplaintsService {
     });
   }
 
-  /** Who a case can be assigned to: every active investigator, or a supervisor's own ones. */
-  async assignees(actor: StaffPrincipal): Promise<StaffPersonRef[]> {
+  /** Who a case can be assigned to: every active investigator. */
+  async assignees(): Promise<StaffPersonRef[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: {
-        isActive: true,
-        role: 'INVESTIGATOR',
-        ...(actor.role === 'SUPERVISOR' ? { workUnitId: actor.workUnitId ?? '' } : {}),
-      },
+      where: { isActive: true, role: 'INVESTIGATOR' },
       select: { id: true, fullName: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });

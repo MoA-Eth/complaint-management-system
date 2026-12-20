@@ -269,8 +269,7 @@ export function useAddNote(id: string) {
   });
 }
 
-/** Investigators and supervisors of a work unit, to assign a case to. */
-/** Active investigators a case can be assigned to (a supervisor's own, for supervisors). */
+/** Active investigators a case can be assigned to. */
 export function useAssignees(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'assignees'],

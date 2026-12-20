@@ -20,7 +20,7 @@ export class PublicWorkUnitsController {
 }
 
 // The list is read-only: it changes only through a migration, because cases, staff and
-// supervisor scope all point at unit ids.
+// investigator departments all point at unit ids.
 @ApiTags('Work units')
 @ApiCookieAuth(SESSION_COOKIE)
 @Controller('staff/work-units')

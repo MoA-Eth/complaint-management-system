@@ -5,7 +5,6 @@ import { ME_KEY } from './keys';
 export const STAFF_ROLES = [
   'OFFICER',
   'INVESTIGATOR',
-  'SUPERVISOR',
   'ADMIN',
   'AUDITOR',
   'VIEWER',
@@ -17,7 +16,7 @@ export interface StaffUser {
   email: string;
   fullName: string;
   role: StaffRole;
-  /** Investigators' and supervisors' work unit. */
+  /** Investigators' work unit. */
   workUnitId: string | null;
   mustChangePassword: boolean;
 }

@@ -333,9 +333,6 @@ describe('Staff sign-in, users and modules (real database)', () => {
         ids.finance,
       );
       const investigator = await signIn(investigatorUser.email);
-      const supervisor = await signIn(
-        (await createStaff('SUPERVISOR', undefined, ids.finance)).email,
-      );
       const otherInvestigator = await signIn(
         (await createStaff('INVESTIGATOR', undefined, ids.finance)).email,
       );
@@ -375,10 +372,9 @@ describe('Staff sign-in, users and modules (real database)', () => {
         response: 'We looked into your report and action has been taken. Thank you.',
       }).expect(200);
 
-      // The investigator cannot approve their own resolution; the unit's supervisor can.
+      // The investigator cannot approve their own resolution; the officer does.
       await step(investigator, id, { action: 'approve' }).expect(403);
-      await step(supervisor, id, { action: 'approve' }).expect(200);
-      await step(supervisor, id, { action: 'close' }).expect(403);
+      await step(officer, id, { action: 'approve' }).expect(200);
       await step(officer, id, { action: 'close' }).expect(200);
       // A step on a case that has moved on is a conflict, not a silent change.
       await step(officer, id, { action: 'close' }).expect(409);
@@ -423,22 +419,6 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(c.allowedActions).toContain('assign');
     });
 
-    it('limits supervisors to their own work unit', async () => {
-      const id = await caseId((await submitComplaint()).referenceNumber);
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      const hrInvestigator = await createStaff('INVESTIGATOR', undefined, ids.humanResources);
-      const financeSupervisor = await signIn(
-        (await createStaff('SUPERVISOR', undefined, ids.finance)).email,
-      );
-      await step(officer, id, { action: 'register' }).expect(200);
-      await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
-      await step(officer, id, { action: 'assign', assigneeId: hrInvestigator.id }).expect(200);
-      await financeSupervisor.get(`/api/staff/complaints/${id}`).expect(404);
-      // A supervisor's list holds only their own department's investigators.
-      const theirs = await financeSupervisor.get('/api/staff/complaints/assignees').expect(200);
-      expect(theirs.body.map((p: { id: string }) => p.id)).not.toContain(hrInvestigator.id);
-    });
-
     it('lets auditors read cases without the reporter, and viewers only see figures', async () => {
       const { referenceNumber } = await submitComplaint({ ...confidential });
       const id = await caseId(referenceNumber);
@@ -472,7 +452,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       await investigator.get('/api/staff/dashboard').expect(403);
     });
 
-    it('requires a work unit for investigators and supervisors', async () => {
+    it('requires a work unit for investigators', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
       const res = await admin
         .post('/api/staff/users')

@@ -16,7 +16,7 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffUser['role'];
-  /** Investigators' and supervisors' work unit. */
+  /** Investigators' work unit. */
   workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
@@ -276,7 +276,7 @@ export class UsersService {
     return { user: toItem(user), temporaryPassword };
   }
 
-  /** Investigators and supervisors need an active work unit; other roles have none. */
+  /** Investigators need an active work unit; other roles have none. */
   private async unitFor(
     role: StaffUser['role'],
     workUnitId: string | null | undefined,
