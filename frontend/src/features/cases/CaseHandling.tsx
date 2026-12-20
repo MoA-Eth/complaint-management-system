@@ -1,0 +1,494 @@
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
+import {
+  CASE_ACTIONS,
+  useAddNote,
+  useAssignees,
+  useCaseAction,
+  useSetPriority,
+  type CaseAction,
+  type Priority,
+  type StaffComplaintDetail,
+} from '@/api/staff';
+import { Dialog } from '@/components/staff/Dialog';
+import { SmallButton } from '@/components/staff/controls';
+import { toast } from '@/components/staff/Toasts';
+import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
+import { Select } from '@/components/ui/Select';
+import { TextField } from '@/components/ui/TextField';
+import { formatDateTime, localized } from '@/lib/format';
+import { errorMessage, fieldErrorsFor } from '@/lib/errors';
+import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priority';
+
+/** Steps that need a reason; the API refuses them without one too. */
+const NOTE_REQUIRED = ['reject', 'mark_duplicate', 'await_info', 'return', 'reopen'] as const;
+type NoteAction = (typeof NOTE_REQUIRED)[number];
+const needsNote = (action: CaseAction): action is NoteAction =>
+  (NOTE_REQUIRED as readonly string[]).includes(action);
+/** Steps that end a case early; shown in a quieter style. */
+const SECONDARY: CaseAction[] = ['reject', 'mark_duplicate', 'return', 'await_info'];
+
+type Field = 'note' | 'assigneeId' | 'summary' | 'response' | 'priority';
+const FIELDS: Record<string, Field> = {
+  priority: 'priority',
+  note: 'note',
+  assigneeId: 'assigneeId',
+  summary: 'summary',
+  response: 'response',
+};
+
+function ActionForm({
+  complaint,
+  action,
+  onDone,
+}: {
+  complaint: StaffComplaintDetail;
+  action: CaseAction;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const step = useCaseAction(complaint.id);
+  const [values, setValues] = useState<Record<Exclude<Field, 'priority'>, string>>({
+    note: '',
+    assigneeId: complaint.assignee?.id ?? '',
+    summary: '',
+    response: '',
+  });
+  const assignees = useAssignees(action === 'assign');
+  const [priority, setPriority] = useState<Priority>(
+    complaint.priority ?? suggestedPriority(complaint),
+  );
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const found: Partial<Record<Field, string>> = {};
+    if (needsNote(action) && !values.note.trim()) found.note = t('caseActions.noteError');
+    if (action === 'assign') {
+      if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
+    }
+    if (action === 'register' && !priority) found.priority = t('priority.error');
+    if (action === 'propose') {
+      if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
+      if (!values.response.trim()) found.response = t('caseActions.responseError');
+    }
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    step.mutate(
+      {
+        action,
+        note: values.note.trim() || undefined,
+        ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
+        ...(action === 'register' ? { priority } : {}),
+        ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
+        ...(['propose', 'reject', 'mark_duplicate'].includes(action)
+          ? { response: values.response.trim() || undefined }
+          : {}),
+      },
+      {
+        onSuccess: () => {
+          toast.success(t(`caseActions.${action}.done`));
+          onDone();
+        },
+        onError: (error) => setErrors(fieldErrorsFor(error, FIELDS).byField),
+      },
+    );
+  };
+
+  // Anything the form cannot show next to a field: a conflict, no permission, a network failure.
+  let failure: string | undefined;
+  if (step.error instanceof ApiError && step.error.status === 409) {
+    failure = t('caseActions.conflict');
+  } else if (step.error instanceof ApiError && step.error.status === 403) {
+    failure = t('caseActions.notAllowed');
+  } else if (step.error) {
+    failure =
+      fieldErrorsFor(step.error, FIELDS).rest[0] ??
+      (Object.keys(errors).length > 0 ? undefined : errorMessage(t, step.error));
+  }
+  const summaryErrors: SummaryError[] = Object.entries(errors).map(([id, message]) => ({
+    id: `case-${id}`,
+    message: message ?? '',
+  }));
+
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary
+        errors={summaryErrors}
+        message={summaryErrors.length === 0 ? failure : undefined}
+      />
+      <p className="mb-4">{t(`caseActions.${action}.body`)}</p>
+
+      {action === 'register' && (
+        <PriorityField
+          id="case-priority"
+          value={priority}
+          onChange={setPriority}
+          error={errors.priority}
+        />
+      )}
+
+      {action === 'assign' && (
+        <Select
+          id="case-assigneeId"
+          label={t('caseActions.assignee')}
+          placeholder={
+            assignees.data && assignees.data.length === 0
+              ? t('caseActions.nobodyToAssign')
+              : t('caseActions.choose')
+          }
+          options={(assignees.data ?? []).map((person) => ({
+            value: person.id,
+            label: person.name,
+          }))}
+          value={values.assigneeId || null}
+          onChange={set('assigneeId')}
+          error={errors.assigneeId}
+        />
+      )}
+
+      {action === 'propose' && (
+        <>
+          <TextField
+            id="case-summary"
+            label={t('caseActions.summary')}
+            hint={t('caseActions.summaryHint')}
+            value={values.summary}
+            onChange={set('summary')}
+            multiline
+            rows={4}
+            maxLength={4000}
+            error={errors.summary}
+          />
+          <TextField
+            id="case-response"
+            label={t('caseActions.response')}
+            hint={t('caseActions.responseHint')}
+            value={values.response}
+            onChange={set('response')}
+            multiline
+            rows={4}
+            maxLength={2000}
+            error={errors.response}
+          />
+        </>
+      )}
+
+      {action === 'approve' && complaint.resolution.response && (
+        <div className="bg-surface-muted mb-4 rounded-[var(--radius-control)] p-4">
+          <p className="text-sm font-semibold">{t('caseView.findings')}</p>
+          <p className="mb-3 whitespace-pre-wrap">{complaint.resolution.summary}</p>
+          <p className="text-sm font-semibold">{t('caseView.response')}</p>
+          <p className="whitespace-pre-wrap">{complaint.resolution.response}</p>
+        </div>
+      )}
+
+      <TextField
+        id="case-note"
+        label={needsNote(action) ? t(`caseActions.${action}.noteLabel`) : t('caseActions.note')}
+        hint={t('caseActions.noteHint')}
+        optional={!needsNote(action)}
+        value={values.note}
+        onChange={set('note')}
+        multiline
+        rows={3}
+        maxLength={4000}
+        error={errors.note}
+      />
+
+      {(action === 'reject' || action === 'mark_duplicate') && (
+        <TextField
+          id="case-response"
+          label={t('caseActions.response')}
+          hint={t('caseActions.responseHint')}
+          optional
+          value={values.response}
+          onChange={set('response')}
+          multiline
+          rows={3}
+          maxLength={2000}
+          error={errors.response}
+        />
+      )}
+
+      <SmallButton
+        type="submit"
+        variant={action === 'reject' || action === 'mark_duplicate' ? 'danger' : 'primary'}
+        isDisabled={step.isPending}
+      >
+        {t(`caseActions.${action}.confirm`)}
+      </SmallButton>
+    </form>
+  );
+}
+
+/** A new priority for an open case; the target date follows. */
+function PriorityForm({
+  complaint,
+  onDone,
+}: {
+  complaint: StaffComplaintDetail;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const save = useSetPriority(complaint.id);
+  const [priority, setPriority] = useState<Priority>(complaint.priority ?? 'MEDIUM');
+  const [error, setError] = useState<string | undefined>();
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (priority === complaint.priority) {
+      setError(t('priority.same'));
+      return;
+    }
+    setError(undefined);
+    save.mutate(priority, {
+      onSuccess: () => {
+        toast.success(t('priority.changed', { priority: t(`priority.${priority}`) }));
+        onDone();
+      },
+      onError: (failed) =>
+        setError(fieldErrorsFor(failed, { priority: 'priority' }).byField.priority),
+    });
+  };
+
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <ErrorSummary
+        errors={error ? [{ id: 'change-priority', message: error }] : []}
+        message={!error && save.error ? errorMessage(t, save.error) : undefined}
+      />
+      <p className="mb-4">{t('priority.changeBody')}</p>
+      <PriorityField id="change-priority" value={priority} onChange={setPriority} error={error} />
+      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+        {t('priority.save')}
+      </SmallButton>
+    </form>
+  );
+}
+
+/** Where the case stands, who has it, and the steps this user can take now. */
+export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState<CaseAction | null>(null);
+  const [changingPriority, setChangingPriority] = useState(false);
+  const actions = CASE_ACTIONS.filter((action) => complaint.allowedActions.includes(action));
+  const main = actions.filter((action) => !SECONDARY.includes(action));
+  const other = actions.filter((action) => SECONDARY.includes(action));
+  const label = (action: CaseAction) =>
+    action === 'assign' && complaint.assignee
+      ? t('caseActions.reassign')
+      : t(`caseActions.${action}.label`);
+
+  return (
+    <section
+      aria-labelledby="case-handling"
+      className="border-line-soft rounded-[var(--radius-card)] border p-4"
+    >
+      <h2 id="case-handling" className="mb-3 text-lg font-bold">
+        {t('caseView.handling')}
+      </h2>
+      <dl className="space-y-2">
+        <div>
+          <dt className="text-ink-muted text-sm">{t('priority.label')}</dt>
+          <dd>
+            {complaint.priority ? (
+              <PriorityTag priority={complaint.priority} />
+            ) : (
+              <span className="text-ink-muted">{t('priority.notSet')}</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted text-sm">{t('priority.due')}</dt>
+          <dd>
+            <DueDate complaint={complaint} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted text-sm">{t('caseView.responsibleUnit')}</dt>
+          <dd>
+            {complaint.responsibleUnit
+              ? localized(complaint.responsibleUnit.name, i18n.language)
+              : t('caseView.notAssigned')}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted text-sm">{t('caseView.assignee')}</dt>
+          <dd>{complaint.assignee?.name ?? t('caseView.notAssigned')}</dd>
+        </div>
+        {complaint.resolution.resolvedAt && (
+          <div>
+            <dt className="text-ink-muted text-sm">{t('caseView.resolvedAt')}</dt>
+            <dd>{formatDateTime(complaint.resolution.resolvedAt, i18n.language)}</dd>
+          </div>
+        )}
+        {complaint.resolution.closedAt && (
+          <div>
+            <dt className="text-ink-muted text-sm">{t('caseView.closedAt')}</dt>
+            <dd>{formatDateTime(complaint.resolution.closedAt, i18n.language)}</dd>
+          </div>
+        )}
+      </dl>
+
+      {actions.length > 0 ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {main.map((action, index) => (
+            <SmallButton
+              key={action}
+              variant={index === 0 ? 'primary' : 'secondary'}
+              onPress={() => setOpen(action)}
+            >
+              {label(action)}
+            </SmallButton>
+          ))}
+          {other.map((action) => (
+            <SmallButton key={action} variant="neutral" onPress={() => setOpen(action)}>
+              {label(action)}
+            </SmallButton>
+          ))}
+          {complaint.canSetPriority && (
+            <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
+              {t('priority.change')}
+            </SmallButton>
+          )}
+        </div>
+      ) : complaint.canSetPriority ? (
+        <div className="mt-4">
+          <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
+            {t('priority.change')}
+          </SmallButton>
+        </div>
+      ) : (
+        <p className="text-ink-muted mt-4 text-sm">{t('caseView.noSteps')}</p>
+      )}
+
+      <Dialog
+        title={t('priority.changeTitle')}
+        isOpen={changingPriority}
+        onOpenChange={(isOpen) => !isOpen && setChangingPriority(false)}
+      >
+        {changingPriority && (
+          <PriorityForm complaint={complaint} onDone={() => setChangingPriority(false)} />
+        )}
+      </Dialog>
+
+      <Dialog
+        title={open ? t(`caseActions.${open}.title`) : ''}
+        isOpen={open !== null}
+        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+      >
+        {open && <ActionForm complaint={complaint} action={open} onDone={() => setOpen(null)} />}
+      </Dialog>
+    </section>
+  );
+}
+
+/** The findings and the response, once proposed. Internal findings are labelled as such. */
+export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t } = useTranslation();
+  const { summary, response } = complaint.resolution;
+  if (!summary && !response) return null;
+  return (
+    <section aria-labelledby="case-resolution" className="mb-8">
+      <h2 id="case-resolution" className="mb-2 text-lg font-bold">
+        {t('caseView.resolution')}
+      </h2>
+      {summary && (
+        <>
+          <p className="text-ink-muted text-sm font-semibold">{t('caseView.findings')}</p>
+          <p className="mb-4 break-words whitespace-pre-wrap">{summary}</p>
+        </>
+      )}
+      {response && (
+        <>
+          <p className="text-ink-muted text-sm font-semibold">{t('caseView.response')}</p>
+          <p className="break-words whitespace-pre-wrap">{response}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Internal notes, oldest first, with a box to add one. Never shown to the complainant. */
+export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  const add = useAddNote(complaint.id);
+  const [body, setBody] = useState('');
+  const [error, setError] = useState<string | undefined>();
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!body.trim()) {
+      setError(t('caseActions.noteError'));
+      return;
+    }
+    setError(undefined);
+    add.mutate(body.trim(), {
+      onSuccess: () => {
+        setBody('');
+        toast.success(t('caseView.noteSaved'));
+      },
+      onError: (failed) => setError(fieldErrorsFor(failed, { body: 'body' }).byField.body),
+    });
+  };
+
+  return (
+    <section aria-labelledby="case-notes" className="mb-8">
+      <h2 id="case-notes" className="mb-1 text-lg font-bold">
+        {t('caseView.notes')}
+      </h2>
+      <p className="text-ink-muted mb-3 text-sm">{t('caseView.notesLead')}</p>
+      {complaint.notes.length === 0 ? (
+        <p className="text-ink-muted mb-4">{t('caseView.noNotes')}</p>
+      ) : (
+        <ul className="mb-4 space-y-3">
+          {complaint.notes.map((note) => (
+            <li
+              key={note.id}
+              className="border-line-soft rounded-[var(--radius-control)] border px-4 py-3"
+            >
+              <p className="text-ink-muted text-sm">
+                <span className="text-ink font-semibold">{note.author.name}</span>
+                {' · '}
+                {formatDateTime(note.createdAt, i18n.language)}
+                {note.action && (
+                  <>
+                    {' · '}
+                    {t(`caseActions.${note.action}.label`)}
+                  </>
+                )}
+              </p>
+              <p className="mt-1 break-words whitespace-pre-wrap">{note.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {complaint.canAddNote && (
+        <form noValidate onSubmit={onSubmit}>
+          <TextField
+            id="new-note"
+            label={t('caseView.addNote')}
+            value={body}
+            onChange={setBody}
+            multiline
+            rows={3}
+            maxLength={4000}
+            error={error}
+          />
+          {add.isError && !error && (
+            <p role="alert" className="text-error mb-3 font-semibold">
+              {errorMessage(t, add.error)}
+            </p>
+          )}
+          <SmallButton type="submit" isDisabled={add.isPending}>
+            {t('caseView.saveNote')}
+          </SmallButton>
+        </form>
+      )}
+    </section>
+  );
+}

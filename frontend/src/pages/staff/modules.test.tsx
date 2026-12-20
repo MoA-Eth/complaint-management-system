@@ -10,6 +10,10 @@ import {
   sentBody,
 } from '@/test/render';
 
+/** Index of the first POST: other requests (menu badges, lists) come and go around it. */
+const firstPost = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
+
 /** A one-page list response, as the staff list endpoints return. */
 const pageOf = <T,>(items: T[], pageSize = 25) => ({
   items,
@@ -19,6 +23,8 @@ const pageOf = <T,>(items: T[], pageSize = 25) => ({
 });
 
 const complaint = {
+  responsibleUnit: null,
+  assignee: null,
   id: '0193f0aa-0000-7000-8000-000000000001',
   referenceNumber: 'CMP-2026-00000042',
   summary: 'The store keeper asks farmers for money before releasing fertilizer.',
@@ -61,7 +67,15 @@ describe('dashboard', () => {
     mockApi({
       'GET /api/auth/me': ok(officer),
       'GET /api/staff/dashboard': ok({
-        totals: { all: 120, open: 87, receivedToday: 4, receivedLast7Days: 31, anonymous: 30 },
+        totals: {
+          all: 120,
+          open: 87,
+          receivedToday: 4,
+          receivedLast7Days: 31,
+          anonymous: 30,
+          overdue: 3,
+        },
+        byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],
         byChannel: [{ channel: 'WEB', count: 120 }],
         byTipType: [
@@ -125,8 +139,8 @@ describe('complaints inbox', () => {
     expect(within(table).getByText('Sensitive')).toBeInTheDocument();
     expect(screen.getByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'fertiliser');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    // The page's search sits in the top bar; Enter searches.
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'fertiliser{Enter}');
 
     expect(router.state.location.search).toBe('?q=fertiliser');
     await vi.waitFor(() =>
@@ -134,6 +148,22 @@ describe('complaints inbox', () => {
         '/api/staff/complaints?q=fertiliser&page=1&pageSize=25',
       ),
     );
+
+    // The filters sit behind the filter button; the ones in use show as removable chips.
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const panel = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(panel).getByRole('button', { name: /Status/ }));
+    await user.click(await screen.findByRole('option', { name: 'Received' }));
+    expect(router.state.location.search).toBe('?q=fertiliser&status=SUBMITTED');
+    await user.click(within(panel).getByRole('button', { name: 'Done' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Filters, 1 in use' })).toBeInTheDocument();
+
+    const inUse = screen.getByRole('list', { name: 'Search and filters in use' });
+    expect(within(inUse).getByText('Search: “fertiliser”')).toBeInTheDocument();
+    await user.click(within(inUse).getByRole('button', { name: 'Remove Status: Received' }));
+    expect(router.state.location.search).toBe('?q=fertiliser');
+
     await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
     expect(router.state.location.search).toBe('');
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
@@ -177,6 +207,11 @@ describe('complaints inbox', () => {
           smsConsent: false,
         },
         preferredLanguage: 'en',
+        identityHidden: false,
+        resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
+        notes: [],
+        allowedActions: ['register', 'reject', 'mark_duplicate'],
+        canAddNote: true,
         history: [
           {
             id: '7',
@@ -220,6 +255,51 @@ describe('complaints inbox', () => {
   });
 });
 
+describe('top bar', () => {
+  it('searches complaints from any page and links to the public site', async () => {
+    mockApi({
+      'GET /api/auth/me': ok(admin),
+      'GET /api/public/categories': ok(categoriesFixture),
+      'GET /api/staff/work-units': ok(adminWorkUnits),
+      'GET /api/staff/complaints': ok(pageOf([complaint])),
+    });
+    const { user, router } = renderRoute('/app/settings');
+
+    // The public site link is in the account menu, and opens in a new tab.
+    await user.click(await screen.findByRole('button', { name: 'Account: Dawit Alemu' }));
+    const publicSite = await screen.findByRole('menuitem', { name: /Public site/ });
+    expect(publicSite).toHaveAttribute('href', '/');
+    expect(publicSite).toHaveAttribute('target', '_blank');
+    expect(publicSite).toHaveAccessibleName('Public site (opens in a new tab)');
+    await user.keyboard('{Escape}');
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search complaints' }),
+      'CMP-2026-00000042{Enter}',
+    );
+    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(router.state.location.search).toBe('?q=CMP-2026-00000042');
+
+    // On the inbox, the page's own search takes the top bar's place and shows what was searched.
+    expect(await screen.findByText('Showing 1 to 1 of 1 complaint')).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox', { name: 'Search complaints' })).not.toBeInTheDocument();
+    const topSearch = screen.getByRole('searchbox', { name: 'Search' });
+    expect(topSearch).toHaveValue('CMP-2026-00000042');
+
+    // A new search there keeps the filters and goes back to page 1.
+    await router.navigate('/app/complaints?status=SUBMITTED&q=CMP-2026-00000042&page=2');
+    await user.clear(topSearch);
+    await user.type(topSearch, 'fertilizer{Enter}');
+    expect(router.state.location.search).toBe('?status=SUBMITTED&q=fertilizer');
+
+    // An empty search clears it, filters still kept.
+    await user.clear(topSearch);
+    await user.type(topSearch, '{Enter}');
+    expect(router.state.location.search).toBe('?status=SUBMITTED');
+  });
+});
+
 describe('users and roles', () => {
   const users = [
     {
@@ -253,8 +333,7 @@ describe('users and roles', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(router.state.location.search).toBe('?role=ADMIN&status=locked&page=2');
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dawit');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dawit{Enter}');
     // A new search starts again from the first page and keeps the filters.
     expect(router.state.location.search).toBe('?role=ADMIN&status=locked&q=dawit');
 
@@ -305,17 +384,19 @@ describe('users and roles', () => {
 
     await user.type(within(dialog).getByLabelText('Full name'), 'Sara Haile');
     await user.type(within(dialog).getByLabelText('Work email address'), 'sara@moa.test');
-    await user.click(within(dialog).getByRole('radio', { name: /Complaints officer/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Role/ }));
+    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
     await user.click(within(dialog).getByRole('button', { name: 'Add user' }));
 
     const issued = await screen.findByRole('dialog', { name: 'Temporary password' });
     expect(within(issued).getByTestId('temporary-password')).toHaveTextContent(
       'kR7m-X4pQ-2sNa-Hb9c',
     );
-    expect(sentBody(fetchMock, 2)).toEqual({
+    expect(sentBody(fetchMock, firstPost(fetchMock))).toEqual({
       email: 'sara@moa.test',
       fullName: 'Sara Haile',
       role: 'OFFICER',
+      workUnitId: null,
     });
 
     // Escape does not close it: the password would be lost.
@@ -338,7 +419,8 @@ describe('users and roles', () => {
     const { user } = renderRoute('/app/settings/users');
     await user.click(await screen.findByRole('button', { name: 'Change Other Admin' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change user' });
-    await user.click(within(dialog).getByRole('radio', { name: /Complaints officer/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Role/ }));
+    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'This is the only active administrator',
@@ -355,7 +437,7 @@ describe('settings and categories', () => {
       'href',
       '/app/settings/users',
     );
-    expect(within(main).getByText('Service levels and escalation')).toBeInTheDocument();
+    expect(within(main).getByText('Escalation')).toBeInTheDocument();
   });
 
   it('searches categories and subcategories as you type', async () => {
@@ -444,56 +526,13 @@ describe('settings and categories', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(sentBody(fetchMock, 2)).toEqual({
+    expect(sentBody(fetchMock, firstPost(fetchMock))).toEqual({
       parentId: 'cat-service',
       nameEn: 'Late payment',
       nameAm: null,
       isSensitive: true,
       sortOrder: 0,
     });
-  });
-});
-
-describe('work unit settings', () => {
-  it('lists work units with their report counts and adds one', async () => {
-    const fetchMock = mockApi({
-      'GET /api/auth/me': ok(admin),
-      'GET /api/staff/work-units': ok(adminWorkUnits),
-      'POST /api/staff/work-units': () => ({ status: 201, body: { id: 'new', code: 'SEED' } }),
-    });
-    const { user } = renderRoute('/app/settings/work-units');
-
-    const table = await screen.findByRole('table');
-    expect(within(table).getByText('Finance and Procurement')).toBeInTheDocument();
-    expect(within(table).getByText('12')).toBeInTheDocument();
-
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'finance');
-    expect(screen.getByText('Showing 1 of 2 work units')).toBeInTheDocument();
-    expect(within(table).queryByText('Not recorded (older complaints)')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add a work unit' });
-    await user.type(within(dialog).getByLabelText('Name in English'), 'Seed Quality Directorate');
-    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
-
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const post = fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
-    expect(sentBody(fetchMock, post)).toEqual({
-      nameEn: 'Seed Quality Directorate',
-      nameAm: null,
-      sortOrder: 100,
-    });
-
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
-    expect(within(crumbs).getByText('Work units')).toHaveAttribute('aria-current', 'page');
-
-    // The close (✕) button leaves without saving.
-    await user.click(screen.getByRole('button', { name: 'Add work unit' }));
-    const again = await screen.findByRole('dialog', { name: 'Add a work unit' });
-    await user.click(within(again).getByRole('button', { name: 'Close' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 });
 
@@ -567,8 +606,7 @@ describe('audit log', () => {
     const { user, router } = renderRoute('/app/audit');
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042{Enter}');
     expect(await screen.findByText('Showing 1 to 50 of 120 entries')).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
 

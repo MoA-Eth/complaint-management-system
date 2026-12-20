@@ -51,7 +51,7 @@ async function fillValidAnonymousReport(user: User) {
 
 const submitButton = () => screen.getByRole('button', { name: 'Submit report' });
 
-describe('Report corruption or maladministration', () => {
+describe('Report corruption or misconduct', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('lists every problem at the top, focused, and links each one to its field', async () => {
@@ -68,7 +68,7 @@ describe('Report corruption or maladministration', () => {
       .getAllByRole('link')
       .map((l) => l.textContent);
     expect(links).toEqual([
-      'Choose at least one kind of wrongdoing, or choose Other and describe it',
+      'Choose at least one complaint type, or choose Other and describe it',
       'Choose where it happened',
       'Say whether it has stopped or is still going on',
       'Describe what happened',

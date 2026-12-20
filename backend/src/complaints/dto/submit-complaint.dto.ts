@@ -69,14 +69,14 @@ const BirrAmount = () =>
   });
 
 /**
- * A report on the corruption and maladministration tip-off form (FR-001). Property comments give
+ * A complaint on the corruption and misconduct complaint form (FR-001). Property comments give
  * the form's question numbers. Sent as the `report` field of a multipart request, next to the
  * evidence files.
  */
 export class SubmitComplaintDto {
   // 1.1 Basic information
 
-  @ApiProperty({ type: [String], format: 'uuid', description: 'Q1: tip types (categories)' })
+  @ApiProperty({ type: [String], format: 'uuid', description: 'Q1: complaint categories' })
   @IsArray({ message: 'Choose what kind of wrongdoing this is' })
   @ArrayMaxSize(MAX_TIP_TYPES)
   @IsUUID('all', { each: true, message: 'Choose what kind of wrongdoing this is from the list' })
@@ -89,7 +89,7 @@ export class SubmitComplaintDto {
   @Length(2, 200, { message: 'Describe the other kind of wrongdoing in 2 to 200 characters' })
   otherTipType?: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Q2: the work unit where it happened' })
+  @ApiProperty({ format: 'uuid', description: 'Q2: the department where it happened' })
   @IsUUID('all', { message: 'Choose where it happened' })
   workUnitId!: string;
 
@@ -122,7 +122,7 @@ export class SubmitComplaintDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'Q5: where the people involved work' })
   @Trim()
   @IsOptional()
-  @IsUUID('all', { message: 'Choose their work unit from the list' })
+  @IsUUID('all', { message: 'Choose their department from the list' })
   suspectWorkUnitId?: string;
 
   @ApiPropertyOptional({ example: 50000, description: 'Q6: estimated loss in birr' })

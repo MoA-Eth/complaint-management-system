@@ -7,6 +7,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   MaxLength,
 } from 'class-validator';
@@ -31,6 +32,14 @@ export class CreateUserDto {
   @ApiProperty({ enum: StaffRole })
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role: StaffRole;
+
+  @ApiPropertyOptional({
+    description: 'Required for investigators; ignored for other roles',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'Choose a department' })
+  workUnitId?: string | null;
 }
 
 export class UpdateUserDto {
@@ -46,13 +55,27 @@ export class UpdateUserDto {
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role?: StaffRole;
 
+  @ApiPropertyOptional({
+    description: 'Required for investigators; ignored for other roles',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'Choose a department' })
+  workUnitId?: string | null;
+
   @ApiPropertyOptional({ description: 'false disables the account and signs it out' })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
 
-export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export const USER_STATUSES = [
+  'active',
+  'disabled',
+  'locked',
+  'awaiting_password',
+  'reset_requested',
+] as const;
 export type UserStatusFilter = (typeof USER_STATUSES)[number];
 
 export class ListUsersDto extends PageQueryDto {
@@ -71,7 +94,8 @@ export class ListUsersDto extends PageQueryDto {
 
   @ApiPropertyOptional({
     enum: USER_STATUSES,
-    description: 'locked and awaiting_password only match accounts that can still sign in',
+    description:
+      'locked, awaiting_password and reset_requested only match accounts that can still sign in',
   })
   @IsOptional()
   @Transform(trimOrUndefined)

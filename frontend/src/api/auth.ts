@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './client';
 import { ME_KEY } from './keys';
 
-export const STAFF_ROLES = ['OFFICER', 'AUDITOR', 'LAWYER', 'COMMITTEE', 'ADMIN'] as const;
+export const STAFF_ROLES = ['OFFICER', 'INVESTIGATOR', 'ADMIN', 'AUDITOR', 'VIEWER'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export interface StaffUser {
@@ -10,6 +10,8 @@ export interface StaffUser {
   email: string;
   fullName: string;
   role: StaffRole;
+  /** Investigators' work unit. */
+  workUnitId: string | null;
   mustChangePassword: boolean;
 }
 
@@ -46,6 +48,13 @@ export function useLogin() {
       client.clear();
       client.setQueryData(ME_KEY, me);
     },
+  });
+}
+
+/** "Forgot password": the answer is the same whether or not the address has an account. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: { email: string }) => api.post<void>('/auth/forgot-password', body),
   });
 }
 

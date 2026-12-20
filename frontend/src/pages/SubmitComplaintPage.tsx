@@ -45,7 +45,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * The Ministry's corruption and maladministration tip-off form, on one page in its five parts:
+ * The Ministry's corruption and misconduct complaint form, on one page in its five parts:
  * the wrongdoing, what happened, evidence, earlier reports, and the reporter.
  */
 export function SubmitComplaintPage() {

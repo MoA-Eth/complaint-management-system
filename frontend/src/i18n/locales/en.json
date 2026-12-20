@@ -1,6 +1,7 @@
 {
   "common": {
     "ministry": "Ministry of Agriculture",
+    "country": "Federal Democratic Republic of Ethiopia",
     "serviceName": "Complaints",
     "skipToContent": "Skip to main content",
     "back": "Back",
@@ -21,29 +22,41 @@
     "am": "አማርኛ"
   },
   "footer": {
-    "about": "Complaints and tip-off service of the Ministry of Agriculture, Federal Democratic Republic of Ethiopia.",
-    "privacy": "We only use your details to handle your report."
+    "tagline": "Promoting agricultural transformation for a prosperous and food-secure Ethiopia.",
+    "quickLinks": "Quick links",
+    "staffLink": "Staff sign in",
+    "contactTitle": "Contact us",
+    "contact": {
+      "address": "Ministry of Agriculture, Addis Ababa, Ethiopia"
+    },
+    "confidential": "Your report is confidential and protected.",
+    "rights": "© {{year}} Ministry of Agriculture. All rights reserved."
   },
   "home": {
-    "title": "Report corruption or wrongdoing",
-    "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or maladministration.",
-    "start": "Start a report",
+    "title": "Report corruption or misconduct",
+    "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or other misconduct.",
+    "start": "Submit a complaint",
     "alreadyLink": "Check the status of a report",
     "howTitle": "How it works",
-    "step1": "Fill in the form. It takes about 10 minutes, and you can stay anonymous.",
-    "step2": "Get a reference number and tracking code. Keep both.",
-    "step3": "Use them to check your report at any time."
+    "step1Title": "Fill in the form.",
+    "step1Body": "It takes about 10 minutes, and you can stay anonymous.",
+    "step2Title": "Get a reference number and tracking code.",
+    "step2Body": "Keep both.",
+    "step3Title": "Use them to check your report at any time.",
+    "whatTitle": "What you can report",
+    "whatLead": "Any of these, or another kind of misconduct at the Ministry of Agriculture.",
+    "whatAction": "Submit a complaint"
   },
   "submit": {
-    "title": "Report corruption or maladministration",
-    "lead": "Tell the Ministry about corruption, abuse of power or other wrongdoing. You can report anonymously, or give your name and phone number in confidence.",
-    "basicsTitle": "1. About the wrongdoing",
-    "tipTypes": "What kind of wrongdoing is it?",
+    "title": "Report corruption or misconduct",
+    "lead": "Tell the Ministry about corruption, abuse of power or other misconduct. You can report anonymously, or give your name and phone number in confidence.",
+    "basicsTitle": "1. About the complaint",
+    "tipTypes": "What type of complaint is it?",
     "tipTypesHint": "Select all that apply.",
     "otherTipType": "Other",
-    "otherTipTypeLabel": "Describe the kind of wrongdoing",
+    "otherTipTypeLabel": "Describe the type of complaint",
     "workUnit": "Where did it happen?",
-    "workUnitPlaceholder": "Choose a work unit",
+    "workUnitPlaceholder": "Choose a department",
     "occurredOn": "When did it happen?",
     "occurredOnHint": "If you do not know the exact day, choose the nearest one or leave this empty.",
     "incidentStatus": "Has it stopped, or is it still going on?",
@@ -109,8 +122,8 @@
     "submitting": "Submitting…"
   },
   "errors": {
-    "tipTypes": "Choose at least one kind of wrongdoing, or choose Other and describe it",
-    "otherTipType": "Describe the other kind of wrongdoing in 2 to 200 characters",
+    "tipTypes": "Choose at least one complaint type, or choose Other and describe it",
+    "otherTipType": "Describe the other complaint type in 2 to 200 characters",
     "workUnit": "Choose where it happened",
     "occurredOn": "Enter a real date",
     "occurredOnFuture": "The date it happened cannot be in the future",
@@ -178,7 +191,7 @@
     "response": "Our response",
     "noResponseYet": "No response yet",
     "checkAnother": "Check another report",
-    "tipTypes": "Kind of wrongdoing",
+    "tipTypes": "Complaint type",
     "workUnit": "Where it happened"
   },
   "status": {
@@ -219,43 +232,58 @@
     "workspace": "Staff",
     "dashboard": "Dashboard",
     "complaints": "Complaints",
+    "myCases": "My cases",
+    "reports": "Reports",
+    "resetRequests_one": "{{count}} person asked for a new password",
+    "resetRequests_other": "{{count}} people asked for a new password",
     "administration": "Administration",
     "audit": "Audit log",
     "settings": "Settings",
     "users": "Users and roles",
-    "categories": "Kinds of wrongdoing",
+    "categories": "Complaint categories",
     "changePassword": "Change password",
     "signOut": "Sign out",
     "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "workUnits": "Work units",
-    "details": "Details"
+    "workUnits": "Departments",
+    "details": "Details",
+    "quickSearch": "Search complaints",
+    "quickSearchPlaceholder": "Search complaints by reference number or words",
+    "publicSite": "Public site",
+    "opensInNewTab": "(opens in a new tab)",
+    "accountMenu": "Account: {{name}}",
+    "subPages": "{{name}} pages",
+    "serviceLevels": "Service levels"
   },
   "roles": {
     "OFFICER": "Complaints officer",
+    "INVESTIGATOR": "Investigator",
+    "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
-    "LAWYER": "Lawyer",
-    "COMMITTEE": "Committee",
-    "ADMIN": "Administrator"
+    "VIEWER": "Executive"
   },
   "roleHints": {
-    "OFFICER": "Works on complaints: dashboard, complaints list and case pages.",
-    "AUDITOR": "Same complaint handling access as a complaints officer.",
-    "LAWYER": "Same complaint handling access as a complaints officer.",
-    "COMMITTEE": "Same complaint handling access as a complaints officer.",
-    "ADMIN": "Everything a complaint worker can do, plus users, settings and the audit log."
+    "OFFICER": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
+    "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
+    "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
+    "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
+    "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it."
   },
   "staffErrors": {
     "forbiddenTitle": "You do not have access to this page",
-    "forbiddenBody": "Only administrators can open this page. Ask an administrator if you need it.",
+    "forbiddenBody": "Your role does not include this page. Ask an administrator if you need it.",
     "notFound": "We could not find that page or record. It may have been moved, or the link is wrong.",
-    "backToDashboard": "Go to the dashboard"
+    "backToDashboard": "Go to the dashboard",
+    "dismiss": "Dismiss",
+    "signedOut": "You have been signed out. Sign in again to continue.",
+    "forbiddenAction": "You are not allowed to do this. Ask an administrator if you need to.",
+    "conflict": "Someone else changed this while you were working on it. Reload the page and try again.",
+    "tooMany": "Too many attempts. Wait a few minutes and try again."
   },
   "login": {
     "title": "Sign in",
     "eyebrow": "Staff workspace",
-    "lead": "Use the email address and password your administrator gave you.",
     "email": "Email address",
     "password": "Password",
     "showPassword": "Show password",
@@ -266,11 +294,23 @@
     "invalid": "The email address or password is not correct.",
     "locked": "Too many wrong passwords were entered for this account. Try again after {{time}}, or ask an administrator to reset your password.",
     "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
-    "forgot": "Forgotten your password? Ask an administrator to reset it. They will give you a temporary password.",
+    "forgot": "Forgotten your password?",
+    "forgotLink": "Ask for a new one",
     "publicLink": "Go to the public complaints site"
   },
+  "forgotPassword": {
+    "title": "Forgotten your password?",
+    "lead": "Enter your work email address. We will let the administrators know, and one of them will give you a temporary password.",
+    "email": "Work email address",
+    "submit": "Ask for a new password",
+    "sending": "Sending…",
+    "sentTitle": "Request sent",
+    "sentBody": "If {{email}} belongs to a staff account, the administrators can now see your request.",
+    "sentNext": "An administrator will check it is you, then give you a temporary password in person or by phone. If it is urgent, contact an administrator directly.",
+    "backToSignIn": "Back to sign in"
+  },
   "staffAuth": {
-    "headline": "Handle reports of corruption and maladministration",
+    "headline": "Handle reports of corruption and misconduct",
     "lead": "The Ministry of Agriculture complaints workspace: where officers review, assign and follow up every report.",
     "points": {
       "reports": {
@@ -279,14 +319,16 @@
       },
       "confidential": {
         "title": "Reporters stay protected",
-        "body": "Names and phone numbers are shown only to the staff handling a case."
+        "body": "Names and phone numbers are shown only to authorised staff."
       },
       "audit": {
         "title": "Every action recorded",
         "body": "Opening a case, downloading a file or changing a status is logged."
       }
     },
-    "country": "Federal Democratic Republic of Ethiopia"
+    "country": "Federal Democratic Republic of Ethiopia",
+    "brandTitle": "Complaints:",
+    "brandStaff": "Staff"
   },
   "password": {
     "title": "Change your password",
@@ -303,6 +345,142 @@
     "tooShort": "Use at least 12 characters",
     "mismatch": "The two new passwords do not match",
     "changed": "Your password has been changed. You have been signed out everywhere else."
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Counts of complaints received in a period. Reports never include names or phone numbers.",
+    "period": "Period",
+    "presets": "Quick periods",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "lastQuarter": "Last quarter",
+    "thisYear": "This year",
+    "from": "From",
+    "to": "To",
+    "badRange": "The “To” date must be on or after the “From” date.",
+    "pickDates": "Choose both dates to see the report.",
+    "heading": "Complaints received {{from}} to {{to}}",
+    "generated": "Figures as of {{time}}. Open, resolved and rejected count the complaints received in the period, as they stand now.",
+    "received": "Received",
+    "open": "Still open",
+    "resolved": "Resolved or closed",
+    "rejected": "Rejected",
+    "anonymous": "Anonymous",
+    "sensitive": "Sensitive categories",
+    "averageDays": "Average days to close",
+    "days": "{{days}} days",
+    "notYet": "None closed",
+    "percentOfReceived": "{{percent}}% of received",
+    "download": "Download CSV",
+    "print": "Print",
+    "downloadNote": "Downloads are recorded in the audit log."
+  },
+  "caseActions": {
+    "choose": "Choose…",
+    "assignee": "Investigator",
+    "assigneeError": "Choose who will investigate",
+    "note": "Note",
+    "noteHint": "Internal: only staff see it.",
+    "noteError": "Give the reason",
+    "summary": "Findings and action taken",
+    "summaryHint": "Internal: what you found and what was done.",
+    "summaryError": "Write what was found and what was done",
+    "response": "Response to the complainant",
+    "responseHint": "The complainant sees this when they track their complaint. Do not name the reporter or witnesses.",
+    "responseError": "Write the response the complainant will see",
+    "reassign": "Reassign",
+    "conflict": "Someone else changed this case while you were working on it. Close this window and check the case again.",
+    "notAllowed": "You cannot do this on this case.",
+    "register": {
+      "label": "Register",
+      "title": "Register this complaint",
+      "body": "Confirms it is a report the Ministry will handle. Next, assign it to an investigator.",
+      "confirm": "Register",
+      "done": "Registered"
+    },
+    "assign": {
+      "label": "Assign",
+      "title": "Assign the investigation",
+      "body": "Choose the investigator. They will see it under My cases.",
+      "confirm": "Assign",
+      "done": "Assigned"
+    },
+    "start": {
+      "label": "Start investigation",
+      "title": "Start the investigation",
+      "body": "Shows everyone, including the complainant, that the investigation has begun.",
+      "confirm": "Start investigation",
+      "done": "Investigation started"
+    },
+    "await_info": {
+      "label": "Waiting for information",
+      "title": "Wait for information",
+      "body": "Pauses the investigation until the information arrives.",
+      "noteLabel": "What information is needed, and from whom?",
+      "confirm": "Mark as waiting",
+      "done": "Waiting for information"
+    },
+    "resume": {
+      "label": "Resume investigation",
+      "title": "Resume the investigation",
+      "body": "The information has arrived and the investigation continues.",
+      "confirm": "Resume",
+      "done": "Investigation resumed"
+    },
+    "propose": {
+      "label": "Propose resolution",
+      "title": "Propose a resolution",
+      "body": "A complaints officer approves it before it reaches the complainant.",
+      "confirm": "Send for approval",
+      "done": "Resolution proposed"
+    },
+    "approve": {
+      "label": "Approve resolution",
+      "title": "Approve the resolution",
+      "body": "The complainant will see the response below when they track their complaint.",
+      "confirm": "Approve",
+      "done": "Resolution approved"
+    },
+    "return": {
+      "label": "Send back",
+      "title": "Send back for more work",
+      "body": "The investigator continues the investigation.",
+      "noteLabel": "What still needs to be done?",
+      "confirm": "Send back",
+      "done": "Sent back for more work"
+    },
+    "close": {
+      "label": "Close case",
+      "title": "Close the case",
+      "body": "Close it only after the complainant has been told the outcome. Only reopening can change it afterwards.",
+      "confirm": "Close case",
+      "done": "Closed"
+    },
+    "reject": {
+      "label": "Reject",
+      "title": "Reject this complaint",
+      "body": "Use this when it is not something the Ministry can handle.",
+      "noteLabel": "Why is it rejected?",
+      "confirm": "Reject",
+      "done": "Rejected"
+    },
+    "mark_duplicate": {
+      "label": "Mark as duplicate",
+      "title": "Mark as a duplicate",
+      "body": "Use this when the same matter is already being handled under another reference number.",
+      "noteLabel": "Which reference number does it duplicate?",
+      "confirm": "Mark as duplicate",
+      "done": "Marked as a duplicate"
+    },
+    "reopen": {
+      "label": "Reopen",
+      "title": "Reopen this case",
+      "body": "It goes back to be assigned again. The earlier decision stays in the history.",
+      "noteLabel": "Why is it reopened?",
+      "confirm": "Reopen",
+      "done": "Reopened"
+    },
+    "nobodyToAssign": "No active investigators yet. An administrator adds them in Settings."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -327,9 +505,16 @@
     "byStatus": "By status",
     "byChannel": "By channel",
     "none": "No complaints yet.",
-    "byTipType": "By kind of wrongdoing",
+    "byTipType": "By complaint category",
     "otherOnly": "Other (described by the reporter)",
-    "byWorkUnit": "By work unit"
+    "byWorkUnit": "By department",
+    "from": "Received from",
+    "to": "Received to",
+    "filtered": "Figures for complaints matching these filters.",
+    "overdue": "Overdue",
+    "overdueNote": "Open cases past their target date",
+    "byPriority": "Open cases by priority",
+    "notRegistered": "Not registered yet"
   },
   "channels": {
     "WEB": "Website",
@@ -340,6 +525,10 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "CMP-2026-00001256, a word or a name",
+    "leadInvestigator": "The complaints assigned to you. Only you and the complaints officers can see them.",
+    "assignedTo": "Assigned to",
+    "assignedToMe": "Me",
+    "notAssigned": "Not assigned",
     "status": "Status",
     "channel": "Channel",
     "all": "All",
@@ -352,12 +541,29 @@
     "sensitive": "Sensitive",
     "anonymous": "Anonymous",
     "backToList": "Back to complaints",
-    "tipType": "Kind of wrongdoing",
-    "workUnit": "Work unit"
+    "tipType": "Complaint category",
+    "workUnit": "Department"
   },
   "caseView": {
+    "handling": "Handling",
+    "responsibleUnit": "Responsible department",
+    "assignee": "Investigator",
+    "notAssigned": "Not assigned yet",
+    "resolvedAt": "Resolved",
+    "closedAt": "Closed",
+    "noSteps": "There is nothing for you to do on this case now.",
+    "resolution": "Resolution",
+    "findings": "Findings and action taken (internal)",
+    "response": "Response to the complainant",
+    "notes": "Internal notes",
+    "notesLead": "Only staff see these. The complainant never does.",
+    "noNotes": "No notes yet.",
+    "addNote": "Add a note",
+    "saveNote": "Save note",
+    "noteSaved": "Note saved",
+    "identityHidden": "Your role does not show who reported this complaint.",
     "description": "What happened",
-    "wrongdoing": "The wrongdoing",
+    "wrongdoing": "The complaint",
     "workUnit": "Where it happened",
     "occurredOn": "When it happened",
     "incidentStatus": "Stopped or still going on",
@@ -398,14 +604,18 @@
       "submitted": "Complaint submitted",
       "viewed": "Complaint opened",
       "tracking_locked": "Tracking paused after wrong codes",
-      "attachment_downloaded": "Evidence file downloaded"
+      "attachment_downloaded": "Evidence file downloaded",
+      "assigned": "Complaint assigned",
+      "status_changed": "Complaint status changed",
+      "note_added": "Internal note added"
     },
     "auth": {
       "login_succeeded": "Signed in",
       "login_failed": "Sign-in failed",
       "account_locked": "Account locked after wrong passwords",
       "logout": "Signed out",
-      "password_changed": "Password changed"
+      "password_changed": "Password changed",
+      "password_reset_requested": "New password asked for on the sign-in page"
     },
     "user": {
       "created": "User added",
@@ -417,8 +627,11 @@
       "updated": "Category changed"
     },
     "work_unit": {
-      "created": "Work unit added",
-      "updated": "Work unit changed"
+      "created": "Department added",
+      "updated": "Department changed"
+    },
+    "report": {
+      "downloaded": "Report downloaded"
     }
   },
   "auditGroups": {
@@ -426,7 +639,8 @@
     "auth": "Sign-in and passwords",
     "user": "Users",
     "category": "Categories",
-    "work_unit": "Work units"
+    "work_unit": "Departments",
+    "report": "Reports"
   },
   "audit": {
     "title": "Audit log",
@@ -476,6 +690,12 @@
     "disabled": "Disabled",
     "locked": "Locked",
     "awaitingPassword": "Not signed in yet",
+    "resetRequested": "Asked for a new password",
+    "requestedAt": "They asked for a new password on the sign-in page ({{time}}).",
+    "checkIdentity": "Anyone can send this request, so check it is really them first, for example by calling a number you already have for them.",
+    "requestsWaiting_one": "{{count}} person asked for a new password.",
+    "requestsWaiting_other": "{{count}} people asked for a new password.",
+    "showRequests": "Show them",
     "edit": "Change",
     "reset": "Reset password",
     "create": "Add user",
@@ -484,10 +704,16 @@
     "canSignIn": "This person can sign in",
     "disableNote": "Saving signs them out straight away. Their name stays on everything they did.",
     "emailError": "Enter an email address like name@moa.gov.et",
-    "nameError": "Enter the full name",
+    "nameError": "Enter the full name (2 to 150 characters)",
     "roleError": "Choose a role",
+    "chooseRole": "Choose a role",
+    "workUnit": "Department",
+    "unitError": "Choose the department this person belongs to",
     "ownAccess": "You cannot change your own role or disable your own account. Ask another administrator.",
     "lastAdmin": "This is the only active administrator. Make someone else an administrator first.",
+    "resetOwn": "Use Change password in your account menu to change your own password.",
+    "created": "{{name}} added",
+    "saved": "Changes to {{name}} saved",
     "resetBody": "Give {{name}} a new temporary password?",
     "resetEffect1": "Their current password stops working and they are signed out.",
     "resetEffect2": "If the account was locked, it is unlocked.",
@@ -507,16 +733,16 @@
     "noneFound": "No users match your search."
   },
   "categories": {
-    "title": "Kinds of wrongdoing",
-    "lead": "The kinds of wrongdoing people choose from on the tip-off form. A report can name several.",
-    "howItWorks": "Hiding a kind removes it from the form; reports that already name it keep it. Sensitive kinds are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
-    "addTop": "Add a kind",
-    "addTopTitle": "Add a kind of wrongdoing",
+    "title": "Complaint categories",
+    "lead": "The complaint categories people choose from on the complaint form. A report can name several.",
+    "howItWorks": "Hiding a category removes it from the form; reports that already name it keep it. Sensitive categories are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
+    "addTop": "Add a category",
+    "addTopTitle": "Add a complaint category",
     "addSub": "Add subcategory",
     "addSubTitle": "Add a subcategory",
     "add": "Add",
     "edit": "Change",
-    "editTitle": "Change kind of wrongdoing",
+    "editTitle": "Change complaint category",
     "save": "Save changes",
     "hide": "Hide",
     "show": "Show",
@@ -538,6 +764,10 @@
     "nameError": "Enter a name between 2 and 120 characters",
     "nameAmError": "The Amharic name must be 120 characters or fewer",
     "orderError": "Enter a whole number from 0 to 10000",
+    "added": "{{name}} added",
+    "saved": "Changes to {{name}} saved",
+    "hiddenDone": "{{name}} is hidden from the complaint form",
+    "shownDone": "{{name}} is shown on the complaint form",
     "search": "Search",
     "searchPlaceholder": "Name or code",
     "sensitive": "Sensitive",
@@ -553,8 +783,8 @@
       "body": "Add officers and administrators, change roles, disable accounts and reset passwords."
     },
     "categories": {
-      "title": "Kinds of wrongdoing",
-      "body": "The kinds of wrongdoing reporters choose from (question 1), their Amharic names and which are sensitive."
+      "title": "Complaint categories",
+      "body": "The complaint categories reporters choose from (question 1), their Amharic names and which are sensitive."
     },
     "plannedTitle": "Coming next",
     "planned": {
@@ -562,13 +792,9 @@
         "title": "Organisation structure",
         "body": "Directorates, departments, regions and branches that complaints are routed to."
       },
-      "sla": {
-        "title": "Service levels and escalation",
-        "body": "Response and resolution times by priority, with automatic escalation."
-      },
-      "statuses": {
-        "title": "Statuses and priorities",
-        "body": "The steps a complaint goes through and how urgent it is."
+      "escalation": {
+        "title": "Escalation",
+        "body": "Who is alerted as a case nears and passes its target date."
       },
       "templates": {
         "title": "Notification templates",
@@ -580,12 +806,16 @@
       }
     },
     "workUnits": {
-      "title": "Work units",
+      "title": "Departments",
       "body": "The Ministry’s offices and directorates reporters choose from (questions 2 and 5)."
+    },
+    "serviceLevels": {
+      "title": "Service levels",
+      "body": "How many working days each priority allows, and the public holidays that do not count."
     }
   },
   "header": {
-    "staffSignIn": "Staff sign-in",
+    "staffSignIn": "Sign in",
     "staffWorkspace": "Staff workspace"
   },
   "lists": {
@@ -595,20 +825,75 @@
     "pagination": "Pages",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {{page}} of {{pages}}"
+    "pageOf": "Page {{page}} of {{pages}}",
+    "filters": "Filters",
+    "filtersActive_one": "Filters, {{count}} in use",
+    "filtersActive_other": "Filters, {{count}} in use",
+    "clearFilters": "Clear filters",
+    "done": "Done",
+    "inUse": "Search and filters in use",
+    "searchChip": "Search: “{{q}}”",
+    "removeFilter": "Remove {{label}}"
   },
   "workUnits": {
-    "title": "Work units",
-    "lead": "The offices and directorates people choose from on the tip-off form: where it happened, and where the people involved work.",
-    "howItWorks": "Hiding a work unit removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
-    "add": "Add work unit",
-    "addTitle": "Add a work unit",
-    "editTitle": "Change work unit",
+    "title": "Departments",
+    "lead": "The offices and directorates people choose from on the complaint form: where it happened, and where the people involved work.",
+    "howItWorks": "Hiding a department removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
+    "add": "Add department",
+    "addTitle": "Add a department",
+    "editTitle": "Change department",
     "reports": "Reports",
     "nameError": "Enter a name between 2 and 150 characters",
     "nameAmError": "The Amharic name must be 150 characters or fewer",
-    "showing_one": "Showing {{shown}} of {{total}} work unit",
-    "showing_other": "Showing {{shown}} of {{total}} work units",
-    "noneFound": "No work units match your search."
+    "showing_one": "Showing {{shown}} of {{total}} department",
+    "showing_other": "Showing {{shown}} of {{total}} departments",
+    "noneFound": "No departments match your search."
+  },
+  "priority": {
+    "label": "Priority",
+    "hint": "Sets the target date for resolving it, counted in working days from when it was received.",
+    "CRITICAL": "Critical",
+    "HIGH": "High",
+    "MEDIUM": "Medium",
+    "LOW": "Low",
+    "within_one": "Resolve within {{count}} working day",
+    "within_other": "Resolve within {{count}} working days",
+    "error": "Choose a priority",
+    "overdue": "Overdue",
+    "paused": "Clock stopped",
+    "notSet": "Not set yet",
+    "due": "Target date",
+    "change": "Change priority",
+    "changeTitle": "Change the priority",
+    "changeBody": "The target date is worked out again from when the case was received.",
+    "save": "Change priority",
+    "changed": "Priority changed to {{priority}}",
+    "same": "Choose a different priority",
+    "any": "Any priority",
+    "overdueOnly": "Overdue only",
+    "dueFilter": "Target date"
+  },
+  "serviceLevels": {
+    "title": "Service levels",
+    "lead": "Target times for resolving complaints (BRD section 11). Counted in working days: Saturdays, Sundays and the holidays below do not count.",
+    "targetsTitle": "Target resolution time",
+    "targetsLead": "Changes apply to cases registered, reopened or given a new priority afterwards. Cases already running keep their date.",
+    "daysFor": "{{priority}}: working days to resolve",
+    "daysError": "Enter a whole number of working days from 1 to 365",
+    "save": "Save targets",
+    "saved": "Service levels saved",
+    "holidaysTitle": "Public holidays",
+    "holidaysLead": "Ethiopian public holidays move from year to year; add each one for the coming year.",
+    "noHolidays": "No holidays added yet.",
+    "date": "Date",
+    "name": "Name",
+    "nameHint": "For example Ethiopian Christmas (Genna)",
+    "addTitle": "Add a holiday",
+    "add": "Add holiday",
+    "remove": "Remove",
+    "dateError": "Choose a date",
+    "nameError": "Enter the holiday name (2 to 120 characters)",
+    "holidayAdded": "{{name}} added",
+    "holidayRemoved": "{{name}} removed"
   }
 }

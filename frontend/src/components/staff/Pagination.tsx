@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { Button as AriaButton } from 'react-aria-components';
+import type { FilterChip } from '@/features/lists/PageToolbar';
 import { formatNumber } from '@/lib/format';
 import { SmallButton } from './controls';
+import { Icon } from './Icon';
 
 export interface PageInfo {
   total: number;
@@ -20,15 +23,50 @@ export function useShowing(info: PageInfo | undefined) {
   };
 }
 
-/** The line above a list: how many match, and a way back to everything. Announced on change. */
-export function ResultBar({ summary, onClear }: { summary: string; onClear?: () => void }) {
+/**
+ * The line above a list: how many match, the search and filters in use (each removable, since
+ * the filters themselves sit behind a button in the top bar), and a way back to everything.
+ */
+export function ResultBar({
+  summary,
+  onClear,
+  chips = [],
+  clearLabel,
+}: {
+  summary: string;
+  onClear?: () => void;
+  chips?: FilterChip[];
+  /** Defaults to "Clear search and filters"; pages without a search say "Clear filters". */
+  clearLabel?: string;
+}) {
   const { t } = useTranslation();
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2" aria-live="polite">
-      <p className="text-base">{summary}</p>
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <p className="text-base" aria-live="polite">
+        {summary}
+      </p>
+      {chips.length > 0 && (
+        <ul aria-label={t('lists.inUse')} className="flex flex-wrap items-center gap-2">
+          {chips.map((chip) => (
+            <li
+              key={chip.key}
+              className="border-line bg-surface-muted inline-flex h-7 items-center gap-1 rounded-full border pr-1 pl-3 text-sm"
+            >
+              {chip.label}
+              <AriaButton
+                aria-label={t('lists.removeFilter', { label: chip.label })}
+                onPress={chip.onRemove}
+                className="text-ink-muted data-[hovered]:bg-ghost-hover data-[hovered]:text-ink data-[focus-visible]:outline-focus-ring inline-flex size-5 cursor-default items-center justify-center rounded-full outline-none data-[focus-visible]:outline-2"
+              >
+                <Icon name="close" className="size-3.5" />
+              </AriaButton>
+            </li>
+          ))}
+        </ul>
+      )}
       {onClear && (
-        <SmallButton variant="quiet" onPress={onClear}>
-          {t('lists.clear')}
+        <SmallButton variant="quiet" onPress={onClear} className="ml-auto">
+          {clearLabel ?? t('lists.clear')}
         </SmallButton>
       )}
     </div>

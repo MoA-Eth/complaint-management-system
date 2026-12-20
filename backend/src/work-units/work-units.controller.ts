@@ -1,9 +1,8 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Controller, Get, Header } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentStaff, Public, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { Public, Roles } from '../auth/auth.decorators.js';
+import { CASE_READERS, DASHBOARD_ROLES } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
-import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { CreateWorkUnitDto, UpdateWorkUnitDto } from './dto/work-unit.dto.js';
 import { WorkUnitsService, type AdminWorkUnit, type PublicWorkUnit } from './work-units.service.js';
 
 @ApiTags('Public portal')
@@ -14,45 +13,26 @@ export class PublicWorkUnitsController {
 
   @Get()
   @Header('Cache-Control', 'public, max-age=300')
-  @ApiOperation({ summary: 'Active work units for the tip-off form, in display order' })
+  @ApiOperation({ summary: 'Active work units for the complaint form, in display order' })
   list(): Promise<PublicWorkUnit[]> {
     return this.units.listPublic();
   }
 }
 
-@ApiTags('Settings: work units')
+// The list is read-only: it changes only through a migration, because cases, staff and
+// investigator departments all point at unit ids.
+@ApiTags('Work units')
 @ApiCookieAuth(SESSION_COOKIE)
-@Roles('ADMIN')
 @Controller('staff/work-units')
 export class WorkUnitAdminController {
   constructor(private readonly units: WorkUnitsService) {}
 
-  // Complaint workers read the full list too: the complaints inbox filters by work unit.
+  // Case staff read the full list (the inbox filters by work unit, cases are assigned to one), and
+  // so does anyone with the dashboard, which filters by it too.
   @Get()
-  @Roles('ADMIN', 'OFFICER', 'AUDITOR', 'LAWYER', 'COMMITTEE')
+  @Roles(...new Set([...CASE_READERS, ...DASHBOARD_ROLES]))
   @ApiOperation({ summary: 'All work units, including inactive ones, with report counts' })
   list(): Promise<AdminWorkUnit[]> {
     return this.units.listAll();
-  }
-
-  @Post()
-  @ApiOperation({ summary: 'Add a work unit' })
-  create(
-    @Body() dto: CreateWorkUnitDto,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.units.create(dto, actor, meta);
-  }
-
-  @Patch(':id')
-  @ApiOperation({ summary: 'Rename, reorder or deactivate a work unit' })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateWorkUnitDto,
-    @CurrentStaff() actor: StaffPrincipal,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.units.update(id, dto, actor, meta);
   }
 }

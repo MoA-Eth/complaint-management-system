@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiAcceptedResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -31,6 +32,7 @@ import {
 } from './auth.decorators.js';
 import { AuthService, type StaffUserView } from './auth.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { hasCsrfHeader, SESSION_COOKIE } from './session-token.js';
 
@@ -65,13 +67,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
     @ReqMeta() meta: RequestMeta,
   ): Promise<MeResponse> {
-    // Public route, so the guard does not check this; it stops sign-in forgery from other sites.
-    if (!hasCsrfHeader(req)) {
-      throw new ForbiddenException({
-        code: 'CSRF_HEADER_MISSING',
-        message: 'This request was not sent by the complaints web app.',
-      });
-    }
+    this.requireCsrfHeader(req);
     const signedIn = await this.auth.login(dto, meta);
     res.cookie(SESSION_COOKIE, signedIn.token, {
       httpOnly: true,
@@ -81,6 +77,23 @@ export class AuthController {
       expires: signedIn.expiresAt,
     });
     return { user: signedIn.user, sessionExpiresAt: signedIn.expiresAt.toISOString() };
+  }
+
+  @Post('forgot-password')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: 5, ttl: 10 * 60_000 } })
+  @ApiOperation({ summary: 'Ask the administrators for a new password' })
+  @ApiAcceptedResponse({
+    description: 'Always the same answer, whether or not the email address has an account',
+  })
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Req() req: Request,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    this.requireCsrfHeader(req);
+    await this.auth.requestPasswordReset(dto.email, meta);
   }
 
   @Post('logout')
@@ -110,6 +123,7 @@ export class AuthController {
         email: staff.email,
         fullName: staff.fullName,
         role: staff.role,
+        workUnitId: staff.workUnitId,
         mustChangePassword: staff.mustChangePassword,
       },
       sessionExpiresAt: staff.sessionExpiresAt.toISOString(),
@@ -129,6 +143,16 @@ export class AuthController {
   ): Promise<MeResponse> {
     const user = await this.auth.changePassword(staff, dto, meta);
     return { user, sessionExpiresAt: staff.sessionExpiresAt.toISOString() };
+  }
+
+  /** Public routes skip the guard's check; this stops forged requests from other sites. */
+  private requireCsrfHeader(req: Request) {
+    if (!hasCsrfHeader(req)) {
+      throw new ForbiddenException({
+        code: 'CSRF_HEADER_MISSING',
+        message: 'This request was not sent by the complaints web app.',
+      });
+    }
   }
 
   private clearCookie(res: Response) {

@@ -10,14 +10,14 @@ import {
   useUsers,
   type UserListItem,
   type UserWithTemporaryPassword,
+  useResetRequestCount,
+  useAdminWorkUnits,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
-  FilterSelect,
   PageHeader,
-  SearchInput,
   SmallButton,
   Tag,
   tableClass,
@@ -25,14 +25,18 @@ import {
   thClass,
   rowClass,
 } from '@/components/staff/controls';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
-import { RadioGroup } from '@/components/ui/RadioGroup';
 import { TextField } from '@/components/ui/TextField';
 import { useListParams } from '@/features/lists/useListParams';
 import { TemporaryPassword } from '@/features/users/TemporaryPassword';
-import { formatDateTime } from '@/lib/format';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage, fieldErrorsFor } from '@/lib/errors';
+import { formatDateTime, localized } from '@/lib/format';
 import { isOneOf } from '@/lib/guards';
+import { Select } from '@/components/ui/Select';
+import { UNIT_ROLES } from '@/features/staff/permissions';
 
 const FILTERS = ['role', 'status'] as const;
 
@@ -41,6 +45,7 @@ const STATUS_LABELS = {
   disabled: 'users.disabled',
   locked: 'users.locked',
   awaiting_password: 'users.awaitingPassword',
+  reset_requested: 'users.resetRequested',
 } as const satisfies Record<(typeof USER_STATUSES)[number], string>;
 
 type Mode =
@@ -48,6 +53,75 @@ type Mode =
   | { kind: 'edit'; user: UserListItem }
   | { kind: 'reset'; user: UserListItem }
   | { kind: 'issued'; result: UserWithTemporaryPassword };
+
+/** Role as a dropdown, with what the chosen role can do written under it. */
+function RolePicker({
+  id,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  value: StaffRole | null;
+  onChange: (role: StaffRole) => void;
+  error?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Select
+        id={id}
+        label={t('users.role')}
+        placeholder={t('users.chooseRole')}
+        options={STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
+        value={value}
+        onChange={(next) => isOneOf(STAFF_ROLES, next) && onChange(next)}
+        error={error}
+      />
+      {value && (
+        <p
+          id={`${id}-hint`}
+          aria-live="polite"
+          className="text-ink-muted -mt-4 mb-6 text-sm sm:max-w-sm"
+        >
+          {t(`roleHints.${value}`)}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Investigators belong to a department; the picker shows only for them. */
+function WorkUnitPicker({
+  id,
+  role,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  role: StaffRole | null;
+  value: string | null;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const units = useAdminWorkUnits();
+  if (!role || !UNIT_ROLES.includes(role)) return null;
+  return (
+    <Select
+      id={id}
+      label={t('users.workUnit')}
+      placeholder={t('caseActions.choose')}
+      options={(units.data ?? [])
+        .filter((unit) => unit.isActive || unit.id === value)
+        .map((unit) => ({ value: unit.id, label: localized(unit.name, i18n.language) }))}
+      value={value}
+      onChange={onChange}
+      error={error}
+    />
+  );
+}
 
 function UserStatus({ user }: { user: UserListItem }) {
   const { t } = useTranslation();
@@ -57,21 +131,46 @@ function UserStatus({ user }: { user: UserListItem }) {
       <Tag tone="success">{t('users.active')}</Tag>
       {user.lockedUntil && <Tag tone="danger">{t('users.locked')}</Tag>}
       {user.mustChangePassword && <Tag tone="warning">{t('users.awaitingPassword')}</Tag>}
+      {user.resetRequestedAt && <Tag tone="info">{t('users.resetRequested')}</Tag>}
     </span>
   );
 }
 
-/** The message for an API error that is not about one field. */
-function useFormFailure(error: unknown): string | undefined {
+/** The API's field names, mapped to each form's field ids. */
+const CREATE_FIELDS: Record<string, string> = {
+  email: 'user-email',
+  fullName: 'user-name',
+  role: 'user-role',
+  workUnitId: 'user-unit',
+};
+const EDIT_FIELDS: Record<string, string> = {
+  fullName: 'edit-name',
+  workUnitId: 'edit-unit',
+};
+
+/** The API's field messages, as error-summary entries next to the right fields. */
+function serverFieldErrors(error: unknown, fields: Record<string, string>): SummaryError[] {
+  return Object.entries(fieldErrorsFor(error, fields).byField).map(([id, message]) => ({
+    id,
+    message: message ?? '',
+  }));
+}
+
+/** The message for an API error that is not about one of the form's fields. */
+function useFormFailure(error: unknown, fields: Record<string, string>): string | undefined {
   const { t } = useTranslation();
   if (!error) return undefined;
   if (error instanceof ApiError) {
-    if (error.code === 'VALIDATION_FAILED') return undefined;
     if (error.code === 'LAST_ADMIN') return t('users.lastAdmin');
     if (error.code === 'CANNOT_CHANGE_OWN_ACCESS') return t('users.ownAccess');
+    if (error.code === 'RESET_OWN_PASSWORD') return t('users.resetOwn');
+    if (error.code === 'VALIDATION_FAILED') return fieldErrorsFor(error, fields).rest[0];
   }
-  return t('common.serverError');
+  return errorMessage(t, error);
 }
+
+const NAME_MAX = 150;
+const EMAIL_MAX = 254;
 
 function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPassword) => void }) {
   const { t } = useTranslation();
@@ -79,29 +178,40 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<StaffRole | null>(null);
+  const [workUnitId, setWorkUnitId] = useState<string | null>(null);
   const [errors, setErrors] = useState<SummaryError[]>([]);
-  const failure = useFormFailure(create.error);
+  const failure = useFormFailure(create.error, CREATE_FIELDS);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const found: SummaryError[] = [];
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > EMAIL_MAX) {
       found.push({ id: 'user-email', message: t('users.emailError') });
     }
-    if (fullName.trim().length < 2) found.push({ id: 'user-name', message: t('users.nameError') });
+    const nameLength = fullName.trim().length;
+    if (nameLength < 2 || nameLength > NAME_MAX) {
+      found.push({ id: 'user-name', message: t('users.nameError') });
+    }
     if (!role) found.push({ id: 'user-role', message: t('users.roleError') });
+    if (role && UNIT_ROLES.includes(role) && !workUnitId) {
+      found.push({ id: 'user-unit', message: t('users.unitError') });
+    }
     setErrors(found);
     if (found.length > 0 || !role) return;
 
     create.mutate(
-      { email: email.trim(), fullName: fullName.trim(), role },
       {
-        onSuccess: onCreated,
-        onError: (error) => {
-          if (error instanceof ApiError && error.fieldErrors.email) {
-            setErrors([{ id: 'user-email', message: error.fieldErrors.email[0] ?? '' }]);
-          }
+        email: email.trim(),
+        fullName: fullName.trim(),
+        role,
+        workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
+      },
+      {
+        onSuccess: (result) => {
+          toast.success(t('users.created', { name: result.user.fullName }));
+          onCreated(result);
         },
+        onError: (error) => setErrors(serverFieldErrors(error, CREATE_FIELDS)),
       },
     );
   };
@@ -129,18 +239,13 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
         spellCheck={false}
         error={fieldError('user-email')}
       />
-      <RadioGroup
-        id="user-role"
-        label={t('users.role')}
-        labelSize="normal"
-        value={role}
-        onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
-        error={fieldError('user-role')}
-        options={STAFF_ROLES.map((value) => ({
-          value,
-          label: t(`roles.${value}`),
-          hint: t(`roleHints.${value}`),
-        }))}
+      <RolePicker id="user-role" value={role} onChange={setRole} error={fieldError('user-role')} />
+      <WorkUnitPicker
+        id="user-unit"
+        role={role}
+        value={workUnitId}
+        onChange={setWorkUnitId}
+        error={fieldError('user-unit')}
       />
       <SmallButton type="submit" variant="primary" isDisabled={create.isPending}>
         {create.isPending ? t('users.creating') : t('users.create')}
@@ -162,20 +267,38 @@ function EditUserForm({
   const update = useUpdateUser();
   const [fullName, setFullName] = useState(user.fullName);
   const [role, setRole] = useState<StaffRole>(user.role);
+  const [workUnitId, setWorkUnitId] = useState<string | null>(user.workUnitId);
   const [isActive, setIsActive] = useState(user.isActive);
   const [errors, setErrors] = useState<SummaryError[]>([]);
-  const failure = useFormFailure(update.error);
+  const failure = useFormFailure(update.error, EDIT_FIELDS);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (fullName.trim().length < 2) {
+    const nameLength = fullName.trim().length;
+    if (nameLength < 2 || nameLength > NAME_MAX) {
       setErrors([{ id: 'edit-name', message: t('users.nameError') }]);
+      return;
+    }
+    if (UNIT_ROLES.includes(role) && !workUnitId) {
+      setErrors([{ id: 'edit-unit', message: t('users.unitError') }]);
       return;
     }
     setErrors([]);
     update.mutate(
-      { id: user.id, fullName: fullName.trim(), role, isActive },
-      { onSuccess: onSaved },
+      {
+        id: user.id,
+        fullName: fullName.trim(),
+        role,
+        workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
+        isActive,
+      },
+      {
+        onSuccess: () => {
+          toast.success(t('users.saved', { name: fullName.trim() }));
+          onSaved();
+        },
+        onError: (error) => setErrors(serverFieldErrors(error, EDIT_FIELDS)),
+      },
     );
   };
 
@@ -189,7 +312,7 @@ function EditUserForm({
         value={fullName}
         onChange={setFullName}
         autoComplete="off"
-        error={errors[0]?.message}
+        error={errors.find((x) => x.id === 'edit-name')?.message}
       />
       {isSelf ? (
         <p className="bg-surface-muted text-ink-muted mb-6 rounded-[var(--radius-control)] px-4 py-3">
@@ -197,17 +320,13 @@ function EditUserForm({
         </p>
       ) : (
         <>
-          <RadioGroup
-            id="edit-role"
-            label={t('users.role')}
-            labelSize="normal"
-            value={role}
-            onChange={(value) => isOneOf(STAFF_ROLES, value) && setRole(value)}
-            options={STAFF_ROLES.map((value) => ({
-              value,
-              label: t(`roles.${value}`),
-              hint: t(`roleHints.${value}`),
-            }))}
+          <RolePicker id="edit-role" value={role} onChange={setRole} />
+          <WorkUnitPicker
+            id="edit-unit"
+            role={role}
+            value={workUnitId}
+            onChange={setWorkUnitId}
+            error={errors.find((x) => x.id === 'edit-unit')?.message}
           />
           <Checkbox
             id="edit-active"
@@ -235,17 +354,29 @@ function ResetConfirm({
   onIssued: (r: UserWithTemporaryPassword) => void;
 }) {
   const { t } = useTranslation();
+  const { i18n } = useTranslation();
   const reset = useResetPassword();
+  const failure = useFormFailure(reset.error, {});
   return (
     <>
+      {user.resetRequestedAt && (
+        <div className="mb-4 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
+          <p className="font-semibold">
+            {t('users.requestedAt', {
+              time: formatDateTime(user.resetRequestedAt, i18n.language),
+            })}
+          </p>
+          <p className="mt-1">{t('users.checkIdentity')}</p>
+        </div>
+      )}
       <p>{t('users.resetBody', { name: user.fullName })}</p>
       <ul className="my-4 list-disc space-y-1 pl-5">
         <li>{t('users.resetEffect1')}</li>
         <li>{t('users.resetEffect2')}</li>
       </ul>
-      {reset.isError && (
+      {failure && (
         <p role="alert" className="text-error mb-4 font-bold">
-          {t('common.serverError')}
+          {failure}
         </p>
       )}
       <SmallButton
@@ -270,9 +401,39 @@ export function UsersPage() {
     page: list.page,
   });
   const showing = useShowing(users.data);
+  const resetRequests = useResetRequestCount(true).data ?? 0;
+  const units = useAdminWorkUnits();
+  const unitName = (id: string) => {
+    const unit = units.data?.find((u) => u.id === id);
+    return unit ? localized(unit.name, i18n.language) : '';
+  };
   const [mode, setMode] = useState<Mode | null>(null);
   const close = () => setMode(null);
 
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'role',
+      label: t('users.role'),
+      allLabel: t('lists.all'),
+      value: list.filter('role'),
+      onChange: (role) => list.update({ role }),
+      options: STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) })),
+    },
+    {
+      kind: 'select',
+      id: 'status',
+      label: t('users.status'),
+      allLabel: t('lists.all'),
+      value: list.filter('status'),
+      onChange: (status) => list.update({ status }),
+      options: USER_STATUSES.map((status) => ({
+        value: status,
+        label: t(STATUS_LABELS[status]),
+      })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const titles: Record<Mode['kind'], string> = {
     create: t('users.addTitle'),
     edit: t('users.editTitle'),
@@ -292,43 +453,25 @@ export function UsersPage() {
         }
       />
 
-      <search>
-        <form
-          onSubmit={list.onSearch}
-          className="bg-surface-muted border-line-soft mb-6 grid gap-3 rounded-[var(--radius-control)] border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
-        >
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <div className="min-w-0 flex-1">
-              <SearchInput
-                label={t('users.search')}
-                placeholder={t('users.searchPlaceholder')}
-                value={list.search}
-                onChange={list.setSearch}
-              />
-            </div>
-            <SmallButton type="submit" variant="primary">
-              {t('lists.searchButton')}
-            </SmallButton>
-          </div>
-          <FilterSelect
-            label={t('users.role')}
-            allLabel={t('lists.all')}
-            value={list.filter('role')}
-            onChange={(role) => list.update({ role })}
-            options={STAFF_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
-          />
-          <FilterSelect
-            label={t('users.status')}
-            allLabel={t('lists.all')}
-            value={list.filter('status')}
-            onChange={(status) => list.update({ status })}
-            options={USER_STATUSES.map((status) => ({
-              value: status,
-              label: t(STATUS_LABELS[status]),
-            }))}
-          />
-        </form>
-      </search>
+      <PageToolbar
+        search={{
+          label: t('users.search'),
+          placeholder: t('users.searchPlaceholder'),
+          value: list.search,
+          onChange: list.setSearch,
+          onSubmit: list.onSearch,
+        }}
+        filters={toolbarFilters}
+      />
+
+      {resetRequests > 0 && list.filter('status') !== 'reset_requested' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
+          <p className="font-semibold">{t('users.requestsWaiting', { count: resetRequests })}</p>
+          <SmallButton onPress={() => list.update({ status: 'reset_requested' })}>
+            {t('users.showRequests')}
+          </SmallButton>
+        </div>
+      )}
 
       <ResultBar
         summary={
@@ -341,6 +484,7 @@ export function UsersPage() {
               : ''
         }
         onClear={list.hasFilters ? list.clear : undefined}
+        chips={chips}
       />
       {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
       {users.data && users.data.items.length > 0 && (
@@ -372,7 +516,14 @@ export function UsersPage() {
                       </span>
                       <span className="text-ink-muted block text-sm break-all">{user.email}</span>
                     </td>
-                    <td className={tdClass}>{t(`roles.${user.role}`)}</td>
+                    <td className={tdClass}>
+                      {t(`roles.${user.role}`)}
+                      {user.workUnitId && (
+                        <span className="text-ink-muted block text-sm">
+                          {unitName(user.workUnitId)}
+                        </span>
+                      )}
+                    </td>
                     <td className={tdClass}>
                       <UserStatus user={user} />
                     </td>

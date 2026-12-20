@@ -12,7 +12,8 @@ import {
 } from '@/test/render';
 
 const dashboard = {
-  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0 },
+  totals: { all: 0, open: 0, receivedToday: 0, receivedLast7Days: 0, anonymous: 0, overdue: 0 },
+  byPriority: [],
   byStatus: [],
   byChannel: [],
   byTipType: [],
@@ -174,20 +175,40 @@ describe('side menu and roles', () => {
     expect(screen.getAllByText('Hanna Bekele')[0]).toBeInTheDocument();
   });
 
-  it('shows administrators the administration section', async () => {
+  it('shows administrators the administration section, with Settings folded', async () => {
     mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/dashboard': ok(dashboard) });
-    renderRoute('/app');
+    const { user } = renderRoute('/app');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
-    for (const name of [
-      'Audit log',
-      'Settings',
-      'Users and roles',
-      'Kinds of wrongdoing',
-      'Work units',
-    ]) {
+    expect(menu.getByRole('link', { name: 'Audit log' })).toBeInTheDocument();
+    expect(menu.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+
+    // The Settings pages are folded until opened with the chevron.
+    const chevron = menu.getByRole('button', { name: 'Settings pages' });
+    expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
+    await user.click(chevron);
+    expect(chevron).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Users and roles', 'Complaint categories']) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
+    await user.click(chevron);
+    expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
+  });
+
+  it('opens the Settings pages in the menu while on one of them', async () => {
+    mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/categories': ok([]) });
+    renderRoute('/app/settings/categories');
+    const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
+    const menu = within(nav[0]);
+    expect(menu.getByRole('button', { name: 'Settings pages' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(menu.getByRole('link', { name: 'Complaint categories' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('explains, rather than fails, when an officer opens an administrator page', async () => {
@@ -209,8 +230,11 @@ describe('side menu and roles', () => {
       },
     });
     const { user, router } = renderRoute('/app');
-    const [signOut] = await screen.findAllByRole('button', { name: 'Sign out' });
-    await user.click(signOut);
+    // Sign out is in the account menu at the foot of the side menu.
+    await user.click(await screen.findByRole('button', { name: 'Account: Hanna Bekele' }));
+    const menu = await screen.findByRole('menu', { name: 'Account: Hanna Bekele' });
+    expect(screen.getByText('officer@moa.test')).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/app/login');
   });

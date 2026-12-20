@@ -4,8 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatches } from 'react-router';
 import type { Me } from '@/api/auth';
 import { ME_KEY } from '@/api/keys';
-import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import { Icon } from '@/components/staff/Icon';
+import {
+  HeaderDivider,
+  headerControlClass,
+  LanguageSwitcher,
+} from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
+import { PublicFooter } from './PublicFooter';
 
 /** The three bands of the MoA logo, as a thin stripe across the top of every page. */
 function BrandStripe() {
@@ -37,11 +43,13 @@ function StaffLink() {
   const { t } = useTranslation();
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return me ? (
-    <Link to="/app" className="text-base">
+    <Link to="/app" className={headerControlClass}>
+      <Icon name="dashboard" className="size-4" />
       {t('header.staffWorkspace')}
     </Link>
   ) : (
-    <Link to="/app/login" className="text-base">
+    <Link to="/app/login" className={headerControlClass}>
+      <Icon name="user" className="size-5" />
       {t('header.staffSignIn')}
     </Link>
   );
@@ -65,16 +73,25 @@ export function PublicLayout() {
       </a>
       <BrandStripe />
       <header className="border-brand bg-surface border-b-8">
-        <div className="page-width flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
-          <Link to="/" className="!text-ink flex items-center gap-3 no-underline hover:underline">
-            <img src="/moa-logo.png" alt="" width={44} height={44} className="size-11" />
-            <span className="leading-tight">
-              <span className="block text-sm sm:text-base">{t('common.ministry')}</span>
-              <span className="block text-lg font-bold sm:text-2xl">{t('common.serviceName')}</span>
+        <div className="wide-width flex flex-wrap items-center gap-x-2 gap-y-2 py-3">
+          <Link to="/" className="!text-ink flex items-center gap-4 no-underline">
+            <img src="/moa-logo.png" alt="" width={52} height={52} className="size-11 sm:size-13" />
+            <span className="sm:border-line leading-tight sm:border-l sm:pl-4">
+              <span className="block text-sm font-semibold sm:text-base">
+                {t('common.ministry')}
+              </span>
+              <span className="hidden text-sm sm:block">{t('common.country')}</span>
+              <span className="block text-lg font-bold sm:hidden">{t('common.serviceName')}</span>
+            </span>
+            <span className="border-line text-brand-darker hidden border-l pl-4 text-3xl font-bold sm:block">
+              {t('common.serviceName')}
             </span>
           </Link>
-          <LanguageSwitcher />
-          <StaffLink />
+          <div className="ml-auto flex items-center gap-1">
+            <LanguageSwitcher />
+            <HeaderDivider />
+            <StaffLink />
+          </div>
         </div>
       </header>
 
@@ -90,12 +107,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-rule bg-surface-muted border-t">
-        <div className="page-width text-ink-muted py-6 text-base sm:py-8">
-          <p>{t('footer.about')}</p>
-          <p className="mt-2">{t('footer.privacy')}</p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

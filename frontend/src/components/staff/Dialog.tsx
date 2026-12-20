@@ -36,21 +36,22 @@ export function Dialog({
       onOpenChange={onOpenChange}
       isDismissable={isDismissable}
       isKeyboardDismissDisabled={!isDismissable}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(25,33,43,0.5)] p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(25,33,43,0.5)] p-4 sm:p-6"
     >
-      <Modal className="bg-surface flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col rounded-[var(--radius-card)] shadow-[0_12px_40px_rgba(25,33,43,0.28)]">
-        <AriaDialog role={role} className="flex min-h-0 flex-col text-sm outline-none">
+      {/* Never taller than the window: the title bar stays put and the content scrolls. */}
+      <Modal className="bg-surface flex max-h-full w-full max-w-lg flex-col rounded-[var(--radius-card)] shadow-[0_12px_40px_rgba(25,33,43,0.28)]">
+        <AriaDialog role={role} className="flex min-h-0 flex-1 flex-col outline-none">
           {({ close }) => (
             <>
-              <div className="border-rule flex shrink-0 items-center justify-between gap-3 border-b py-2.5 pr-3 pl-5 sm:pl-6">
-                <Heading slot="title" className="text-lg font-bold">
+              <div className="border-rule flex shrink-0 items-center justify-between gap-3 border-b py-3 pr-3 pl-5 sm:pl-6">
+                <Heading slot="title" className="text-xl font-bold">
                   {title}
                 </Heading>
                 {isDismissable && (
                   <IconButton icon="close" label={t('common.close')} onPress={close} />
                 )}
               </div>
-              <div className="min-h-0 overflow-y-auto p-4 text-sm sm:p-5 [&_.sm\:text-lg]:text-sm [&_.sm\:text-lg]:leading-5 [&_.text-base]:text-sm [&_.text-base]:leading-5">
+              <div className="min-h-0 overflow-y-auto p-5 sm:p-6">
                 {typeof children === 'function' ? children(close) : children}
               </div>
             </>

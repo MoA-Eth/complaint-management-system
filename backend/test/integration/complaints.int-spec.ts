@@ -20,7 +20,7 @@ import {
   type Upload,
 } from './reports.js';
 
-describe('Web tip-off intake and tracking (real database)', () => {
+describe('Web complaint intake and tracking (real database)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let ids: ReportIds;

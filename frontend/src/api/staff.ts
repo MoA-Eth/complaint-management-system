@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StaffRole } from './auth';
-import { api } from './client';
+import { api, withQuery } from './client';
 import type { ComplaintStatus, EvidenceOption, IncidentStatus, LocalizedName } from './complaints';
 
 export const CHANNELS = ['WEB', 'SMS'] as const;
@@ -15,7 +15,11 @@ export interface DashboardSummary {
     receivedToday: number;
     receivedLast7Days: number;
     anonymous: number;
+    /** Open cases past their target date. */
+    overdue: number;
   };
+  /** Open cases by priority; null for those not registered yet. */
+  byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: Channel; count: number }[];
   /** A report can name several types; null = described only under "Other". */
@@ -25,13 +29,58 @@ export interface DashboardSummary {
   generatedAt: string;
 }
 
-export function useDashboard() {
+/** Narrows every dashboard figure; empty values are left out. */
+export interface DashboardFilters {
+  from?: string;
+  to?: string;
+  workUnitId?: string;
+  tipTypeId?: string;
+  channel?: string;
+}
+
+export function useDashboard(filters: DashboardFilters = {}, enabled = true) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  ).toString();
   return useQuery({
-    queryKey: ['staff', 'dashboard'],
-    queryFn: () => api.get<DashboardSummary>('/staff/dashboard'),
+    queryKey: ['staff', 'dashboard', query],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: () => api.get<DashboardSummary>(`/staff/dashboard${query ? `?${query}` : ''}`),
     refetchInterval: 5 * 60_000,
   });
 }
+
+// ---- Reports ------------------------------------------------------------------------------
+
+/** Counts for complaints received in a period; never names or phone numbers. */
+export interface ReportSummary {
+  from: string;
+  to: string;
+  totals: {
+    received: number;
+    open: number;
+    resolved: number;
+    rejected: number;
+    anonymous: number;
+    sensitive: number;
+  };
+  averageDaysToClose: number | null;
+  generatedAt: string;
+}
+
+export function useReportSummary(from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['staff', 'reports', 'summary', from, to],
+    queryFn: () => api.get<ReportSummary>(withQuery('/staff/reports/summary', { from, to })),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The CSV download. The API records each download in the audit log. */
+export const reportCsvUrl = (from: string, to: string) =>
+  `/api${withQuery('/staff/reports/summary.csv', { from, to })}`;
 
 // ---- Complaints ---------------------------------------------------------------------------
 
@@ -58,6 +107,49 @@ export interface StaffComplaintListItem {
   tipTypes: StaffTipTypeRef[];
   otherTipType: string | null;
   workUnit: StaffWorkUnitRef;
+  /** The unit handling it, once assigned. */
+  responsibleUnit: StaffWorkUnitRef | null;
+  assignee: StaffPersonRef | null;
+  priority: Priority | null;
+  /** Target resolution date, once registered. */
+  dueAt: string | null;
+  overdue: boolean;
+  /** Waiting for information: the clock is stopped. */
+  slaPaused: boolean;
+}
+
+export const PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+export interface StaffPersonRef {
+  id: string;
+  name: string;
+}
+
+/** Workflow steps, in the order they usually happen. */
+export const CASE_ACTIONS = [
+  'register',
+  'assign',
+  'start',
+  'await_info',
+  'resume',
+  'propose',
+  'approve',
+  'return',
+  'close',
+  'reject',
+  'mark_duplicate',
+  'reopen',
+] as const;
+export type CaseAction = (typeof CASE_ACTIONS)[number];
+
+/** Internal; never shown to the complainant. */
+export interface CaseNote {
+  id: string;
+  action: CaseAction | null;
+  body: string;
+  author: StaffPersonRef;
+  createdAt: string;
 }
 
 export interface Page<T> {
@@ -111,6 +203,18 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     smsConsent: boolean;
   } | null;
   preferredLanguage: string;
+  /** This user may not see who reported it (auditors). */
+  identityHidden: boolean;
+  resolution: {
+    summary: string | null;
+    response: string | null;
+    resolvedAt: string | null;
+    closedAt: string | null;
+  };
+  notes: CaseNote[];
+  allowedActions: CaseAction[];
+  canAddNote: boolean;
+  canSetPriority: boolean;
   history: HistoryEntry[];
 }
 
@@ -120,6 +224,9 @@ export interface ComplaintFilters {
   channel?: string;
   tipTypeId?: string;
   workUnitId?: string;
+  assignee?: string;
+  priority?: string;
+  due?: string;
   page?: number;
 }
 
@@ -147,6 +254,57 @@ export function useStaffComplaint(id: string) {
     queryFn: () => api.get<StaffComplaintDetail>(`/staff/complaints/${encodeURIComponent(id)}`),
     // Each fetch is an audited view; do not refetch silently.
     staleTime: Infinity,
+  });
+}
+
+export interface CaseActionBody {
+  action: CaseAction;
+  note?: string;
+  workUnitId?: string;
+  assigneeId?: string;
+  priority?: Priority;
+  summary?: string;
+  response?: string;
+}
+
+/** A workflow step. Afterwards the case and the lists are fetched again. */
+export function useCaseAction(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CaseActionBody) =>
+      api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+/** A new priority; the target date is worked out again. */
+export function useSetPriority(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (priority: Priority) =>
+      api.post<{ priority: Priority; dueAt: string | null }>(
+        `/staff/complaints/${encodeURIComponent(id)}/priority`,
+        { priority },
+      ),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+export function useAddNote(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      api.post<void>(`/staff/complaints/${encodeURIComponent(id)}/notes`, { body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
+  });
+}
+
+/** Active investigators a case can be assigned to. */
+export function useAssignees(enabled = true) {
+  return useQuery({
+    queryKey: ['staff', 'assignees'],
+    queryFn: () => api.get<StaffPersonRef[]>('/staff/complaints/assignees'),
+    enabled,
   });
 }
 
@@ -197,10 +355,13 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffRole;
+  workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
   lockedUntil: string | null;
   lastLoginAt: string | null;
+  /** When they asked on the sign-in page for a new password. */
+  resetRequestedAt: string | null;
   createdAt: string;
 }
 
@@ -212,7 +373,13 @@ export interface UserWithTemporaryPassword {
 const USERS_KEY = ['staff', 'users'] as const;
 
 /** Account states an administrator can filter by; locked and not-signed-in-yet are active accounts. */
-export const USER_STATUSES = ['active', 'disabled', 'locked', 'awaiting_password'] as const;
+export const USER_STATUSES = [
+  'active',
+  'disabled',
+  'locked',
+  'awaiting_password',
+  'reset_requested',
+] as const;
 export const USERS_PAGE_SIZE = 25;
 
 export interface UserFilters {
@@ -220,6 +387,18 @@ export interface UserFilters {
   role?: string;
   status?: string;
   page?: number;
+}
+
+/** How many people asked for a new password; administrators only. */
+export function useResetRequestCount(enabled: boolean) {
+  return useQuery({
+    queryKey: [...USERS_KEY, 'resetRequests'],
+    queryFn: () =>
+      api.get<Page<UserListItem>>('/staff/users', { status: 'reset_requested', pageSize: 1 }),
+    select: (page) => page.total,
+    enabled,
+    refetchInterval: 5 * 60_000,
+  });
 }
 
 export function useUsers(filters: UserFilters) {
@@ -234,8 +413,12 @@ export function useUsers(filters: UserFilters) {
 export function useCreateUser() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; fullName: string; role: StaffRole }) =>
-      api.post<UserWithTemporaryPassword>('/staff/users', body),
+    mutationFn: (body: {
+      email: string;
+      fullName: string;
+      role: StaffRole;
+      workUnitId?: string | null;
+    }) => api.post<UserWithTemporaryPassword>('/staff/users', body),
     onSuccess: () => client.invalidateQueries({ queryKey: USERS_KEY }),
   });
 }
@@ -250,6 +433,7 @@ export function useUpdateUser() {
       id: string;
       fullName?: string;
       role?: StaffRole;
+      workUnitId?: string | null;
       isActive?: boolean;
     }) => api.patch<UserListItem>(`/staff/users/${id}`, body),
     onSuccess: () => client.invalidateQueries({ queryKey: USERS_KEY }),
@@ -349,31 +533,54 @@ export function useAdminWorkUnits() {
   });
 }
 
-export interface WorkUnitInput {
-  nameEn: string;
-  nameAm: string | null;
-  sortOrder: number;
+// ---- Service levels ---------------------------------------------------------------------
+
+/** Target resolution time per priority, in working days. */
+export type ServiceLevels = Record<Priority, number>;
+export interface Holiday {
+  date: string;
+  name: string;
 }
 
-export function useSaveWorkUnit() {
+const LEVELS_KEY = ['staff', 'service-levels'] as const;
+const HOLIDAYS_KEY = ['staff', 'service-levels', 'holidays'] as const;
+
+export function useServiceLevels(enabled = true) {
+  return useQuery({
+    queryKey: LEVELS_KEY,
+    queryFn: () => api.get<ServiceLevels>('/staff/service-levels'),
+    enabled,
+  });
+}
+
+export function useSaveServiceLevels() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (
-      input:
-        | ({ mode: 'create' } & WorkUnitInput)
-        | ({ mode: 'update'; id: string } & Partial<WorkUnitInput> & { isActive?: boolean }),
-    ) => {
-      if (input.mode === 'create') {
-        const { mode: _mode, ...body } = input;
-        return api.post<{ id: string; code: string }>('/staff/work-units', body);
-      }
-      const { mode: _mode, id, ...body } = input;
-      return api.patch<{ id: string; code: string }>(`/staff/work-units/${id}`, body);
-    },
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: WORK_UNITS_KEY });
-      // The public form caches the list for 5 minutes.
-      void client.invalidateQueries({ queryKey: ['public', 'work-units'] });
-    },
+    mutationFn: (levels: ServiceLevels) => api.put<ServiceLevels>('/staff/service-levels', levels),
+    onSuccess: () => client.invalidateQueries({ queryKey: LEVELS_KEY }),
+  });
+}
+
+export function useHolidays() {
+  return useQuery({
+    queryKey: HOLIDAYS_KEY,
+    queryFn: () => api.get<Holiday[]>('/staff/service-levels/holidays'),
+  });
+}
+
+export function useAddHoliday() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (holiday: Holiday) => api.post<Holiday>('/staff/service-levels/holidays', holiday),
+    onSuccess: () => client.invalidateQueries({ queryKey: HOLIDAYS_KEY }),
+  });
+}
+
+export function useRemoveHoliday() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (date: string) =>
+      api.delete(`/staff/service-levels/holidays/${encodeURIComponent(date)}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: HOLIDAYS_KEY }),
   });
 }

@@ -75,7 +75,7 @@ export class CategoriesService {
   }
 
   /**
-   * Every one of the given tip types, if a report can name them all; otherwise null. Duplicates
+   * Every one of the given categories, if a report can name them all; otherwise null. Duplicates
    * are ignored. The order follows the request.
    */
   async findFilingCategories(ids: string[]): Promise<FilingCategory[] | null> {

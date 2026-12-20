@@ -1,19 +1,39 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { api } from '@/api/client';
 import {
   attachmentUrl,
+  CASE_ACTIONS,
   useStaffComplaint,
   type HistoryEntry,
   type StaffComplaintDetail,
 } from '@/api/staff';
 import { Icon } from '@/components/staff/Icon';
 import { QueryError } from '@/components/staff/QueryError';
+import { toast } from '@/components/staff/Toasts';
+import { errorMessage } from '@/lib/errors';
 import { Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
+import { CaseHandling, CaseNotes, CaseResolution } from '@/features/cases/CaseHandling';
+import { isOneOf, isRecord } from '@/lib/guards';
 import { formatFileSize } from '@/components/ui/FileUpload';
 import { formatCalendarDate, formatDateTime, formatNumber, localized } from '@/lib/format';
+
+/** A status change reads as its step ("Registered", "Resolution approved"), not just "status changed". */
+function historyLabel(t: TFunction, entry: HistoryEntry): string {
+  const step = isRecord(entry.after) ? entry.after.step : undefined;
+  if (
+    entry.action === 'complaint.status_changed' &&
+    typeof step === 'string' &&
+    isOneOf(CASE_ACTIONS, step)
+  ) {
+    return t(`caseActions.${step}.done`);
+  }
+  return actionLabel(t, entry.action);
+}
 
 function HistoryList({ entries }: { entries: HistoryEntry[] }) {
   const { t, i18n } = useTranslation();
@@ -25,7 +45,7 @@ function HistoryList({ entries }: { entries: HistoryEntry[] }) {
             aria-hidden
             className="bg-ink absolute top-2 -left-[27px] size-3 rounded-full ring-2 ring-white"
           />
-          <p className="font-semibold">{actionLabel(t, entry.action)}</p>
+          <p className="font-semibold">{historyLabel(t, entry)}</p>
           <p className="text-ink-muted text-sm">
             {formatDateTime(entry.occurredAt, i18n.language)}
             {' · '}
@@ -50,6 +70,13 @@ function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
             href={attachmentUrl(complaint.id, file.id)}
             download={file.name}
             className="font-semibold"
+            onClick={(event) => {
+              // Fetch it ourselves so a failure is explained here, not on a raw error page.
+              event.preventDefault();
+              api
+                .download(attachmentUrl(complaint.id, file.id), file.name)
+                .catch((error: unknown) => toast.error(errorMessage(t, error)));
+            }}
           >
             {file.name}
           </a>{' '}
@@ -127,6 +154,8 @@ export function ComplaintDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">
+          <CaseResolution complaint={c} />
+          <CaseNotes complaint={c} />
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
 
@@ -222,6 +251,7 @@ export function ComplaintDetailPage() {
         </div>
 
         <div className="min-w-0 space-y-8">
+          <CaseHandling complaint={c} />
           <section className="bg-surface-muted rounded-[var(--radius-control)] p-4">
             <h2 className="mb-2 text-lg font-bold">{t('caseView.complainant')}</h2>
             {c.complainant ? (
@@ -247,6 +277,8 @@ export function ComplaintDetailPage() {
                   </div>
                 )}
               </dl>
+            ) : c.identityHidden && !c.isAnonymous ? (
+              <p>{t('caseView.identityHidden')}</p>
             ) : (
               <p>{t('caseView.anonymousBody')}</p>
             )}

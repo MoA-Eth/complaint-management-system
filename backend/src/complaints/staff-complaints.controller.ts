@@ -1,26 +1,34 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
+  Post,
   Query,
   StreamableFile,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentStaff, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
+import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
+import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
   Page,
   StaffComplaintDetail,
   StaffComplaintListItem,
+  StaffPersonRef,
 } from './dto/staff-complaint-views.js';
 import { StaffComplaintsService } from './staff-complaints.service.js';
 
-/** Officers and administrators. */
+/** Everyone who works on or reviews cases; each sees only the cases their role allows. */
 @ApiTags('Staff: complaints')
+@Roles(...CASE_READERS)
 @ApiCookieAuth(SESSION_COOKIE)
 @Controller('staff/complaints')
 export class StaffComplaintsController {
@@ -28,8 +36,18 @@ export class StaffComplaintsController {
 
   @Get()
   @ApiOperation({ summary: 'Search and filter complaints, newest first' })
-  list(@Query() query: ListComplaintsDto): Promise<Page<StaffComplaintListItem>> {
-    return this.complaints.list(query);
+  list(
+    @Query() query: ListComplaintsDto,
+    @CurrentStaff() actor: StaffPrincipal,
+  ): Promise<Page<StaffComplaintListItem>> {
+    return this.complaints.list(query, actor);
+  }
+
+  // Before ':id', so "assignees" is not read as a complaint id.
+  @Get('assignees')
+  @ApiOperation({ summary: 'Active investigators a case can be assigned to' })
+  assignees(): Promise<StaffPersonRef[]> {
+    return this.complaints.assignees();
   }
 
   @Get(':id')
@@ -40,6 +58,43 @@ export class StaffComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<StaffComplaintDetail> {
     return this.complaints.detail(id, actor, meta);
+  }
+
+  @Post(':id/actions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Take a workflow step: register, assign, propose, approve, close...' })
+  act(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CaseActionDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ status: string }> {
+    return this.complaints.act(id, dto, actor, meta);
+  }
+
+  @Post(':id/priority')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...CASE_MANAGERS)
+  @ApiOperation({ summary: 'Change the priority of an open case; the target date follows' })
+  setPriority(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPriorityDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ priority: string; dueAt: string | null }> {
+    return this.complaints.setPriority(id, dto.priority, actor, meta);
+  }
+
+  @Post(':id/notes')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Add an internal note (never shown to the complainant)' })
+  addNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddNoteDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.complaints.addNote(id, dto.body, actor, meta);
   }
 
   @Get(':id/attachments/:attachmentId')

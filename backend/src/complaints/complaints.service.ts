@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { ComplaintStatus } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { addisDate } from '../common/addis-time.js';
 import { CategoriesService } from '../categories/categories.service.js';
@@ -11,6 +12,7 @@ import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import { cleanFileName, detectEvidenceKind, type EvidenceKind } from './evidence-files.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
+import { FINISHED_STATUSES } from './sla.js';
 import {
   formatReferenceNumber,
   normalizeReferenceNumber,
@@ -43,6 +45,9 @@ export const TRACKING_LOCK_MINUTES = 15;
 const NOT_FOUND_MESSAGE =
   'We could not find a complaint with that reference number and tracking code. Check both and try again.';
 
+/** Statuses where the organization's response is shown to the complainant. */
+const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = ['RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE'];
+
 @Injectable()
 export class ComplaintsService {
   private readonly logger = new Logger(ComplaintsService.name);
@@ -56,7 +61,7 @@ export class ComplaintsService {
   ) {}
 
   /**
-   * Registers a tip-off report from the web form with a new reference number and tracking code
+   * Registers a complaint from the web form with a new reference number and tracking code
    * (FR-001, FR-003), together with any evidence files.
    */
   async submitWeb(
@@ -197,7 +202,7 @@ export class ComplaintsService {
     const workUnit = await this.workUnits.findActive(dto.workUnitId);
     if (!workUnit) errors.workUnitId = ['Choose where it happened from the list'];
     if (dto.suspectWorkUnitId && !(await this.workUnits.findActive(dto.suspectWorkUnitId))) {
-      errors.suspectWorkUnitId = ['Choose their work unit from the list'];
+      errors.suspectWorkUnitId = ['Choose their department from the list'];
     }
 
     if (dto.occurredOn && dto.occurredOn > addisDate(new Date())) {
@@ -278,8 +283,15 @@ export class ComplaintsService {
       })),
       otherTipType: complaint.otherTipType,
       workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
-      expectedResolutionAt: null,
-      response: null,
+      // The target date, once registered; none while finished or waiting for information.
+      expectedResolutionAt:
+        complaint.dueAt && !complaint.slaPausedAt && !FINISHED_STATUSES.includes(complaint.status)
+          ? complaint.dueAt.toISOString()
+          : null,
+      // Shown once the case is decided; internal notes and findings never are.
+      response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
+        ? complaint.publicResponse
+        : null,
     };
   }
 

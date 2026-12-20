@@ -8,13 +8,24 @@ import { formatCompact, formatLongDate, formatNumber, formatShortDate } from '@/
  * contrast check on white (dataviz validator). Text always uses the text inks, never the green.
  */
 
-export function StatTile({ label, value, note }: { label: string; value: number; note?: string }) {
+export function StatTile({
+  label,
+  value,
+  note,
+  display,
+}: {
+  label: string;
+  value: number;
+  note?: string;
+  /** Shown instead of the formatted value, e.g. a unit or "Not yet". */
+  display?: string;
+}) {
   const { i18n } = useTranslation();
   return (
     <div className="border-line-soft bg-surface rounded-[var(--radius-card)] border px-4 py-3">
       <p className="text-ink-muted text-sm font-semibold">{label}</p>
       <p className="mt-1 text-3xl leading-tight font-semibold">
-        {formatCompact(value, i18n.language)}
+        {display ?? formatCompact(value, i18n.language)}
       </p>
       {note && <p className="text-ink-muted mt-1 text-sm">{note}</p>}
     </div>

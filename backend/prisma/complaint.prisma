@@ -27,6 +27,16 @@ enum ComplaintStatus {
   @@map("complaint_status")
 }
 
+// BRD section 8. Set when the case is registered; drives the target resolution date.
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+
+  @@map("priority")
+}
+
 enum ContactMethod {
   SMS
   EMAIL
@@ -53,7 +63,7 @@ enum EvidenceAvailability {
 }
 
 // One case per report, whatever the channel (BRD section 7). The public form is the Ministry's
-// corruption and maladministration tip-off form; the numbers below are its question numbers.
+// corruption and maladministration complaint form; the numbers below are its question numbers.
 model Complaint {
   id              String           @id @default(uuid(7)) @db.Uuid
   /// e.g. CMP-2026-00001256 (FR-003, BR-01). Unique and never reused.
@@ -123,12 +133,35 @@ model Complaint {
   trackingFailedAttempts Int       @default(0) @map("tracking_failed_attempts")
   trackingLockedUntil    DateTime? @map("tracking_locked_until") @db.Timestamptz(3)
 
+  // Handling (BRD section 10)
+  priority          Priority?
+  /// Target resolution time (BRD section 11): working days for the priority, from receipt.
+  dueAt             DateTime?       @map("due_at") @db.Timestamptz(3)
+  /// While waiting for information the clock stops; on resuming, dueAt moves on by the pause.
+  slaPausedAt       DateTime?       @map("sla_paused_at") @db.Timestamptz(3)
+  /// The unit responsible for handling it (BR-04); set when it is assigned.
+  responsibleUnitId String?         @map("responsible_unit_id") @db.Uuid
+  responsibleUnit   WorkUnit?       @relation("ResponsibleUnit", fields: [responsibleUnitId], references: [id], onDelete: Restrict)
+  /// The investigator handling it.
+  assigneeId        String?         @map("assignee_id") @db.Uuid
+  assignee          StaffUser?      @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  /// Findings and what was done (BR-13). Internal.
+  resolutionSummary String?         @map("resolution_summary")
+  /// The organization's response, shown to the complainant when tracking.
+  publicResponse    String?         @map("public_response") @db.VarChar(2000)
+  resolvedAt        DateTime?       @map("resolved_at") @db.Timestamptz(3)
+  closedAt          DateTime?       @map("closed_at") @db.Timestamptz(3)
+  notes             ComplaintNote[]
+
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([status])
   @@index([receivedAt])
   @@index([workUnitId])
+  @@index([assigneeId])
+  @@index([responsibleUnitId])
+  @@index([dueAt])
   @@map("complaint")
 }
 
@@ -169,4 +202,22 @@ model ReferenceCounter {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("reference_counter")
+}
+
+/**
+ * Internal notes on a case, never shown to the complainant (BR-08).
+ */
+model ComplaintNote {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  complaintId String    @map("complaint_id") @db.Uuid
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  authorId    String    @map("author_id") @db.Uuid
+  author      StaffUser @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  /// The workflow step this note gives the reason for (e.g. "reject"), or null for a plain note.
+  action      String?   @db.VarChar(40)
+  body        String    @db.VarChar(4000)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_note")
 }

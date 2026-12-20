@@ -30,6 +30,7 @@ export interface StaffUserView {
   email: string;
   fullName: string;
   role: StaffUser['role'];
+  workUnitId: string | null;
   mustChangePassword: boolean;
 }
 
@@ -48,6 +49,7 @@ const toView = (user: StaffUser): StaffUserView => ({
   email: user.email,
   fullName: user.fullName,
   role: user.role,
+  workUnitId: user.workUnitId,
   mustChangePassword: user.mustChangePassword,
 });
 
@@ -64,6 +66,30 @@ export class AuthService {
   ) {
     this.idleMs = config.get('SESSION_IDLE_MINUTES') * 60_000;
     this.maxMs = config.get('SESSION_MAX_HOURS') * 3_600_000;
+  }
+
+  /**
+   * "Forgot password": flags an active account so administrators can reset it. The caller always
+   * gets the same answer, so this does not reveal which email addresses have accounts. Unknown
+   * addresses are not recorded (they may be someone's personal address mistyped).
+   */
+  async requestPasswordReset(rawEmail: string, meta: RequestMeta): Promise<void> {
+    const email = normalizeEmail(rawEmail);
+    const user = await this.prisma.staffUser.findUnique({
+      where: { email },
+      select: { id: true, isActive: true },
+    });
+    if (!user?.isActive) return;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.staffUser.update({ where: { id: user.id }, data: { resetRequestedAt: new Date() } });
+      await this.audit.record(tx, {
+        actorType: 'PUBLIC',
+        action: 'auth.password_reset_requested',
+        entityType: 'staff_user',
+        entityId: user.id,
+        meta,
+      });
+    });
   }
 
   async login(dto: LoginDto, meta: RequestMeta): Promise<SignedIn> {
@@ -122,7 +148,13 @@ export class AuthService {
       });
       const signedIn = await tx.staffUser.update({
         where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: now },
+        // Signing in means they no longer need the new password they asked for.
+        data: {
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          lastLoginAt: now,
+          resetRequestedAt: null,
+        },
       });
       await this.audit.record(tx, {
         actorType: 'STAFF',
@@ -170,6 +202,7 @@ export class AuthService {
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      workUnitId: user.workUnitId,
       mustChangePassword: user.mustChangePassword,
       sessionId: id,
       sessionExpiresAt: session.expiresAt,

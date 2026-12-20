@@ -1,17 +1,86 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
+import { CASE_READERS, DASHBOARD_ROLES, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
-import { useDashboard } from '@/api/staff';
+import { useCategories } from '@/api/complaints';
+import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
+import { ResultBar } from '@/components/staff/Pagination';
+import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
+import { useListParams } from '@/features/lists/useListParams';
 import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
 import { PageHeader } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { formatTime, localized } from '@/lib/format';
 
+const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
+
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
-  const dashboard = useDashboard();
+  const role = me.data?.user.role;
+  // Executives see figures only; links into the complaints list would lead them to "no access".
+  const canOpenCases = role !== undefined && CASE_READERS.includes(role);
+  const caseLink = (to: string | undefined) => (canOpenCases ? to : undefined);
+  const list = useListParams(FILTERS);
+  const dashboard = useDashboard(
+    Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
+    role !== undefined && DASHBOARD_ROLES.includes(role),
+  );
+  const categories = useCategories();
+  const workUnits = useAdminWorkUnits();
+  const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'date',
+      id: 'dashboard-from',
+      label: t('dashboard.from'),
+      value: list.filter('from'),
+      onChange: (from) => list.update({ from }),
+    },
+    {
+      kind: 'date',
+      id: 'dashboard-to',
+      label: t('dashboard.to'),
+      value: list.filter('to'),
+      onChange: (to) => list.update({ to }),
+    },
+    {
+      kind: 'select',
+      id: 'tipTypeId',
+      label: t('complaints.tipType'),
+      allLabel: t('complaints.all'),
+      value: list.filter('tipTypeId'),
+      onChange: (tipTypeId) => list.update({ tipTypeId }),
+      options: (categories.data ?? []).map((category) => ({
+        value: category.id,
+        label: localized(category.name, i18n.language),
+      })),
+    },
+    {
+      kind: 'select',
+      id: 'workUnitId',
+      label: t('complaints.workUnit'),
+      allLabel: t('complaints.all'),
+      value: list.filter('workUnitId'),
+      onChange: (workUnitId) => list.update({ workUnitId }),
+      options: (workUnits.data ?? []).map((unit) => ({
+        value: unit.id,
+        label: localized(unit.name, i18n.language),
+      })),
+    },
+    {
+      kind: 'select',
+      id: 'channel',
+      label: t('complaints.channel'),
+      allLabel: t('complaints.all'),
+      value: list.filter('channel'),
+      onChange: (channel) => list.update({ channel }),
+      options: CHANNELS.map((c) => ({ value: c, label: t(`channels.${c}`) })),
+    },
+  ];
+  const chips = useFilterChips(toolbarFilters);
   const firstName = me.data?.user.fullName.split(/\s+/)[0] ?? '';
+  // Investigators have no dashboard: their home is their own cases.
+  if (role && !DASHBOARD_ROLES.includes(role)) return <Navigate to={homeFor(role)} replace />;
 
   return (
     <>
@@ -27,6 +96,16 @@ export function DashboardPage() {
         }
       />
 
+      <PageToolbar filters={toolbarFilters} />
+      {chips.length > 0 && (
+        <ResultBar
+          summary={t('dashboard.filtered')}
+          onClear={list.clear}
+          clearLabel={t('lists.clearFilters')}
+          chips={chips}
+        />
+      )}
+
       {dashboard.isPending && <p>{t('common.loading')}</p>}
       {dashboard.isError && (
         <QueryError error={dashboard.error} onRetry={() => void dashboard.refetch()} />
@@ -36,7 +115,7 @@ export function DashboardPage() {
         <div className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
             <HeroFigure label={t('dashboard.open')} value={dashboard.data.totals.open}>
-              <Link to="/app/complaints">{t('dashboard.openLink')}</Link>
+              {canOpenCases && <Link to="/app/complaints">{t('dashboard.openLink')}</Link>}
             </HeroFigure>
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />
@@ -44,7 +123,11 @@ export function DashboardPage() {
                 label={t('dashboard.last7')}
                 value={dashboard.data.totals.receivedLast7Days}
               />
-              <StatTile label={t('dashboard.all')} value={dashboard.data.totals.all} />
+              <StatTile
+                label={t('dashboard.overdue')}
+                value={dashboard.data.totals.overdue}
+                note={t('dashboard.overdueNote')}
+              />
               <StatTile
                 label={t('dashboard.anonymous')}
                 value={dashboard.data.totals.anonymous}
@@ -65,13 +148,27 @@ export function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <MeterList
+              title={t('dashboard.byPriority')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byPriority.map((row) => ({
+                key: row.priority ?? 'none',
+                label: row.priority ? t(`priority.${row.priority}`) : t('dashboard.notRegistered'),
+                count: row.count,
+                to: caseLink(
+                  row.priority
+                    ? `/app/complaints?priority=${row.priority}`
+                    : '/app/complaints?status=SUBMITTED',
+                ),
+              }))}
+            />
+            <MeterList
               title={t('dashboard.byStatus')}
               emptyLabel={t('dashboard.none')}
               rows={dashboard.data.byStatus.map((row) => ({
                 key: row.status,
                 label: t(`status.${row.status}`),
                 count: row.count,
-                to: `/app/complaints?status=${row.status}`,
+                to: caseLink(`/app/complaints?status=${row.status}`),
               }))}
             />
             <MeterList
@@ -81,7 +178,9 @@ export function DashboardPage() {
                 key: row.categoryId ?? 'other',
                 label: row.name ? localized(row.name, i18n.language) : t('dashboard.otherOnly'),
                 count: row.count,
-                to: row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
+                to: caseLink(
+                  row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
+                ),
               }))}
             />
             <MeterList
@@ -91,7 +190,7 @@ export function DashboardPage() {
                 key: row.workUnitId,
                 label: localized(row.name, i18n.language),
                 count: row.count,
-                to: `/app/complaints?workUnitId=${row.workUnitId}`,
+                to: caseLink(`/app/complaints?workUnitId=${row.workUnitId}`),
               }))}
             />
             <MeterList
@@ -101,7 +200,7 @@ export function DashboardPage() {
                 key: row.channel,
                 label: t(`channels.${row.channel}`),
                 count: row.count,
-                to: `/app/complaints?channel=${row.channel}`,
+                to: caseLink(`/app/complaints?channel=${row.channel}`),
               }))}
             />
           </div>
