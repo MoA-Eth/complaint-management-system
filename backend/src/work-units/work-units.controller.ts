@@ -1,7 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, Roles } from '../auth/auth.decorators.js';
-import { CASE_READERS } from '../auth/permissions.js';
+import { CASE_READERS, DASHBOARD_ROLES } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { WorkUnitsService, type AdminWorkUnit, type PublicWorkUnit } from './work-units.service.js';
 
@@ -27,9 +27,10 @@ export class PublicWorkUnitsController {
 export class WorkUnitAdminController {
   constructor(private readonly units: WorkUnitsService) {}
 
-  // Case staff read the full list: the inbox filters by work unit, and cases are assigned to one.
+  // Case staff read the full list (the inbox filters by work unit, cases are assigned to one), and
+  // so does anyone with the dashboard, which filters by it too.
   @Get()
-  @Roles(...CASE_READERS)
+  @Roles(...new Set([...CASE_READERS, ...DASHBOARD_ROLES]))
   @ApiOperation({ summary: 'All work units, including inactive ones, with report counts' })
   list(): Promise<AdminWorkUnit[]> {
     return this.units.listAll();
