@@ -10,7 +10,8 @@ import { useListParams } from '@/features/lists/useListParams';
 import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
 import { PageHeader } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
-import { formatTime, localized } from '@/lib/format';
+import { ratingKey } from '@/features/tracking/FeedbackForm';
+import { formatNumber, formatTime, localized } from '@/lib/format';
 
 const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
 
@@ -216,6 +217,26 @@ export function DashboardPage() {
                 count: row.count,
                 to: caseLink(`/app/complaints?channel=${row.channel}`),
               }))}
+            />
+            <MeterList
+              title={
+                dashboard.data.satisfaction.average === null
+                  ? t('dashboard.satisfaction')
+                  : t('dashboard.satisfactionAverage', {
+                      average: formatNumber(dashboard.data.satisfaction.average, i18n.language),
+                      count: dashboard.data.satisfaction.count,
+                    })
+              }
+              emptyLabel={t('dashboard.noRatings')}
+              rows={
+                dashboard.data.satisfaction.count === 0
+                  ? []
+                  : [...dashboard.data.satisfaction.byRating].reverse().map((row) => ({
+                      key: String(row.rating),
+                      label: t(`feedback.ratings.${ratingKey(row.rating)}`),
+                      count: row.count,
+                    }))
+              }
             />
           </div>
         </div>

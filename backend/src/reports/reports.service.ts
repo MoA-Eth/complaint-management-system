@@ -4,6 +4,7 @@ import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { validationFailed } from '../common/validation.js';
 import { FINISHED_STATUSES } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { toPdf, toXlsx, type ReportDocument, type ReportRow } from './export-formats.js';
 import { REPORT_FILTERS, type ReportPeriodDto } from './report-period.dto.js';
 
 /** Longest period one report may cover. */
@@ -142,9 +143,9 @@ export class ReportsService {
     });
   }
 
-  /** The summary as CSV (UTF-8 with a byte-order mark, so Excel reads it correctly). */
-  static toCsv(report: ReportSummary): string {
-    const rows: [string, string | number][] = [
+  /** The summary as measure and value rows, the same in every download format. */
+  static document(report: ReportSummary): ReportDocument {
+    const rows: ReportRow[] = [
       ['Period from', report.from],
       ['Period to', report.to],
       ...report.filters.map(({ key, label }): [string, string] => [FILTER_NAMES[key], label]),
@@ -157,6 +158,20 @@ export class ReportsService {
       ['Average days to close', report.averageDaysToClose ?? ''],
       ['Generated at (UTC)', report.generatedAt],
     ];
+    return { title: 'Complaints summary', rows };
+  }
+
+  static toXlsx(report: ReportSummary): Buffer {
+    return toXlsx(ReportsService.document(report));
+  }
+
+  static toPdf(report: ReportSummary): Buffer {
+    return toPdf(ReportsService.document(report));
+  }
+
+  /** The summary as CSV (UTF-8 with a byte-order mark, so Excel reads it correctly). */
+  static toCsv(report: ReportSummary): string {
+    const { rows } = ReportsService.document(report);
     const cell = (value: string | number) => {
       const text = String(value);
       return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

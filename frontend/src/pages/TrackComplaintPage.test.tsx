@@ -12,6 +12,8 @@ const status = {
   expectedResolutionAt: null,
   response: null,
   infoRequest: null,
+  canGiveFeedback: false,
+  feedback: null,
 };
 
 async function lookUp(

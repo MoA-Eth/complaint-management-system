@@ -8,6 +8,7 @@ import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { TextField } from '@/components/ui/TextField';
+import { FeedbackForm, ratingKey } from '@/features/tracking/FeedbackForm';
 import { InfoRequestReply } from '@/features/tracking/InfoRequestReply';
 import { formatDateTime, formatTime, localized } from '@/lib/format';
 
@@ -27,6 +28,7 @@ export function TrackComplaintPage() {
   // Kept (off screen) so the complainant can answer a request for information.
   const [verifiedCode, setVerifiedCode] = useState('');
   const [answered, setAnswered] = useState(false);
+  const [rated, setRated] = useState(false);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +48,7 @@ export function TrackComplaintPage() {
           setResult(status);
           setVerifiedCode(trackingCode.trim());
           setAnswered(false);
+          setRated(false);
           // The code is no longer needed on screen once the complaint is shown.
           setTrackingCode('');
         },
@@ -94,6 +97,21 @@ export function TrackComplaintPage() {
             {t('track.replySent')}
           </p>
         )}
+        {rated && (
+          <p aria-live="polite" className="border-logo-green mb-8 border-l-4 pl-5 font-semibold">
+            {t('feedback.thanks')}
+          </p>
+        )}
+        {result.canGiveFeedback && (
+          <FeedbackForm
+            status={result}
+            trackingCode={verifiedCode}
+            onGiven={(next) => {
+              setResult(next);
+              setRated(true);
+            }}
+          />
+        )}
         {result.infoRequest && (
           <InfoRequestReply
             status={result}
@@ -134,6 +152,15 @@ export function TrackComplaintPage() {
               label: t('track.response'),
               value: result.response ?? t('track.noResponseYet'),
             },
+            ...(result.feedback
+              ? [
+                  {
+                    key: 'feedback',
+                    label: t('feedback.yourRating'),
+                    value: t(`feedback.ratings.${ratingKey(result.feedback.rating)}`),
+                  },
+                ]
+              : []),
           ]}
         />
         <Button
@@ -143,6 +170,7 @@ export function TrackComplaintPage() {
             setReferenceNumber('');
             setVerifiedCode('');
             setAnswered(false);
+            setRated(false);
           }}
         >
           {t('track.checkAnother')}

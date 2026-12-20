@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { WorkUnitsService } from '../work-units/work-units.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
+import type { GiveFeedbackDto } from './dto/feedback.dto.js';
 import type { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import type { EvidenceKind } from './evidence-files.js';
@@ -54,6 +55,9 @@ export const TRACKING_LOCK_MINUTES = 15;
 
 const NOT_FOUND_MESSAGE =
   'We could not find a complaint with that reference number and tracking code. Check both and try again.';
+
+/** Finished with an outcome: the complainant can rate how it was handled (US-045). */
+const FEEDBACK_STATUSES: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 
 /** Statuses where the organization's response is shown to the complainant. */
 const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = [
@@ -260,6 +264,7 @@ export class ComplaintsService {
   /** The complainant's view of a complaint, given its reference number and tracking code. */
   async track(dto: TrackComplaintDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
     const complaint = await this.verified(dto, meta);
+    const feedback = await this.currentFeedback(complaint);
     return {
       referenceNumber: complaint.referenceNumber,
       status: complaint.status,
@@ -281,7 +286,61 @@ export class ComplaintsService {
         ? complaint.publicResponse
         : null,
       infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+      canGiveFeedback: FEEDBACK_STATUSES.includes(complaint.status) && !feedback,
+      feedback: feedback && {
+        rating: feedback.rating,
+        comment: feedback.comment,
+        givenAt: feedback.createdAt.toISOString(),
+      },
     };
+  }
+
+  /** The rating given since the case was last resolved; an earlier one belongs to an earlier outcome. */
+  private currentFeedback(complaint: {
+    id: string;
+    status: ComplaintStatus;
+    resolvedAt: Date | null;
+  }) {
+    if (!FEEDBACK_STATUSES.includes(complaint.status)) return Promise.resolve(null);
+    return this.prisma.complaintFeedback.findFirst({
+      where: {
+        complaintId: complaint.id,
+        ...(complaint.resolvedAt ? { createdAt: { gte: complaint.resolvedAt } } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** The complainant rates how their complaint was handled, once per resolution (US-045). */
+  async giveFeedback(dto: GiveFeedbackDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
+    const complaint = await this.verified(dto, meta);
+    if (!FEEDBACK_STATUSES.includes(complaint.status)) {
+      throw new ConflictException({
+        code: 'FEEDBACK_NOT_OPEN',
+        message: 'You can rate your complaint once it has been resolved.',
+      });
+    }
+    if (await this.currentFeedback(complaint)) {
+      throw new ConflictException({
+        code: 'FEEDBACK_ALREADY_GIVEN',
+        message: 'You have already rated how this complaint was handled. Thank you.',
+      });
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const feedback = await tx.complaintFeedback.create({
+        data: { complaintId: complaint.id, rating: dto.rating, comment: dto.comment ?? null },
+      });
+      // The rating only: comments are free text and stay out of the audit log.
+      await this.audit.record(tx, {
+        actorType: 'PUBLIC',
+        action: 'complaint.feedback_given',
+        entityType: 'complaint',
+        entityId: complaint.id,
+        after: { feedbackId: feedback.id, rating: dto.rating, comment: Boolean(dto.comment) },
+        meta,
+      });
+    });
+    return this.track(dto, meta);
   }
 
   /**

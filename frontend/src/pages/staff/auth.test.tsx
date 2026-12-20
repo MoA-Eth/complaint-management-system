@@ -28,6 +28,7 @@ const dashboard = {
   byTipType: [],
   byWorkUnit: [],
   receivedPerDay: [],
+  satisfaction: { average: null, count: 0, byRating: [] },
   generatedAt: '2026-12-19T06:00:00.000Z',
 };
 

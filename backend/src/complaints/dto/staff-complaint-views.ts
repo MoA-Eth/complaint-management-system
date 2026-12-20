@@ -156,6 +156,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   infoRequest: string | null;
   /** The complainant's answers, oldest first. */
   replies: { id: string; question: string; body: string; createdAt: string }[];
+  /** The complainant's ratings, one per time the case was resolved (US-045). */
+  feedback: { id: string; rating: number; comment: string | null; createdAt: string }[];
   notes: CaseNote[];
   /** The workflow steps this user can take now. */
   allowedActions: CaseAction[];

@@ -28,4 +28,8 @@ export interface PublicComplaintStatus {
   response: string | null;
   /** What we need from the complainant, while waiting for it; they can answer on the page. */
   infoRequest: string | null;
+  /** Once resolved, the complainant can rate how it was handled (US-045). */
+  canGiveFeedback: boolean;
+  /** Their rating since the case was last resolved. */
+  feedback: { rating: number; comment: string | null; givenAt: string } | null;
 }

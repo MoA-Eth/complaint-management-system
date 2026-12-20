@@ -348,6 +348,8 @@ describe('Web complaint intake and tracking (real database)', () => {
         expectedResolutionAt: null,
         response: null,
         infoRequest: null,
+        canGiveFeedback: false,
+        feedback: null,
       });
     });
 

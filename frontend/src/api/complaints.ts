@@ -141,6 +141,9 @@ export interface PublicComplaintStatus {
   response: string | null;
   /** What we need from the complainant, while waiting for it. */
   infoRequest: string | null;
+  /** Resolved and not rated yet: the complainant can rate how it was handled. */
+  canGiveFeedback: boolean;
+  feedback: { rating: number; comment: string | null; givenAt: string } | null;
 }
 
 export function useCategories() {
@@ -185,6 +188,13 @@ export function useReplyComplaint() {
       for (const file of files) form.append('files', file, file.name);
       return api.postForm<PublicComplaintStatus>('/public/complaints/reply', form);
     },
+  });
+}
+
+export function useGiveFeedback() {
+  return useMutation({
+    mutationFn: (body: TrackComplaintRequest & { rating: number; comment?: string }) =>
+      api.post<PublicComplaintStatus>('/public/complaints/feedback', body),
   });
 }
 

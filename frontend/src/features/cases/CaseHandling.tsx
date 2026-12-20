@@ -29,6 +29,7 @@ import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
+import { ratingKey } from '@/features/tracking/FeedbackForm';
 import { formatDateTime, localized } from '@/lib/format';
 import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priority';
@@ -733,6 +734,40 @@ export function CaseReplies({ complaint }: { complaint: StaffComplaintDetail }) 
             <p className="break-words whitespace-pre-wrap">{reply.question}</p>
             <p className="text-ink-muted mt-2 text-sm font-semibold">{t('caseView.answer')}</p>
             <p className="break-words whitespace-pre-wrap">{reply.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** How the complainant rated the handling of their case, once per resolution (US-045). */
+export function CaseFeedback({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  if (complaint.feedback.length === 0) return null;
+  return (
+    <section aria-labelledby="case-feedback" className="mb-8">
+      <h2 id="case-feedback" className="mb-3 text-lg font-bold">
+        {t('caseView.feedback')}
+      </h2>
+      <ul className="space-y-3">
+        {complaint.feedback.map((entry) => (
+          <li
+            key={entry.id}
+            className="border-line-soft rounded-[var(--radius-control)] border px-4 py-3"
+          >
+            <p className="text-ink-muted text-sm">
+              {formatDateTime(entry.createdAt, i18n.language)}
+            </p>
+            <p className="mt-1 font-semibold">
+              {t('caseView.feedbackRating', {
+                rating: entry.rating,
+                label: t(`feedback.ratings.${ratingKey(entry.rating)}`),
+              })}
+            </p>
+            {entry.comment && (
+              <p className="mt-1 break-words whitespace-pre-wrap">{entry.comment}</p>
+            )}
           </li>
         ))}
       </ul>

@@ -31,6 +31,12 @@ export interface DashboardSummary {
   byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];
   byWorkUnit: { workUnitId: string; name: LocalizedName; count: number }[];
   receivedPerDay: { date: string; count: number }[];
+  /** Complainants' ratings of resolved cases: 1 Very dissatisfied ... 5 Very satisfied. */
+  satisfaction: {
+    average: number | null;
+    count: number;
+    byRating: { rating: number; count: number }[];
+  };
   generatedAt: string;
 }
 
@@ -100,9 +106,16 @@ export function useReportSummary(
   });
 }
 
-/** The CSV download. The API records each download in the audit log. */
-export const reportCsvUrl = (from: string, to: string, filters: ReportFilters = {}) =>
-  `/api${withQuery('/staff/reports/summary.csv', { from, to, ...filters })}`;
+export const REPORT_FORMATS = ['xlsx', 'csv', 'pdf'] as const;
+export type ReportFormat = (typeof REPORT_FORMATS)[number];
+
+/** A report download (Excel, CSV or PDF). The API records each download in the audit log. */
+export const reportDownloadUrl = (
+  format: ReportFormat,
+  from: string,
+  to: string,
+  filters: ReportFilters = {},
+) => `/api${withQuery(`/staff/reports/summary.${format}`, { from, to, ...filters })}`;
 
 // ---- Complaints ---------------------------------------------------------------------------
 
@@ -284,6 +297,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   infoRequest: string | null;
   /** The complainant's answers, oldest first. */
   replies: { id: string; question: string; body: string; createdAt: string }[];
+  /** The complainant's ratings, one per time the case was resolved. */
+  feedback: { id: string; rating: number; comment: string | null; createdAt: string }[];
   notes: CaseNote[];
   allowedActions: CaseAction[];
   canAddNote: boolean;

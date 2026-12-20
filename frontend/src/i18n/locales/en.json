@@ -394,9 +394,13 @@
     "days": "{{days}} days",
     "notYet": "None closed",
     "percentOfReceived": "{{percent}}% of received",
-    "download": "Download CSV",
     "print": "Print",
-    "downloadNote": "Downloads are recorded in the audit log."
+    "downloadNote": "Downloads are recorded in the audit log.",
+    "downloadAs": {
+      "xlsx": "Download Excel",
+      "csv": "Download CSV",
+      "pdf": "Download PDF"
+    }
   },
   "committee": {
     "handledBy": "Who handles it",
@@ -613,7 +617,11 @@
     "ofTotal_one": "of {{count}} complaint received",
     "ofTotal_other": "of {{count}} complaints received",
     "byPriority": "Open cases by priority",
-    "notRegistered": "Not registered yet"
+    "notRegistered": "Not registered yet",
+    "satisfaction": "Complainant satisfaction",
+    "satisfactionAverage_one": "Complainant satisfaction: {{average}} out of 5 ({{count}} rating)",
+    "satisfactionAverage_other": "Complainant satisfaction: {{average}} out of 5 ({{count}} ratings)",
+    "noRatings": "No ratings yet"
   },
   "channels": {
     "WEB": "Website",
@@ -708,7 +716,9 @@
     "replies": "Answers from the complainant",
     "question": "We asked",
     "answer": "They answered",
-    "escalated": "Escalated {{date}}: past its target date"
+    "escalated": "Escalated {{date}}: past its target date",
+    "feedback": "Complainant’s rating",
+    "feedbackRating": "{{rating}} out of 5: {{label}}"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -729,7 +739,8 @@
       "reply_received": "Complainant answered a request for information",
       "opinion_given": "Committee member gave an opinion",
       "due_soon": "Target date close: investigator warned",
-      "escalated": "Past target date: escalated"
+      "escalated": "Past target date: escalated",
+      "feedback_given": "Complainant rated the handling"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -1128,5 +1139,25 @@
       "executive": "Executives make the final decision on each case.",
       "admin": "Administrators manage users, categories, service levels and these permissions."
     }
+  },
+  "feedback": {
+    "title": "How did we do?",
+    "lead": "Your complaint has been dealt with. Tell us how satisfied you are with how it was handled. It helps the Ministry improve.",
+    "rating": "How satisfied are you?",
+    "ratings": {
+      "1": "Very dissatisfied",
+      "2": "Dissatisfied",
+      "3": "Neither satisfied nor dissatisfied",
+      "4": "Satisfied",
+      "5": "Very satisfied"
+    },
+    "ratingError": "Choose how satisfied you are",
+    "comment": "Anything you want to add? (optional)",
+    "commentHint": "Do not include passwords or bank details.",
+    "send": "Send rating",
+    "thanks": "Thank you for your feedback.",
+    "yourRating": "Your rating",
+    "alreadyGiven": "You have already rated how this complaint was handled. Thank you.",
+    "notOpen": "You can rate your complaint once it has been resolved."
   }
 }

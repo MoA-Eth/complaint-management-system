@@ -272,6 +272,7 @@ export class StaffComplaintsService {
           include: { uploadedBy: { select: { id: true, fullName: true } } },
         },
         replies: { orderBy: { createdAt: 'asc' } },
+        feedback: { orderBy: { createdAt: 'asc' } },
         members: {
           orderBy: { createdAt: 'asc' },
           include: { staff: { select: { id: true, fullName: true, role: true, jobTitle: true } } },
@@ -378,6 +379,12 @@ export class StaffComplaintsService {
         question: reply.question,
         body: reply.body,
         createdAt: reply.createdAt.toISOString(),
+      })),
+      feedback: complaint.feedback.map((entry) => ({
+        id: entry.id,
+        rating: entry.rating,
+        comment: entry.comment,
+        createdAt: entry.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
       canAddNote: can(actor, 'ADD_NOTES') || isCommitteeMember,

@@ -89,6 +89,7 @@ const base = {
   canGiveOpinion: false,
   infoRequest: null,
   replies: [],
+  feedback: [],
   history: [],
 };
 const CASE = `GET /api/staff/complaints/${base.id}`;

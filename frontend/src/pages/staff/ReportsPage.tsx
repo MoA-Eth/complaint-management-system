@@ -7,7 +7,8 @@ import {
   CHANNELS,
   PRIORITIES,
   REPORT_FILTERS,
-  reportCsvUrl,
+  REPORT_FORMATS,
+  reportDownloadUrl,
   useAdminWorkUnits,
   useAssignees,
   useReportSummary,
@@ -53,6 +54,16 @@ export function ReportsPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [downloading, setDownloading] = useState(false);
+  const download = (format: (typeof REPORT_FORMATS)[number]) => {
+    setDownloading(true);
+    api
+      .download(
+        reportDownloadUrl(format, from, to, filters),
+        `complaints-report-${from}-to-${to}.${format}`,
+      )
+      .catch((error: unknown) => toast.error(errorMessage(t, error)))
+      .finally(() => setDownloading(false));
+  };
   const today = addisToday();
   const fallback = presetRange('thisMonth', today);
   const from = params.get('from') ?? fallback.from;
@@ -179,23 +190,17 @@ export function ReportsPage() {
         description={t('reports.description')}
         actions={
           <div className="flex flex-wrap gap-2 print:hidden">
-            <SmallButton
-              variant="primary"
-              icon="download"
-              isDisabled={!data || downloading}
-              onPress={() => {
-                setDownloading(true);
-                api
-                  .download(
-                    reportCsvUrl(from, to, filters),
-                    `complaints-report-${from}-to-${to}.csv`,
-                  )
-                  .catch((error: unknown) => toast.error(errorMessage(t, error)))
-                  .finally(() => setDownloading(false));
-              }}
-            >
-              {t('reports.download')}
-            </SmallButton>
+            {REPORT_FORMATS.map((format, i) => (
+              <SmallButton
+                key={format}
+                variant={i === 0 ? 'primary' : 'neutral'}
+                icon="download"
+                isDisabled={!data || downloading}
+                onPress={() => download(format)}
+              >
+                {t(`reports.downloadAs.${format}`)}
+              </SmallButton>
+            ))}
             <SmallButton variant="neutral" isDisabled={!data} onPress={() => window.print()}>
               {t('reports.print')}
             </SmallButton>

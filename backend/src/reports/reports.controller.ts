@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Query, Res } from '@nestjs/common';
+import { Controller, Get, Header, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiCookieAuth, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { CurrentStaff, RequirePermission, type StaffPrincipal } from '../auth/auth.decorators.js';
@@ -8,6 +8,8 @@ import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReportPeriodDto } from './report-period.dto.js';
 import { ReportsService, type ReportSummary } from './reports.service.js';
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 @ApiTags('Staff: reports')
 @ApiCookieAuth(SESSION_COOKIE)
@@ -37,6 +39,48 @@ export class ReportsController {
     @ReqMeta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ): Promise<string> {
+    const report = await this.download(query, staff, meta, res, 'csv');
+    return ReportsService.toCsv(report);
+  }
+
+  @Get('summary.xlsx')
+  @ApiOperation({ summary: 'The same counts as an Excel workbook. Each download is audited.' })
+  @ApiProduces(XLSX)
+  @Header('Content-Type', XLSX)
+  @Header('Cache-Control', 'no-store')
+  async xlsx(
+    @Query() query: ReportPeriodDto,
+    @CurrentStaff() staff: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const report = await this.download(query, staff, meta, res, 'xlsx');
+    return new StreamableFile(ReportsService.toXlsx(report));
+  }
+
+  @Get('summary.pdf')
+  @ApiOperation({ summary: 'The same counts as a one-page PDF. Each download is audited.' })
+  @ApiProduces('application/pdf')
+  @Header('Content-Type', 'application/pdf')
+  @Header('Cache-Control', 'no-store')
+  async pdf(
+    @Query() query: ReportPeriodDto,
+    @CurrentStaff() staff: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const report = await this.download(query, staff, meta, res, 'pdf');
+    return new StreamableFile(ReportsService.toPdf(report));
+  }
+
+  /** The report for a download, recorded in the audit log, with the file name set. */
+  private async download(
+    query: ReportPeriodDto,
+    staff: StaffPrincipal,
+    meta: RequestMeta,
+    res: Response,
+    format: 'csv' | 'xlsx' | 'pdf',
+  ): Promise<ReportSummary> {
     const report = await this.reports.summary(query);
     await this.audit.record(this.prisma, {
       actorType: 'STAFF',
@@ -48,15 +92,15 @@ export class ReportsController {
         from: query.from,
         to: query.to,
         filters: Object.fromEntries(report.filters.map((f) => [f.key, f.value])),
-        format: 'csv',
+        format,
       },
       meta,
     });
     // Both dates passed validation as YYYY-MM-DD, so the name needs no escaping.
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="complaints-summary-${query.from}-to-${query.to}.csv"`,
+      `attachment; filename="complaints-summary-${query.from}-to-${query.to}.${format}"`,
     );
-    return ReportsService.toCsv(report);
+    return report;
   }
 }

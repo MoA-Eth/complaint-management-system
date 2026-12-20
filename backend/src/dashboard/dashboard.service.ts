@@ -40,6 +40,12 @@ export interface DashboardSummary {
   byWorkUnit: { workUnitId: string; name: LocalizedName; count: number }[];
   /** One entry per day (Addis Ababa calendar), oldest first. */
   receivedPerDay: { date: string; count: number }[];
+  /** Complainants' ratings of resolved cases (US-045): 1 Very dissatisfied ... 5 Very satisfied. */
+  satisfaction: {
+    average: number | null;
+    count: number;
+    byRating: { rating: number; count: number }[];
+  };
   generatedAt: string;
 }
 
@@ -116,8 +122,24 @@ export class DashboardService {
       countByDay.set(day, (countByDay.get(day) ?? 0) + 1);
     }
 
+    const ratings = await this.prisma.complaintFeedback.groupBy({
+      by: ['rating'],
+      where: { complaint: base },
+      _count: { _all: true },
+    });
+    const rated = ratings.reduce((sum, row) => sum + row._count._all, 0);
+    const ratingSum = ratings.reduce((sum, row) => sum + row.rating * row._count._all, 0);
+
     const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
     return {
+      satisfaction: {
+        average: rated > 0 ? Math.round((ratingSum / rated) * 10) / 10 : null,
+        count: rated,
+        byRating: [1, 2, 3, 4, 5].map((rating) => ({
+          rating,
+          count: ratings.find((row) => row.rating === rating)?._count._all ?? 0,
+        })),
+      },
       totals: {
         all,
         open,

@@ -21,6 +21,7 @@ import { AddFiles } from '@/features/cases/AddFiles';
 import {
   CaseHandling,
   CaseNotes,
+  CaseFeedback,
   CaseReplies,
   CommitteeOpinionForm,
   CaseResolution,
@@ -179,6 +180,7 @@ export function ComplaintDetailPage() {
         <div className="min-w-0">
           <CaseResolution complaint={c} />
           <CaseReplies complaint={c} />
+          <CaseFeedback complaint={c} />
           <CommitteeOpinionForm complaint={c} />
           <CaseNotes complaint={c} />
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>

@@ -102,6 +102,7 @@ describe('dashboard', () => {
           { date: '2026-12-18', count: 6 },
           { date: '2026-12-19', count: 4 },
         ],
+        satisfaction: { average: null, count: 0, byRating: [] },
         generatedAt: '2026-12-19T06:00:00.000Z',
       }),
     });
@@ -226,6 +227,7 @@ describe('complaints inbox', () => {
         isCommitteeMember: false,
         infoRequest: null,
         replies: [],
+        feedback: [],
         history: [
           {
             id: '7',
