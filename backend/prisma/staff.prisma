@@ -1,18 +1,12 @@
 // Staff who handle complaints. Public users (complainants) have no account.
 enum StaffRole {
-  /// Complaint officer: registers, classifies, assigns and closes every complaint.
+  /// Handles complaints: dashboard, complaints inbox and case pages.
   OFFICER
   AUDITOR
   LAWYER
   COMMITTEE
   /// Everything an officer can do, plus users, settings and the audit log.
   ADMIN
-  /// Investigates the complaints assigned to them, and only those.
-  INVESTIGATOR
-  /// Reads every complaint (without the reporter's identity) and the audit log; changes nothing.
-  AUDITOR
-  /// Management: dashboard and reports only.
-  VIEWER
 
   @@map("staff_role")
 }
@@ -20,30 +14,28 @@ enum StaffRole {
 // Local accounts (BRD Phase 1). Active Directory / OpenID Connect can be added in Phase 2 by
 // linking an external subject to the same row.
 model StaffUser {
-  id                  String          @id @default(uuid(7)) @db.Uuid
+  id                  String         @id @default(uuid(7)) @db.Uuid
   /// Always stored lower-case, so sign-in is case-insensitive.
-  email               String          @unique @db.VarChar(254)
-  fullName            String          @map("full_name") @db.VarChar(150)
+  email               String         @unique @db.VarChar(254)
+  fullName            String         @map("full_name") @db.VarChar(150)
   role                StaffRole
   /// argon2id, "argon2id$v=19$m=...,t=...,p=...$salt$hash".
-  passwordHash        String          @map("password_hash") @db.VarChar(255)
+  passwordHash        String         @map("password_hash") @db.VarChar(255)
   /// Set when an administrator creates the account or resets its password.
-  mustChangePassword  Boolean         @default(true) @map("must_change_password")
-  isActive            Boolean         @default(true) @map("is_active")
-  failedLoginAttempts Int             @default(0) @map("failed_login_attempts")
-  lockedUntil         DateTime?       @map("locked_until") @db.Timestamptz(3)
-  lastLoginAt         DateTime?       @map("last_login_at") @db.Timestamptz(3)
-  passwordChangedAt   DateTime?       @map("password_changed_at") @db.Timestamptz(3)
-  /// The user asked on the sign-in page for a new password. Cleared by a reset or a sign-in.
-  resetRequestedAt    DateTime?       @map("reset_requested_at") @db.Timestamptz(3)
-  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mustChangePassword  Boolean        @default(true) @map("must_change_password")
+  isActive            Boolean        @default(true) @map("is_active")
+  failedLoginAttempts Int            @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?      @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt         DateTime?      @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt   DateTime?      @map("password_changed_at") @db.Timestamptz(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions            StaffSession[]
-  /// Investigators belong to a work unit; it limits what they see and handle.
-  workUnitId          String?         @map("work_unit_id") @db.Uuid
-  workUnit            WorkUnit?       @relation("StaffWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
-  assignedComplaints  Complaint[]     @relation("Assignee")
-  notes               ComplaintNote[]
+  internalNotes       ComplaintInternalNote[]
+  assignedComplaints  Complaint[]              @relation("ComplaintAssignee")
+  investigatorAttachments ComplaintInvestigatorAttachment[]
+  committeesChaired ComplaintCommittee[] @relation("CommitteeChair")
+  committeeMemberships ComplaintCommitteeMember[]
 
   @@map("staff_user")
 }

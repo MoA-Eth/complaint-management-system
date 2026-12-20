@@ -26,6 +26,8 @@ export interface StaffComplaintListItem {
   /** The start of the description, for scanning a list. */
   summary: string;
   status: ComplaintStatus;
+  /** Name of the staff member who last acted on the complaint. */
+  lastActorName: string | null;
   channel: ComplaintChannel;
   receivedAt: string;
   isAnonymous: boolean;
@@ -79,6 +81,40 @@ export interface StaffAttachment {
   sha256: string;
 }
 
+export interface InternalComplaintNote {
+  id: string;
+  note: string;
+  createdAt: string;
+  author: { id: string; name: string; role: string };
+}
+
+export interface InvestigatorAttachment {
+  id: string;
+  name: string;
+  mediaType: string;
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string;
+  uploadedBy: { id: string; name: string; role: string };
+}
+
+export interface ComplaintCommitteeView {
+  id: string;
+  name: string;
+  chair: { id: string; name: string; role: string };
+  members: Array<{ id: string; name: string; role: string }>;
+  decision: string | null;
+  decisionOutcome: string | null;
+  decisionAt: string | null;
+  createdAt: string;
+}
+
+export interface AssignableStaffUser {
+  id: string;
+  name: string;
+  role: string;
+}
+
 export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
   /** YYYY-MM-DD, or null if the reporter did not give a date. */
@@ -123,4 +159,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   /** Officers and administrators, on a registered case that is still open. */
   canSetPriority: boolean;
   history: HistoryEntry[];
+  internalNotes: InternalComplaintNote[];
+  investigatorAttachments: InvestigatorAttachment[];
+  committee: ComplaintCommitteeView | null;
+  assignee: AssignableStaffUser | null;
 }

@@ -749,6 +749,64 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(views[0].actorId).toBe(officerUser.id);
     });
 
+    it('limits non-admin/officer users to assigned or committee complaints', async () => {
+      const auditorUser = await createStaff('AUDITOR');
+      const auditor = await signIn(auditorUser.email);
+      const submitted = await submitComplaint();
+      const { id } = await prisma.complaint.findUniqueOrThrow({
+        where: { referenceNumber: submitted.referenceNumber },
+      });
+
+      await auditor.get(`/api/staff/complaints/${id}`).expect(403);
+      await auditor.get('/api/staff/complaints').expect(200).then((res) => {
+        expect(res.body.items.map((item: StaffComplaintListItem) => item.id)).not.toContain(id);
+      });
+
+      const officer = await signIn((await createStaff('OFFICER')).email);
+      await officer.post(`/api/staff/complaints/${id}/assign`).set(CSRF).send({ assigneeId: auditorUser.id }).expect(201);
+
+      await auditor.get(`/api/staff/complaints/${id}`).expect(200);
+      await auditor.get('/api/staff/complaints').expect(200).then((res) => {
+        expect(res.body.items.map((item: StaffComplaintListItem) => item.id)).toContain(id);
+      });
+    });
+
+    it('moves assigned auditor and lawyer complaints to the requested workflow status', async () => {
+      const auditorUser = await createStaff('AUDITOR');
+      const auditor = await signIn(auditorUser.email);
+      const lawyerUser = await createStaff('LAWYER');
+      const lawyer = await signIn(lawyerUser.email);
+      const officer = await signIn((await createStaff('OFFICER')).email);
+
+      const evidenceComplaint = await submitComplaint();
+      const evidenceRow = await prisma.complaint.findUniqueOrThrow({
+        where: { referenceNumber: evidenceComplaint.referenceNumber },
+      });
+      await officer.post(`/api/staff/complaints/${evidenceRow.id}/assign`).set(CSRF).send({ assigneeId: auditorUser.id }).expect(201);
+      await auditor
+        .post(`/api/staff/complaints/${evidenceRow.id}/investigator-attachments`)
+        .set(CSRF)
+        .attach('files', PDF_BYTES, 'evidence.pdf')
+        .expect(201);
+      await expect(prisma.complaint.findUniqueOrThrow({ where: { id: evidenceRow.id } })).resolves.toMatchObject({
+        status: 'UNDER_INVESTIGATION',
+      });
+
+      const noteComplaint = await submitComplaint();
+      const noteRow = await prisma.complaint.findUniqueOrThrow({
+        where: { referenceNumber: noteComplaint.referenceNumber },
+      });
+      await officer.post(`/api/staff/complaints/${noteRow.id}/assign`).set(CSRF).send({ assigneeId: lawyerUser.id }).expect(201);
+      await lawyer
+        .post(`/api/staff/complaints/${noteRow.id}/internal-notes`)
+        .set(CSRF)
+        .send({ note: 'Legal review note' })
+        .expect(201);
+      await expect(prisma.complaint.findUniqueOrThrow({ where: { id: noteRow.id } })).resolves.toMatchObject({
+        status: 'UNDER_REVIEW',
+      });
+    });
+
     it('shows no complainant for anonymous complaints', async () => {
       const officer = await signIn((await createStaff('OFFICER')).email);
       const submitted = await submitComplaint();
