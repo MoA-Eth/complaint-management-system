@@ -102,6 +102,20 @@ export class StaffComplaintsController {
     return this.complaints.setPriority(id, dto.priority, actor, meta);
   }
 
+  @Post(':id/tracking-code')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...CASE_MANAGERS)
+  @ApiOperation({
+    summary: 'Give the complainant a new tracking code; the old one stops working',
+  })
+  reissueTrackingCode(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ referenceNumber: string; trackingCode: string }> {
+    return this.complaints.reissueTrackingCode(id, actor, meta);
+  }
+
   @Post(':id/notes')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Add an internal note (never shown to the complainant)' })

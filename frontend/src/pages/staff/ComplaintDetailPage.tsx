@@ -19,6 +19,7 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { AddFiles } from '@/features/cases/AddFiles';
+import { NewTrackingCode } from '@/features/cases/NewTrackingCode';
 import {
   CaseHandling,
   CaseNotes,
@@ -333,6 +334,7 @@ export function ComplaintDetailPage() {
               <p className="mt-3 text-sm font-semibold">{t('caseView.confidentialNote')}</p>
             )}
             <p className="text-ink-muted mt-3 text-sm">{t('caseView.viewAudited')}</p>
+            <NewTrackingCode complaint={c} />
           </section>
 
           <section>

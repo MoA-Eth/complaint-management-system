@@ -38,6 +38,7 @@ import type { UploadedEvidence } from './complaints.service.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
+import { generateTrackingCode, hashTrackingCode } from './tracking-code.js';
 import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
@@ -396,6 +397,7 @@ export class StaffComplaintsService {
       })),
       isCommitteeMember,
       canGiveOpinion: isCommitteeMember && OPINION_STATUSES.includes(complaint.status),
+      canReissueTrackingCode: CASE_MANAGERS.includes(actor.role),
       canSetPriority:
         CASE_MANAGERS.includes(actor.role) &&
         complaint.status !== 'SUBMITTED' &&
@@ -756,6 +758,41 @@ export class StaffComplaintsService {
       });
     });
     return { priority, dueAt: dueAt.toISOString() };
+  }
+
+  /**
+   * A new tracking code for a complainant who lost theirs, after staff have checked who they are.
+   * The old code stops working and any lock from wrong codes is lifted. The code is returned once
+   * and never stored or logged in clear.
+   */
+  async reissueTrackingCode(
+    id: string,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<{ referenceNumber: string; trackingCode: string }> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { AND: [{ id }, caseScope(actor)] },
+      select: { id: true, referenceNumber: true },
+    });
+    if (!complaint) throw notFound();
+    const trackingCode = generateTrackingCode();
+    const trackingCodeHash = await hashTrackingCode(trackingCode);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.complaint.update({
+        where: { id },
+        data: { trackingCodeHash, trackingFailedAttempts: 0, trackingLockedUntil: null },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.tracking_code_reissued',
+        entityType: 'complaint',
+        entityId: id,
+        after: { referenceNumber: complaint.referenceNumber },
+        meta,
+      });
+    });
+    return { referenceNumber: complaint.referenceNumber, trackingCode };
   }
 
   /** When the case was last reopened, from its history. */

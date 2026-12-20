@@ -172,5 +172,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   canAddFiles: boolean;
   /** Officers and administrators, on a registered case that is still open. */
   canSetPriority: boolean;
+  /** Case managers can give the complainant a new tracking code (the old one stops working). */
+  canReissueTrackingCode: boolean;
   history: HistoryEntry[];
 }

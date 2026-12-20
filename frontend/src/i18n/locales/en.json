@@ -367,6 +367,19 @@
     "changed": "Your password has been changed. You have been signed out everywhere else.",
     "set": "Your password is set. Use it from now on when you sign in."
   },
+  "trackingCode": {
+    "button": "Give a new tracking code",
+    "title": "Give a new tracking code",
+    "body": "Use this when the person who made report {{reference}} has lost their tracking code.",
+    "checkIdentity": "Anyone can ask for this, so first check it is really them, for example by asking what they reported and when.",
+    "oldStops": "Their old tracking code stops working straight away.",
+    "audited": "This is recorded in the audit log.",
+    "confirm": "Give a new code",
+    "issuedTitle": "New tracking code",
+    "issuedIntro": "Give this tracking code to the person who made report {{reference}}. They use it with the reference number to check their report.",
+    "once": "It is shown only now. Close this window and it cannot be seen again.",
+    "privately": "Give it to them in person or by phone, not in a group chat or shared email."
+  },
   "reports": {
     "title": "Reports",
     "department": "Department",
@@ -745,7 +758,8 @@
       "opinion_given": "Committee member gave an opinion",
       "due_soon": "Target date close: investigator warned",
       "escalated": "Past target date: escalated",
-      "feedback_given": "Complainant rated the handling"
+      "feedback_given": "Complainant rated the handling",
+      "tracking_code_reissued": "New tracking code given"
     },
     "auth": {
       "login_succeeded": "Signed in",

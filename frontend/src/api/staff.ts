@@ -310,6 +310,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   /** May add investigation files now. */
   canAddFiles: boolean;
   canSetPriority: boolean;
+  /** May give the complainant a new tracking code. */
+  canReissueTrackingCode: boolean;
   history: HistoryEntry[];
 }
 
@@ -460,6 +462,19 @@ export function useSetPriority(id: string) {
       api.post<{ priority: Priority; dueAt: string | null }>(
         `/staff/complaints/${encodeURIComponent(id)}/priority`,
         { priority },
+      ),
+    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+
+/** A new tracking code for the complainant; returned once, never stored in clear. */
+export function useNewTrackingCode(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<{ referenceNumber: string; trackingCode: string }>(
+        `/staff/complaints/${encodeURIComponent(id)}/tracking-code`,
+        {},
       ),
     onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
   });
