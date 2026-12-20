@@ -163,6 +163,7 @@ describe('handling a case', () => {
     expect(body).toEqual({
       action: 'assign',
       assigneeId: 'u-inv',
+      memberIds: [],
       note: 'Start this week.',
     });
   });

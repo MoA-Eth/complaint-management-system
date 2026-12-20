@@ -411,6 +411,7 @@ describe('users and roles', () => {
       fullName: 'Sara Haile',
       role: 'OFFICER',
       workUnitId: null,
+      jobTitle: null,
     });
 
     // Escape does not close it: the password would be lost.
@@ -545,6 +546,7 @@ describe('settings and categories', () => {
       nameEn: 'Late payment',
       nameAm: null,
       isSensitive: true,
+      committeeByDefault: false,
       sortOrder: 0,
     });
   });
