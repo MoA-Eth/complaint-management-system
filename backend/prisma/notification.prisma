@@ -24,6 +24,10 @@ enum NotificationKind {
   OVERDUE
   /// The complainant answered a request for information.
   INFO_RECEIVED
+  /// You were added to the committee handling a case.
+  COMMITTEE_ADDED
+  /// A committee member gave their opinion on a case you lead.
+  OPINION_GIVEN
 
   @@map("notification_kind")
 }

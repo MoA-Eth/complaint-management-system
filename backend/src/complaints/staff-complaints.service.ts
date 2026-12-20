@@ -22,13 +22,14 @@ import { validationFailed } from '../common/validation.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
-import type { CaseActionDto } from './dto/case-action.dto.js';
+import type { CaseActionDto, GiveOpinionDto } from './dto/case-action.dto.js';
 import type { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
   Page,
   StaffComplaintDetail,
   StaffComplaintListItem,
   StaffPersonRef,
+  CommitteeCandidate,
   StaffWorkUnitRef,
 } from './dto/staff-complaint-views.js';
 import type { UploadedEvidence } from './complaints.service.js';
@@ -51,6 +52,7 @@ const listInclude = {
   workUnit: true,
   responsibleUnit: true,
   assignee: { select: { id: true, fullName: true } },
+  _count: { select: { members: true } },
 } as const satisfies Prisma.ComplaintInclude;
 
 type ListRow = Prisma.ComplaintGetPayload<{ include: typeof listInclude }>;
@@ -63,7 +65,7 @@ function summarize(text: string): string {
   return flat.length <= SUMMARY_LENGTH ? flat : `${flat.slice(0, SUMMARY_LENGTH - 1).trimEnd()}…`;
 }
 
-function listItem(complaint: ListRow): StaffComplaintListItem {
+function listItem(complaint: ListRow, isCommitteeMember = false): StaffComplaintListItem {
   return {
     id: complaint.id,
     referenceNumber: complaint.referenceNumber,
@@ -76,6 +78,7 @@ function listItem(complaint: ListRow): StaffComplaintListItem {
       id: category.id,
       name: { en: category.nameEn, am: category.nameAm },
       isSensitive: category.isSensitive,
+      committeeByDefault: category.committeeByDefault,
     })),
     otherTipType: complaint.otherTipType,
     workUnit: workUnitRef(complaint.workUnit),
@@ -89,6 +92,8 @@ function listItem(complaint: ListRow): StaffComplaintListItem {
       complaint.escalatedAt && !FINISHED_STATUSES.includes(complaint.status)
         ? complaint.escalatedAt.toISOString()
         : null,
+    committeeSize: complaint._count.members,
+    isCommitteeMember,
   };
 }
 
@@ -97,14 +102,40 @@ const personRef = (user: { id: string; fullName: string }): StaffPersonRef => ({
   name: user.fullName,
 });
 
+/** Cases this person leads or sits on the committee of. */
+const mine = (actor: StaffPrincipal): Prisma.ComplaintWhereInput => ({
+  OR: [{ assigneeId: actor.id }, { members: { some: { staffId: actor.id } } }],
+});
+
 /**
- * The cases a staff member may see: investigators only those assigned to them, everyone else
- * (officers, administrators, auditors) all of them.
+ * The cases a staff member may see: investigators only those they lead or are a committee member
+ * of, everyone else (officers, administrators, auditors) all of them.
  */
 export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
-  if (actor.role === 'INVESTIGATOR') return { assigneeId: actor.id };
+  if (actor.role === 'INVESTIGATOR') return mine(actor);
   return {};
 }
+
+const COMMITTEE_ROLES = ['INVESTIGATOR', 'AUDITOR'] as const;
+
+/** Members can give or change their opinion until the executive decides. */
+const OPINION_STATUSES: ComplaintStatus[] = [
+  'ASSIGNED',
+  'UNDER_INVESTIGATION',
+  'AWAITING_INFORMATION',
+  'RESOLUTION_PROPOSED',
+  'AWAITING_DECISION',
+  'REOPENED',
+];
+
+const committeeView = (member: {
+  staff: { id: string; fullName: string; role: string; jobTitle: string | null };
+}): CommitteeCandidate => ({
+  id: member.staff.id,
+  name: member.staff.fullName,
+  role: member.staff.role === 'AUDITOR' ? 'AUDITOR' : 'INVESTIGATOR',
+  jobTitle: member.staff.jobTitle,
+});
 
 /** A new target date: warnings and escalation start over. */
 const NEW_TARGET_DATE = {
@@ -194,7 +225,7 @@ export class StaffComplaintsService {
         ...(query.to ? { lt: new Date(addisDayStart(query.to).getTime() + DAY_MS) } : {}),
       };
     }
-    if (query.assignee === 'me') filters.assigneeId = actor.id;
+    if (query.assignee === 'me') filters.AND = [mine(actor)];
     if (query.assignee === 'none') filters.assigneeId = null;
     if (query.responsibleUnitId) filters.responsibleUnitId = query.responsibleUnitId;
     if (query.priority) filters.priority = query.priority;
@@ -204,12 +235,21 @@ export class StaffComplaintsService {
       this.prisma.complaint.count({ where }),
       this.prisma.complaint.findMany({
         where,
-        include: listInclude,
+        include: {
+          ...listInclude,
+          // Whether this person sits on the case committee, for the "Committee member" tag.
+          members: { where: { staffId: actor.id }, select: { staffId: true } },
+        },
         orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
         ...pageWindow(query),
       }),
     ]);
-    return { items: rows.map(listItem), total, page: query.page, pageSize: query.pageSize };
+    return {
+      items: rows.map((row) => listItem(row, row.members.length > 0)),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
   }
 
   /**
@@ -232,6 +272,10 @@ export class StaffComplaintsService {
           include: { uploadedBy: { select: { id: true, fullName: true } } },
         },
         replies: { orderBy: { createdAt: 'asc' } },
+        members: {
+          orderBy: { createdAt: 'asc' },
+          include: { staff: { select: { id: true, fullName: true, role: true, jobTitle: true } } },
+        },
         notes: {
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, fullName: true } } },
@@ -261,7 +305,9 @@ export class StaffComplaintsService {
     });
     const names = await actorNames(this.prisma, entries);
 
-    const identityHidden = IDENTITY_HIDDEN_ROLES.includes(actor.role);
+    // A committee member works on the case, so an auditor on the committee sees who reported it.
+    const isCommitteeMember = complaint.members.some((member) => member.staffId === actor.id);
+    const identityHidden = IDENTITY_HIDDEN_ROLES.includes(actor.role) && !isCommitteeMember;
     return {
       ...listItem(complaint),
       description: complaint.description,
@@ -284,7 +330,7 @@ export class StaffComplaintsService {
         addedAt: file.createdAt.toISOString(),
         uploadedBy: file.uploadedBy ? personRef(file.uploadedBy) : null,
       })),
-      canAddFiles: canAddFiles(actor, complaint),
+      canAddFiles: canAddFiles(actor, complaint, isCommitteeMember),
       hasWitnesses: complaint.hasWitnesses,
       reportedElsewhere: complaint.reportedElsewhere,
       reportedElsewhereTo: complaint.reportedElsewhereTo,
@@ -334,7 +380,15 @@ export class StaffComplaintsService {
         createdAt: reply.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
-      canAddNote: NOTE_WRITERS.includes(actor.role),
+      canAddNote: NOTE_WRITERS.includes(actor.role) || isCommitteeMember,
+      committee: complaint.members.map((member) => ({
+        ...committeeView(member),
+        opinion: member.opinion,
+        opinionNote: member.opinionNote,
+        opinionAt: member.opinionAt?.toISOString() ?? null,
+      })),
+      isCommitteeMember,
+      canGiveOpinion: isCommitteeMember && OPINION_STATUSES.includes(complaint.status),
       canSetPriority:
         CASE_MANAGERS.includes(actor.role) &&
         complaint.status !== 'SUBMITTED' &&
@@ -425,6 +479,7 @@ export class StaffComplaintsService {
         slaPausedAt: true,
         referenceNumber: true,
         decisionActions: true,
+        members: { select: { staffId: true } },
       },
     });
     if (!complaint) throw notFound();
@@ -454,10 +509,13 @@ export class StaffComplaintsService {
 
     // The case is handled where the investigator works.
     let handlingUnitId = complaint.responsibleUnitId;
+    const previousMembers = complaint.members.map((member) => member.staffId);
+    let memberIds = previousMembers;
     if (dto.action === 'assign') {
       handlingUnitId = await this.checkAssignment(dto, errors);
       data.responsibleUnitId = handlingUnitId;
       data.assigneeId = dto.assigneeId;
+      memberIds = await this.checkCommittee(dto, errors);
     }
     if (dto.action === 'propose') {
       if (!dto.summary) errors.summary = ['Write what was found and what was done'];
@@ -526,6 +584,23 @@ export class StaffComplaintsService {
           data: { complaintId: id, authorId: actor.id, action: dto.action, body: dto.note },
         });
       }
+      // A reopened case is reviewed again: earlier opinions no longer apply.
+      if (dto.action === 'reopen') {
+        await tx.complaintMember.updateMany({
+          where: { complaintId: id },
+          data: { opinion: null, opinionNote: null, opinionAt: null },
+        });
+      }
+      if (dto.action === 'assign') {
+        await tx.complaintMember.deleteMany({
+          where: { complaintId: id, staffId: { notIn: memberIds } },
+        });
+        await tx.complaintMember.createMany({
+          data: memberIds
+            .filter((staffId) => !previousMembers.includes(staffId))
+            .map((staffId) => ({ complaintId: id, staffId, addedById: actor.id })),
+        });
+      }
       await this.audit.record(tx, {
         actorType: 'STAFF',
         actorId: actor.id,
@@ -536,16 +611,22 @@ export class StaffComplaintsService {
           status: complaint.status,
           assigneeId: complaint.assigneeId,
           responsibleUnitId: complaint.responsibleUnitId,
+          ...(dto.action === 'assign' ? { memberIds: previousMembers } : {}),
         },
         after: {
           step: dto.action,
           status: to,
           assigneeId: dto.action === 'assign' ? (dto.assigneeId ?? null) : complaint.assigneeId,
           responsibleUnitId: handlingUnitId,
+          ...(dto.action === 'assign' ? { memberIds } : {}),
         },
         meta,
       });
       await this.announce(tx, dto, complaint, actor.id);
+      if (dto.action === 'assign') {
+        const added = memberIds.filter((staffId) => !previousMembers.includes(staffId));
+        await this.notifications.notify(tx, added, 'COMMITTEE_ADDED', complaint, actor.id);
+      }
     });
     return { status: to };
   }
@@ -571,6 +652,25 @@ export class StaffComplaintsService {
       return null;
     }
     return assignee.workUnitId;
+  }
+
+  /**
+   * The committee (US-016): active investigators or auditors, not the lead, each once. None means
+   * one person handles the case.
+   */
+  private async checkCommittee(
+    dto: CaseActionDto,
+    errors: Record<string, string[]>,
+  ): Promise<string[]> {
+    const ids = [...new Set(dto.memberIds ?? [])].filter((id) => id !== dto.assigneeId);
+    if (ids.length === 0) return [];
+    const found = await this.prisma.staffUser.count({
+      where: { id: { in: ids }, isActive: true, role: { in: [...COMMITTEE_ROLES] } },
+    });
+    if (found !== ids.length) {
+      errors.memberIds = ['Choose committee members from active investigators and auditors'];
+    }
+    return ids;
   }
 
   /** Tell the people who need to act next (BRD section 12). */
@@ -675,10 +775,15 @@ export class StaffComplaintsService {
   ): Promise<void> {
     const complaint = await this.prisma.complaint.findFirst({
       where: { AND: [{ id }, caseScope(actor)] },
-      select: { id: true, status: true, assigneeId: true },
+      select: {
+        id: true,
+        status: true,
+        assigneeId: true,
+        members: { where: { staffId: actor.id }, select: { staffId: true } },
+      },
     });
     if (!complaint) throw notFound();
-    if (!canAddFiles(actor, complaint)) {
+    if (!canAddFiles(actor, complaint, complaint.members.length > 0)) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
         message: 'Files can be added only while the case is being handled.',
@@ -737,17 +842,79 @@ export class StaffComplaintsService {
     }
   }
 
+  /**
+   * A committee member's sign-off: agree, agree with conditions, or disagree, with the reason
+   * unless they simply agree. They can change it until the case is decided. The lead is told.
+   */
+  async giveOpinion(
+    id: string,
+    dto: GiveOpinionDto,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { AND: [{ id }, caseScope(actor)] },
+      select: {
+        id: true,
+        status: true,
+        referenceNumber: true,
+        assigneeId: true,
+        members: { where: { staffId: actor.id } },
+      },
+    });
+    if (!complaint) throw notFound();
+    const member = complaint.members[0];
+    if (!member) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Only committee members give an opinion on this case.',
+      });
+    }
+    if (!OPINION_STATUSES.includes(complaint.status)) {
+      throw new ConflictException({
+        code: 'OPINION_CLOSED',
+        message: 'Opinions can no longer be given: the case has been decided.',
+      });
+    }
+    if (dto.opinion !== 'AGREE' && !dto.note) {
+      throw validationFailed({ note: ['Give the reason'] });
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.complaintMember.update({
+        where: { complaintId_staffId: { complaintId: id, staffId: actor.id } },
+        data: { opinion: dto.opinion, opinionNote: dto.note ?? null, opinionAt: new Date() },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.opinion_given',
+        entityType: 'complaint',
+        entityId: id,
+        before: { opinion: member.opinion ?? '' },
+        after: { opinion: dto.opinion },
+        meta,
+      });
+      await this.notifications.notify(
+        tx,
+        [complaint.assigneeId],
+        'OPINION_GIVEN',
+        complaint,
+        actor.id,
+      );
+    });
+  }
+
   /** An internal note (BR-08). The text stays on the case; the audit log records only that it was added. */
   async addNote(id: string, body: string, actor: StaffPrincipal, meta: RequestMeta): Promise<void> {
-    if (!NOTE_WRITERS.includes(actor.role)) {
-      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You cannot add notes.' });
-    }
     if (!body) throw validationFailed({ body: ['Write the note'] });
     const complaint = await this.prisma.complaint.findFirst({
       where: { AND: [{ id }, caseScope(actor)] },
-      select: { id: true },
+      select: { id: true, members: { where: { staffId: actor.id }, select: { staffId: true } } },
     });
     if (!complaint) throw notFound();
+    if (!NOTE_WRITERS.includes(actor.role) && complaint.members.length === 0) {
+      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You cannot add notes.' });
+    }
     await this.prisma.$transaction(async (tx) => {
       const note = await tx.complaintNote.create({
         data: { complaintId: id, authorId: actor.id, body },
@@ -764,6 +931,16 @@ export class StaffComplaintsService {
     });
   }
 
+  /** Who can sit on a case committee: active investigators (including legal officers) and auditors. */
+  async committeeCandidates(): Promise<CommitteeCandidate[]> {
+    const users = await this.prisma.staffUser.findMany({
+      where: { isActive: true, role: { in: [...COMMITTEE_ROLES] } },
+      select: { id: true, fullName: true, role: true, jobTitle: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    });
+    return users.map((staff) => committeeView({ staff }));
+  }
+
   /** Who a case can be assigned to: every active investigator. */
   async assignees(): Promise<StaffPersonRef[]> {
     const users = await this.prisma.staffUser.findMany({
@@ -776,17 +953,20 @@ export class StaffComplaintsService {
 }
 
 /**
- * The investigator on their own case, or a complaint officer, while the case is registered and
- * not yet finished.
+ * The investigator on their own case, a committee member, or a complaint officer, while the case
+ * is registered and not yet finished.
  */
 function canAddFiles(
   actor: StaffPrincipal,
   complaint: { status: ComplaintStatus; assigneeId: string | null },
+  isCommitteeMember: boolean,
 ): boolean {
   if (complaint.status === 'SUBMITTED' || FINISHED_STATUSES.includes(complaint.status)) {
     return false;
   }
-  return complaint.assigneeId === actor.id || CASE_MANAGERS.includes(actor.role);
+  return (
+    complaint.assigneeId === actor.id || isCommitteeMember || CASE_MANAGERS.includes(actor.role)
+  );
 }
 
 function isCaseAction(value: string | null): value is CaseAction {

@@ -47,6 +47,11 @@ export class CreateCategoryDto {
   @IsBoolean()
   isSensitive?: boolean;
 
+  @ApiPropertyOptional({ default: false, description: 'Usually handled by a committee' })
+  @IsOptional()
+  @IsBoolean()
+  committeeByDefault?: boolean;
+
   @ApiPropertyOptional({ description: 'Lower numbers are listed first' })
   @IsOptional()
   @IsInt()
@@ -75,6 +80,11 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsBoolean()
   isSensitive?: boolean;
+
+  @ApiPropertyOptional({ description: 'Usually handled by a committee' })
+  @IsOptional()
+  @IsBoolean()
+  committeeByDefault?: boolean;
 
   @ApiPropertyOptional({ description: 'false hides it from the public form; complaints keep it' })
   @IsOptional()

@@ -37,9 +37,12 @@ const complaint = {
       id: 'tip-bribery',
       name: { en: 'Asking for or accepting a bribe', am: null },
       isSensitive: true,
+      committeeByDefault: false,
     },
   ],
   otherTipType: null,
+  committeeSize: 0,
+  isCommitteeMember: false,
   workUnit: { id: 'wu-finance', name: { en: 'Finance and Procurement', am: null } },
 };
 
@@ -218,6 +221,9 @@ describe('complaints inbox', () => {
         allowedActions: ['register', 'reject', 'mark_duplicate'],
         canAddNote: true,
         canAddFiles: false,
+        committee: [],
+        canGiveOpinion: false,
+        isCommitteeMember: false,
         infoRequest: null,
         replies: [],
         history: [

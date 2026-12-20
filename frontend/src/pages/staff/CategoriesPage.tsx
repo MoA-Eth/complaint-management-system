@@ -51,6 +51,9 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
   const [nameEn, setNameEn] = useState(existing?.name.en ?? '');
   const [nameAm, setNameAm] = useState(existing?.name.am ?? '');
   const [isSensitive, setIsSensitive] = useState(existing?.isSensitive ?? false);
+  const [committeeByDefault, setCommitteeByDefault] = useState(
+    existing?.committeeByDefault ?? false,
+  );
   const [sortOrder, setSortOrder] = useState(String(existing?.sortOrder ?? 0));
   const [errors, setErrors] = useState<SummaryError[]>([]);
 
@@ -73,6 +76,7 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
       nameEn: nameEn.trim(),
       nameAm: nameAm.trim() || null,
       isSensitive,
+      committeeByDefault,
       sortOrder: order,
     };
     save.mutate(
@@ -145,6 +149,12 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
         checked={isSensitive}
         onChange={setIsSensitive}
       />
+      <Checkbox
+        id="cat-committee"
+        label={t('categories.committeeLabel')}
+        checked={committeeByDefault}
+        onChange={setCommitteeByDefault}
+      />
       {existing && (
         <p className="text-ink-muted -mt-4 mb-6 text-sm">
           {t('categories.code', { code: existing.code })}
@@ -188,6 +198,7 @@ function Row({
           )}
           {hiddenByParent && category.isActive && <Tag>{t('categories.hiddenByParent')}</Tag>}
           {category.isSensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
+          {category.committeeByDefault && <Tag>{t('committee.committee')}</Tag>}
         </span>
       </td>
       <td className={`${tdClass} text-right tabular-nums`}>

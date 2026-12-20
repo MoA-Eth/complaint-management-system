@@ -19,7 +19,12 @@ import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorator
 import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
-import { AddNoteDto, CaseActionDto, SetPriorityDto } from './dto/case-action.dto.js';
+import {
+  AddNoteDto,
+  CaseActionDto,
+  GiveOpinionDto,
+  SetPriorityDto,
+} from './dto/case-action.dto.js';
 import type { UploadedEvidence } from './complaints.service.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
@@ -28,6 +33,7 @@ import type {
   StaffComplaintDetail,
   StaffComplaintListItem,
   StaffPersonRef,
+  CommitteeCandidate,
 } from './dto/staff-complaint-views.js';
 import { StaffComplaintsService } from './staff-complaints.service.js';
 
@@ -53,6 +59,12 @@ export class StaffComplaintsController {
   @ApiOperation({ summary: 'Active investigators a case can be assigned to' })
   assignees(): Promise<StaffPersonRef[]> {
     return this.complaints.assignees();
+  }
+
+  @Get('committee-candidates')
+  @ApiOperation({ summary: 'Active investigators and auditors who can sit on a case committee' })
+  committeeCandidates(): Promise<CommitteeCandidate[]> {
+    return this.complaints.committeeCandidates();
   }
 
   @Get(':id')
@@ -100,6 +112,20 @@ export class StaffComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     return this.complaints.addNote(id, dto.body, actor, meta);
+  }
+
+  @Post(':id/opinion')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "A committee member's opinion on the case (agree, with conditions, or not)",
+  })
+  giveOpinion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GiveOpinionDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.complaints.giveOpinion(id, dto, actor, meta);
   }
 
   @Post(':id/attachments')

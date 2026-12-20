@@ -10,11 +10,15 @@ import {
   IsUUID,
   Length,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { StaffRole } from '../../../generated/prisma/index.js';
 import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+/** Blank becomes null, so a title can be cleared. */
+const trimToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
 
 export class CreateUserDto {
   @ApiProperty({ example: 'abebe.kebede@moa.gov.et' })
@@ -32,6 +36,14 @@ export class CreateUserDto {
   @ApiProperty({ enum: StaffRole })
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role: StaffRole;
+
+  @ApiPropertyOptional({ description: 'Position, e.g. "Legal officer"', nullable: true })
+  @IsOptional()
+  @Transform(trimToNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(80, { message: 'The job title must be 80 characters or fewer' })
+  jobTitle?: string | null;
 
   @ApiPropertyOptional({
     description: 'Required for investigators; ignored for other roles',
@@ -54,6 +66,14 @@ export class UpdateUserDto {
   @IsOptional()
   @IsEnum(StaffRole, { message: 'Choose a role' })
   role?: StaffRole;
+
+  @ApiPropertyOptional({ description: 'Position, e.g. "Legal officer"', nullable: true })
+  @IsOptional()
+  @Transform(trimToNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(80, { message: 'The job title must be 80 characters or fewer' })
+  jobTitle?: string | null;
 
   @ApiPropertyOptional({
     description: 'Required for investigators; ignored for other roles',

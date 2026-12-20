@@ -196,6 +196,8 @@ model Complaint {
   /// What the investigator asked the complainant for, shown on the tracking page while waiting.
   infoRequest       String?            @map("info_request") @db.VarChar(2000)
   replies           ComplainantReply[]
+  /// The committee working with the assignee (the lead), when the case has one (US-016).
+  members           ComplaintMember[]
   notifications     Notification[]
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -271,6 +273,37 @@ model ComplainantReply {
 /**
  * Internal notes on a case, never shown to the complainant (BR-08).
  */
+// A committee member's conclusion after their review.
+enum CommitteeOpinion {
+  AGREE
+  AGREE_WITH_CONDITIONS
+  DISAGREE
+
+  @@map("committee_opinion")
+}
+
+// Committee members on a case (US-016): investigators, legal officers or auditors who work with
+// the assignee, who leads. Members can read the case, add notes and files; only the lead and
+// officers move it through the workflow.
+model ComplaintMember {
+  complaintId String            @map("complaint_id") @db.Uuid
+  complaint   Complaint         @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  staffId     String            @map("staff_id") @db.Uuid
+  staff       StaffUser         @relation("CommitteeMember", fields: [staffId], references: [id], onDelete: Restrict)
+  addedById   String            @map("added_by_id") @db.Uuid
+  addedBy     StaffUser         @relation("CommitteeAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The member's sign-off; null until given. Can change until the case is decided.
+  opinion     CommitteeOpinion?
+  /// Why; required unless they simply agree.
+  opinionNote String?           @map("opinion_note") @db.VarChar(2000)
+  opinionAt   DateTime?         @map("opinion_at") @db.Timestamptz(3)
+
+  @@id([complaintId, staffId])
+  @@index([staffId])
+  @@map("complaint_member")
+}
+
 model ComplaintNote {
   id          String    @id @default(uuid(7)) @db.Uuid
   complaintId String    @map("complaint_id") @db.Uuid

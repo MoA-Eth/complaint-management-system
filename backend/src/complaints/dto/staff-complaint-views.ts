@@ -15,6 +15,8 @@ export interface StaffTipTypeRef {
   id: string;
   name: LocalizedName;
   isSensitive: boolean;
+  /** Usually handled by a committee. */
+  committeeByDefault: boolean;
 }
 
 export interface StaffWorkUnitRef {
@@ -47,11 +49,28 @@ export interface StaffComplaintListItem {
   slaPaused: boolean;
   /** When an open case was escalated for passing its target date. */
   escalatedAt: string | null;
+  /** Committee members besides the assignee; 0 when one person handles it. */
+  committeeSize: number;
+  /** The signed-in person sits on this case's committee. */
+  isCommitteeMember: boolean;
 }
 
 export interface StaffPersonRef {
   id: string;
   name: string;
+}
+
+/** A committee member on a case, with their sign-off once given. */
+export interface CommitteeMemberView extends CommitteeCandidate {
+  opinion: 'AGREE' | 'AGREE_WITH_CONDITIONS' | 'DISAGREE' | null;
+  opinionNote: string | null;
+  opinionAt: string | null;
+}
+
+/** Someone who can serve on a case committee, with what they do. */
+export interface CommitteeCandidate extends StaffPersonRef {
+  role: 'INVESTIGATOR' | 'AUDITOR';
+  jobTitle: string | null;
 }
 
 /** An internal note; never shown to the complainant (BR-08). */
@@ -140,6 +159,12 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   /** The workflow steps this user can take now. */
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  /** The committee working with the assignee (US-016); empty when one person handles it. */
+  committee: CommitteeMemberView[];
+  /** This user is on the case committee. */
+  isCommitteeMember: boolean;
+  /** This user is on the committee and may give or change their opinion now. */
+  canGiveOpinion: boolean;
   /** May add investigation files now. */
   canAddFiles: boolean;
   /** Officers and administrators, on a registered case that is still open. */

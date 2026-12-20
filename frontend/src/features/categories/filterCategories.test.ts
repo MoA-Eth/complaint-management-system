@@ -12,6 +12,7 @@ function category(
     code,
     name: { en, am: null },
     isSensitive: false,
+    committeeByDefault: false,
     isActive: true,
     sortOrder: 0,
     complaintCount: 0,

@@ -16,6 +16,8 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffUser['role'];
+  /** Position, e.g. "Legal officer". */
+  jobTitle: string | null;
   /** Investigators' work unit. */
   workUnitId: string | null;
   isActive: boolean;
@@ -38,6 +40,7 @@ const toItem = (user: StaffUser, now = new Date()): UserListItem => ({
   email: user.email,
   fullName: user.fullName,
   role: user.role,
+  jobTitle: user.jobTitle,
   workUnitId: user.workUnitId,
   isActive: user.isActive,
   mustChangePassword: user.mustChangePassword,
@@ -123,6 +126,7 @@ export class UsersService {
             email,
             fullName: dto.fullName,
             role: dto.role,
+            jobTitle: dto.jobTitle ?? null,
             workUnitId,
             passwordHash,
             mustChangePassword: true,
@@ -134,7 +138,13 @@ export class UsersService {
           action: 'user.created',
           entityType: 'staff_user',
           entityId: created.id,
-          after: { email, fullName: dto.fullName, role: dto.role, workUnitId },
+          after: {
+            email,
+            fullName: dto.fullName,
+            role: dto.role,
+            jobTitle: dto.jobTitle ?? '',
+            workUnitId,
+          },
           meta,
         });
         return created;
@@ -191,6 +201,11 @@ export class UsersService {
         changes.fullName = dto.fullName;
         before.fullName = user.fullName;
         after.fullName = dto.fullName;
+      }
+      if (dto.jobTitle !== undefined && dto.jobTitle !== user.jobTitle) {
+        changes.jobTitle = dto.jobTitle;
+        before.jobTitle = user.jobTitle ?? '';
+        after.jobTitle = dto.jobTitle ?? '';
       }
       if (roleChanges && dto.role) {
         changes.role = dto.role;

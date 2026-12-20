@@ -29,6 +29,7 @@ import {
   CASE_READERS,
   DASHBOARD_ROLES,
   EXECUTIVES,
+  hasCommitteeMenu,
 } from '@/features/staff/permissions';
 import type { StaffRole } from '@/api/auth';
 import { isRecord } from '@/lib/guards';
@@ -98,6 +99,16 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
         : []),
       ...(CASE_READERS.includes(user.role)
         ? [{ to: '/app/complaints', label: t(casesLabelKey(user.role)), icon: 'inbox' as const }]
+        : []),
+      ...(hasCommitteeMenu(user.role)
+        ? [
+            {
+              to: '/app/complaints',
+              search: 'assignee=me',
+              label: t('staffNav.myCommitteeCases'),
+              icon: 'check' as const,
+            },
+          ]
         : []),
       ...(DASHBOARD_ROLES.includes(user.role)
         ? [{ to: '/app/reports', label: t('staffNav.reports'), icon: 'report' as const }]

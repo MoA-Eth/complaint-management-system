@@ -13,6 +13,8 @@ export interface AdminCategory {
   code: string;
   name: LocalizedName;
   isSensitive: boolean;
+  /** Usually handled by a committee (US-016). */
+  committeeByDefault: boolean;
   isActive: boolean;
   sortOrder: number;
   /** Reports naming it as a category, including through its subcategories. */
@@ -54,6 +56,7 @@ export class CategoryAdminService {
       code: category.code,
       name: { en: category.nameEn, am: category.nameAm },
       isSensitive: category.isSensitive,
+      committeeByDefault: category.committeeByDefault,
       isActive: category.isActive,
       sortOrder: category.sortOrder,
       complaintCount: countById.get(category.id) ?? 0,
@@ -106,6 +109,7 @@ export class CategoryAdminService {
           nameEn: dto.nameEn,
           nameAm: dto.nameAm ?? null,
           isSensitive: dto.isSensitive ?? false,
+          committeeByDefault: dto.committeeByDefault ?? false,
           sortOrder: dto.sortOrder ?? 0,
         },
       });
@@ -132,6 +136,7 @@ export class CategoryAdminService {
       if (dto.nameEn !== undefined) data.nameEn = dto.nameEn;
       if (dto.nameAm !== undefined) data.nameAm = dto.nameAm;
       if (dto.isSensitive !== undefined) data.isSensitive = dto.isSensitive;
+      if (dto.committeeByDefault !== undefined) data.committeeByDefault = dto.committeeByDefault;
       if (dto.isActive !== undefined) data.isActive = dto.isActive;
       if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
 
@@ -161,6 +166,7 @@ const SNAPSHOT_FIELDS = [
   'nameEn',
   'nameAm',
   'isSensitive',
+  'committeeByDefault',
   'isActive',
   'sortOrder',
 ] as const;
@@ -171,6 +177,7 @@ function snapshot(category: Category): Pick<Category, (typeof SNAPSHOT_FIELDS)[n
     nameEn: category.nameEn,
     nameAm: category.nameAm,
     isSensitive: category.isSensitive,
+    committeeByDefault: category.committeeByDefault,
     isActive: category.isActive,
     sortOrder: category.sortOrder,
   };

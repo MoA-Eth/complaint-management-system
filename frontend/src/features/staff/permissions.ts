@@ -9,6 +9,11 @@ export const AUDIT_LOG_ROLES: StaffRole[] = ['ADMIN', 'AUDITOR'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];
 /** Must belong to a work unit. */
 export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];
+/** Can sit on a case committee (US-016). Investigators find those cases under My cases. */
+export const COMMITTEE_ROLES: StaffRole[] = ['INVESTIGATOR', 'AUDITOR'];
+/** Committee members who otherwise see every case: they get their own "My committee cases". */
+export const hasCommitteeMenu = (role: StaffRole) =>
+  COMMITTEE_ROLES.includes(role) && role !== 'INVESTIGATOR';
 
 /** Where a role lands after signing in: investigators straight to their cases. */
 export const homeFor = (role: StaffRole) =>

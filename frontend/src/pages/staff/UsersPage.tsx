@@ -141,10 +141,12 @@ const CREATE_FIELDS: Record<string, string> = {
   email: 'user-email',
   fullName: 'user-name',
   role: 'user-role',
+  jobTitle: 'user-title',
   workUnitId: 'user-unit',
 };
 const EDIT_FIELDS: Record<string, string> = {
   fullName: 'edit-name',
+  jobTitle: 'edit-title',
   workUnitId: 'edit-unit',
 };
 
@@ -177,6 +179,7 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
   const create = useCreateUser();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
   const [role, setRole] = useState<StaffRole | null>(null);
   const [workUnitId, setWorkUnitId] = useState<string | null>(null);
   const [errors, setErrors] = useState<SummaryError[]>([]);
@@ -203,6 +206,7 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
       {
         email: email.trim(),
         fullName: fullName.trim(),
+        jobTitle: jobTitle.trim() || null,
         role,
         workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
       },
@@ -240,6 +244,17 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
         error={fieldError('user-email')}
       />
       <RolePicker id="user-role" value={role} onChange={setRole} error={fieldError('user-role')} />
+      <TextField
+        id="user-title"
+        label={t('users.jobTitle')}
+        hint={t('users.jobTitleHint')}
+        optional
+        value={jobTitle}
+        onChange={setJobTitle}
+        maxLength={80}
+        autoComplete="off"
+        error={fieldError('user-title')}
+      />
       <WorkUnitPicker
         id="user-unit"
         role={role}
@@ -266,6 +281,7 @@ function EditUserForm({
   const { t } = useTranslation();
   const update = useUpdateUser();
   const [fullName, setFullName] = useState(user.fullName);
+  const [jobTitle, setJobTitle] = useState(user.jobTitle ?? '');
   const [role, setRole] = useState<StaffRole>(user.role);
   const [workUnitId, setWorkUnitId] = useState<string | null>(user.workUnitId);
   const [isActive, setIsActive] = useState(user.isActive);
@@ -288,6 +304,7 @@ function EditUserForm({
       {
         id: user.id,
         fullName: fullName.trim(),
+        jobTitle: jobTitle.trim() || null,
         role,
         workUnitId: UNIT_ROLES.includes(role) ? workUnitId : null,
         isActive,
@@ -313,6 +330,17 @@ function EditUserForm({
         onChange={setFullName}
         autoComplete="off"
         error={errors.find((x) => x.id === 'edit-name')?.message}
+      />
+      <TextField
+        id="edit-title"
+        label={t('users.jobTitle')}
+        hint={t('users.jobTitleHint')}
+        optional
+        value={jobTitle}
+        onChange={setJobTitle}
+        maxLength={80}
+        autoComplete="off"
+        error={errors.find((x) => x.id === 'edit-title')?.message}
       />
       {isSelf ? (
         <p className="bg-surface-muted text-ink-muted mb-6 rounded-[var(--radius-control)] px-4 py-3">
@@ -518,6 +546,9 @@ export function UsersPage() {
                     </td>
                     <td className={tdClass}>
                       {t(`roles.${user.role}`)}
+                      {user.jobTitle && (
+                        <span className="text-ink-muted block text-sm">{user.jobTitle}</span>
+                      )}
                       {user.workUnitId && (
                         <span className="text-ink-muted block text-sm">
                           {unitName(user.workUnitId)}

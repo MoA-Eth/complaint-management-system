@@ -23,6 +23,7 @@ import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
+import { hasCommitteeMenu } from '@/features/staff/permissions';
 import { formatDateTime, localized } from '@/lib/format';
 import { DueDate, PriorityTag } from '@/features/cases/Priority';
 
@@ -55,6 +56,11 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
+      {complaint.isCommitteeMember ? (
+        <Tag tone="info">{t('committee.memberTag')}</Tag>
+      ) : (
+        complaint.committeeSize > 0 && <Tag>{t('committee.tag')}</Tag>
+      )}
       {sensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
       {complaint.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
     </span>
@@ -65,7 +71,8 @@ export function ComplaintsPage() {
   const { t, i18n } = useTranslation();
   const list = useListParams(FILTERS);
   const { filter, update } = list;
-  const isInvestigator = useMe().data?.user.role === 'INVESTIGATOR';
+  const role = useMe().data?.user.role;
+  const isInvestigator = role === 'INVESTIGATOR';
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -172,12 +179,26 @@ export function ComplaintsPage() {
   ];
   const chips = useFilterChips(toolbarFilters, { value: list.q, onRemove: list.clearSearch });
   const data = complaints.data;
+  // An auditor's own committee cases, from the menu.
+  const committeeView = role !== undefined && hasCommitteeMenu(role) && filter('assignee') === 'me';
 
   return (
     <>
       <PageHeader
-        title={isInvestigator ? t('staffNav.myCases') : t('complaints.title')}
-        description={isInvestigator ? t('complaints.leadInvestigator') : t('complaints.lead')}
+        title={
+          isInvestigator
+            ? t('staffNav.myCases')
+            : committeeView
+              ? t('staffNav.myCommitteeCases')
+              : t('complaints.title')
+        }
+        description={
+          isInvestigator
+            ? t('complaints.leadInvestigator')
+            : committeeView
+              ? t('complaints.leadCommittee')
+              : t('complaints.lead')
+        }
       />
 
       <PageToolbar

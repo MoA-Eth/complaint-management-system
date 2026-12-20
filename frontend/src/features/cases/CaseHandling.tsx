@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMe } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import {
   CASE_ACTIONS,
@@ -8,6 +9,11 @@ import {
   useAddNote,
   useAssignees,
   useCaseAction,
+  useCommitteeCandidates,
+  useGiveOpinion,
+  OPINIONS,
+  type CommitteeMemberView,
+  type Opinion,
   useSetPriority,
   type CaseAction,
   type DecisionAction,
@@ -16,7 +22,7 @@ import {
   type StaffComplaintDetail,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
-import { SmallButton } from '@/components/staff/controls';
+import { SmallButton, Tag } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
@@ -56,7 +62,8 @@ type Field =
   | 'priority'
   | 'outcome'
   | 'decisionActions'
-  | 'referredTo';
+  | 'referredTo'
+  | 'memberIds';
 const FIELDS: Record<string, Field> = {
   priority: 'priority',
   outcome: 'outcome',
@@ -64,6 +71,7 @@ const FIELDS: Record<string, Field> = {
   referredTo: 'referredTo',
   note: 'note',
   assigneeId: 'assigneeId',
+  memberIds: 'memberIds',
   summary: 'summary',
   response: 'response',
 };
@@ -93,6 +101,15 @@ function ActionForm({
   const [decisionActions, setDecisionActions] = useState<DecisionAction[]>([]);
   const referring = outcome === 'UPHELD' && decisionActions.includes('EXTERNAL_REFERRAL');
   const assignees = useAssignees(action === 'assign');
+  // One person or a committee (US-016). Starts on "Committee" when the case already has one or
+  // its category is usually handled by one.
+  const candidates = useCommitteeCandidates(action === 'assign');
+  const [handledBy, setHandledBy] = useState<'individual' | 'committee'>(
+    complaint.committee.length > 0 || complaint.tipTypes.some((c) => c.committeeByDefault)
+      ? 'committee'
+      : 'individual',
+  );
+  const [memberIds, setMemberIds] = useState<string[]>(complaint.committee.map((m) => m.id));
   const [priority, setPriority] = useState<Priority>(
     complaint.priority ?? suggestedPriority(complaint),
   );
@@ -106,8 +123,16 @@ function ActionForm({
     event.preventDefault();
     const found: Partial<Record<Field, string>> = {};
     if (noteNeeded && !values.note.trim()) found.note = t('caseActions.noteError');
+    const members =
+      action === 'assign' && handledBy === 'committee'
+        ? memberIds.filter((id) => id !== values.assigneeId)
+        : [];
     if (action === 'assign') {
       if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
+      if (handledBy === 'committee' && members.length === 0) {
+        found.memberIds = t('committee.membersError');
+      }
+      if (members.length > 9) found.memberIds = t('committee.tooMany');
     }
     if (action === 'register' && !priority) found.priority = t('priority.error');
     if (action === 'propose') {
@@ -132,7 +157,7 @@ function ActionForm({
       {
         action,
         note: values.note.trim() || undefined,
-        ...(action === 'assign' ? { assigneeId: values.assigneeId } : {}),
+        ...(action === 'assign' ? { assigneeId: values.assigneeId, memberIds: members } : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
         ...(['propose', 'reject', 'mark_duplicate', 'decide', 'await_info'].includes(action)
@@ -211,6 +236,43 @@ function ActionForm({
           error={errors.assigneeId}
         />
       )}
+      {action === 'assign' && (
+        <RadioGroup
+          id="case-handledBy"
+          label={t('committee.handledBy')}
+          labelSize="normal"
+          options={[
+            { value: 'individual', label: t('committee.individual') },
+            {
+              value: 'committee',
+              label: t('committee.committee'),
+              hint: t('committee.committeeHint'),
+              reveal: (
+                <CheckboxGroup
+                  id="case-memberIds"
+                  label={t('committee.members')}
+                  hint={t('committee.membersHint')}
+                  labelSize="normal"
+                  options={(candidates.data ?? [])
+                    .filter((person) => person.id !== values.assigneeId)
+                    .map((person) => ({
+                      value: person.id,
+                      label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
+                    }))}
+                  value={memberIds}
+                  onChange={setMemberIds}
+                  error={errors.memberIds}
+                />
+              ),
+            },
+          ]}
+          value={handledBy}
+          onChange={(value) => setHandledBy(value === 'committee' ? 'committee' : 'individual')}
+        />
+      )}
+
+      {(action === 'propose' || action === 'forward' || action === 'decide') &&
+        complaint.committee.length > 0 && <CommitteeNotice committee={complaint.committee} />}
 
       {action === 'propose' && (
         <>
@@ -466,9 +528,39 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           </dd>
         </div>
         <div>
-          <dt className="text-ink-muted text-sm">{t('caseView.assignee')}</dt>
+          <dt className="text-ink-muted text-sm">
+            {complaint.committee.length > 0 ? t('committee.lead') : t('caseView.assignee')}
+          </dt>
           <dd>{complaint.assignee?.name ?? t('caseView.notAssigned')}</dd>
         </div>
+        {complaint.committee.length > 0 && (
+          <div>
+            <dt className="text-ink-muted text-sm">{t('committee.committee')}</dt>
+            <dd>
+              <ul>
+                {complaint.committee.map((member) => (
+                  <li key={member.id} className="mb-2">
+                    {member.name}{' '}
+                    <span className="text-ink-muted text-sm">
+                      {member.jobTitle ?? t(`roles.${member.role}`)}
+                    </span>
+                    <span className="block">
+                      <OpinionTag opinion={member.opinion} />
+                    </span>
+                    {member.opinionNote && (
+                      <span className="text-ink-muted block text-sm break-words whitespace-pre-wrap">
+                        {member.opinionNote}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {complaint.isCommitteeMember && (
+                <p className="text-ink-muted mt-1 text-sm">{t('committee.youAreMember')}</p>
+              )}
+            </dd>
+          </div>
+        )}
         {complaint.escalatedAt && (
           <div>
             <dd className="text-error font-semibold">
@@ -649,6 +741,114 @@ export function CaseReplies({ complaint }: { complaint: StaffComplaintDetail }) 
 }
 
 /** Internal notes, oldest first, with a box to add one. Never shown to the complainant. */
+const OPINION_TONE = {
+  AGREE: 'success',
+  AGREE_WITH_CONDITIONS: 'warning',
+  DISAGREE: 'danger',
+} as const;
+
+function OpinionTag({ opinion }: { opinion: Opinion | null }) {
+  const { t } = useTranslation();
+  if (!opinion) return <Tag>{t('committee.waiting')}</Tag>;
+  return <Tag tone={OPINION_TONE[opinion]}>{t(`committee.opinion.${opinion}`)}</Tag>;
+}
+
+/** Before a resolution goes forward: who has not given an opinion, and who disagrees. */
+function CommitteeNotice({ committee }: { committee: CommitteeMemberView[] }) {
+  const { t } = useTranslation();
+  const waiting = committee.filter((m) => !m.opinion).map((m) => m.name);
+  const disagree = committee.filter((m) => m.opinion === 'DISAGREE').map((m) => m.name);
+  const conditions = committee
+    .filter((m) => m.opinion === 'AGREE_WITH_CONDITIONS')
+    .map((m) => m.name);
+  const allAgree = waiting.length === 0 && disagree.length === 0 && conditions.length === 0;
+  return (
+    <div
+      className={`mb-4 rounded-[var(--radius-control)] border-l-4 px-4 py-3 ${
+        allAgree ? 'border-logo-green bg-surface-muted' : 'border-logo-yellow bg-surface-muted'
+      }`}
+    >
+      <p className="font-semibold">{t('committee.noticeTitle')}</p>
+      {allAgree && <p>{t('committee.allAgree')}</p>}
+      {waiting.length > 0 && <p>{t('committee.waitingFor', { names: waiting.join(', ') })}</p>}
+      {conditions.length > 0 && (
+        <p>{t('committee.withConditions', { names: conditions.join(', ') })}</p>
+      )}
+      {disagree.length > 0 && (
+        <p className="text-error font-semibold">
+          {t('committee.disagrees', { names: disagree.join(', ') })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A committee member's sign-off (agree, with conditions, or not), changeable until decided. */
+export function CommitteeOpinionForm({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t } = useTranslation();
+  const give = useGiveOpinion(complaint.id);
+  const myId = useMe().data?.user.id;
+  const mine = complaint.committee.find((m) => m.id === myId);
+  const [opinion, setOpinion] = useState<Opinion | null>(mine?.opinion ?? null);
+  const [note, setNote] = useState(mine?.opinionNote ?? '');
+  const [errors, setErrors] = useState<{ opinion?: string; note?: string }>({});
+  if (!complaint.canGiveOpinion) return null;
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const found: { opinion?: string; note?: string } = {};
+    if (!opinion) found.opinion = t('committee.opinionError');
+    if (opinion && opinion !== 'AGREE' && !note.trim()) found.note = t('committee.reasonError');
+    setErrors(found);
+    if (!opinion || Object.keys(found).length > 0) return;
+    give.mutate(
+      { opinion, note: note.trim() || undefined },
+      {
+        onSuccess: () => toast.success(t('committee.saved')),
+        onError: (failed) => setErrors({ note: errorMessage(t, failed) }),
+      },
+    );
+  };
+
+  return (
+    <section
+      aria-labelledby="committee-opinion"
+      className="border-line-soft mb-8 rounded-[var(--radius-card)] border p-4"
+    >
+      <h2 id="committee-opinion" className="mb-1 text-lg font-bold">
+        {t('committee.yourOpinion')}
+      </h2>
+      <p className="text-ink-muted mb-3 text-sm">{t('committee.yourOpinionLead')}</p>
+      <form noValidate onSubmit={onSubmit}>
+        <RadioGroup
+          id="committee-opinion-choice"
+          label={t('committee.opinionLabel')}
+          labelSize="normal"
+          options={OPINIONS.map((value) => ({ value, label: t(`committee.opinion.${value}`) }))}
+          value={opinion}
+          onChange={(value) => setOpinion(OPINIONS.find((o) => o === value) ?? null)}
+          error={errors.opinion}
+        />
+        <TextField
+          id="committee-opinion-note"
+          label={t('committee.reason')}
+          hint={t('committee.reasonHint')}
+          optional={opinion === 'AGREE'}
+          value={note}
+          onChange={setNote}
+          multiline
+          rows={3}
+          maxLength={2000}
+          error={errors.note}
+        />
+        <SmallButton type="submit" variant="primary" isDisabled={give.isPending}>
+          {mine?.opinion ? t('committee.update') : t('committee.submit')}
+        </SmallButton>
+      </form>
+    </section>
+  );
+}
+
 export function CaseNotes({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t, i18n } = useTranslation();
   const add = useAddNote(complaint.id);

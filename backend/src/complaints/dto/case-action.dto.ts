@@ -10,9 +10,17 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { DecisionAction, DecisionOutcome, Priority } from '../../../generated/prisma/index.js';
+import {
+  CommitteeOpinion,
+  DecisionAction,
+  DecisionOutcome,
+  Priority,
+} from '../../../generated/prisma/index.js';
 import { trimOrUndefined } from '../../common/paging.js';
 import { CASE_ACTIONS, type CaseAction } from '../workflow.js';
+
+/** Members besides the lead; a committee is at most ten people. */
+export const MAX_COMMITTEE_MEMBERS = 9;
 
 export class SetPriorityDto {
   @ApiProperty({ enum: Priority })
@@ -36,6 +44,20 @@ export class CaseActionDto {
   @IsOptional()
   @IsUUID('all', { message: 'Choose who will investigate' })
   assigneeId?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'assign: committee members besides the lead (investigators or auditors); ' +
+      'leave out or empty when one person handles the case',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_COMMITTEE_MEMBERS, {
+    message: `A committee has at most ${MAX_COMMITTEE_MEMBERS + 1} people, including the lead`,
+  })
+  @IsUUID('all', { each: true, message: 'Choose committee members from the list' })
+  memberIds?: string[];
 
   @ApiPropertyOptional({ enum: Priority, description: 'register: the case priority' })
   @IsOptional()
@@ -82,6 +104,19 @@ export class CaseActionDto {
   @IsString()
   @MaxLength(300)
   referredTo?: string;
+}
+
+export class GiveOpinionDto {
+  @ApiProperty({ enum: CommitteeOpinion })
+  @IsEnum(CommitteeOpinion, { message: 'Choose your opinion' })
+  opinion: CommitteeOpinion;
+
+  @ApiPropertyOptional({ description: 'Why; required unless you simply agree' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(2000)
+  note?: string;
 }
 
 export class AddNoteDto {

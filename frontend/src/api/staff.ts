@@ -109,6 +109,21 @@ export interface StaffTipTypeRef {
   id: string;
   name: LocalizedName;
   isSensitive: boolean;
+  /** Usually handled by a committee. */
+  committeeByDefault: boolean;
+}
+
+/** Someone who can sit on a case committee. */
+export interface CommitteeCandidate extends StaffPersonRef {
+  role: 'INVESTIGATOR' | 'AUDITOR';
+  jobTitle: string | null;
+}
+
+/** A committee member on a case, with their sign-off once given. */
+export interface CommitteeMemberView extends CommitteeCandidate {
+  opinion: 'AGREE' | 'AGREE_WITH_CONDITIONS' | 'DISAGREE' | null;
+  opinionNote: string | null;
+  opinionAt: string | null;
 }
 
 export interface StaffWorkUnitRef {
@@ -139,6 +154,10 @@ export interface StaffComplaintListItem {
   slaPaused: boolean;
   /** When an open case was escalated for passing its target date. */
   escalatedAt: string | null;
+  /** Committee members besides the assignee; 0 when one person handles it. */
+  committeeSize: number;
+  /** The signed-in person sits on this case's committee. */
+  isCommitteeMember: boolean;
 }
 
 export const PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
@@ -267,6 +286,11 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   notes: CaseNote[];
   allowedActions: CaseAction[];
   canAddNote: boolean;
+  /** The committee working with the assignee; empty when one person handles it. */
+  committee: CommitteeMemberView[];
+  isCommitteeMember: boolean;
+  /** On the committee and may give or change their opinion now. */
+  canGiveOpinion: boolean;
   /** May add investigation files now. */
   canAddFiles: boolean;
   canSetPriority: boolean;
@@ -379,6 +403,8 @@ export interface CaseActionBody {
   note?: string;
   workUnitId?: string;
   assigneeId?: string;
+  /** assign: committee members besides the lead; empty for one person. */
+  memberIds?: string[];
   priority?: Priority;
   summary?: string;
   response?: string;
@@ -428,6 +454,28 @@ export function useAddNote(id: string) {
   return useMutation({
     mutationFn: (body: string) =>
       api.post<void>(`/staff/complaints/${encodeURIComponent(id)}/notes`, { body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
+  });
+}
+
+/** Active investigators (including legal officers) and auditors. */
+export function useCommitteeCandidates(enabled = true) {
+  return useQuery({
+    queryKey: ['staff', 'committee-candidates'],
+    queryFn: () => api.get<CommitteeCandidate[]>('/staff/complaints/committee-candidates'),
+    enabled,
+  });
+}
+
+export const OPINIONS = ['AGREE', 'AGREE_WITH_CONDITIONS', 'DISAGREE'] as const;
+export type Opinion = (typeof OPINIONS)[number];
+
+/** A committee member's sign-off; the case is fetched again afterwards. */
+export function useGiveOpinion(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { opinion: Opinion; note?: string }) =>
+      api.post<void>(`/staff/complaints/${encodeURIComponent(id)}/opinion`, body),
     onSuccess: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
   });
 }
@@ -488,6 +536,8 @@ export interface UserListItem {
   email: string;
   fullName: string;
   role: StaffRole;
+  /** Position, e.g. "Legal officer". */
+  jobTitle: string | null;
   workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
@@ -553,6 +603,7 @@ export function useCreateUser() {
       email: string;
       fullName: string;
       role: StaffRole;
+      jobTitle?: string | null;
       workUnitId?: string | null;
     }) => api.post<UserWithTemporaryPassword>('/staff/users', body),
     onSuccess: () => client.invalidateQueries({ queryKey: USERS_KEY }),
@@ -569,6 +620,7 @@ export function useUpdateUser() {
       id: string;
       fullName?: string;
       role?: StaffRole;
+      jobTitle?: string | null;
       workUnitId?: string | null;
       isActive?: boolean;
     }) => api.patch<UserListItem>(`/staff/users/${id}`, body),
@@ -592,6 +644,7 @@ export interface AdminCategory {
   code: string;
   name: LocalizedName;
   isSensitive: boolean;
+  committeeByDefault: boolean;
   isActive: boolean;
   sortOrder: number;
   complaintCount: number;
@@ -611,6 +664,7 @@ export interface CategoryInput {
   nameEn: string;
   nameAm: string | null;
   isSensitive: boolean;
+  committeeByDefault: boolean;
   sortOrder: number;
 }
 

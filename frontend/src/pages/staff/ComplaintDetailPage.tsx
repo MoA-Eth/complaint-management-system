@@ -22,6 +22,7 @@ import {
   CaseHandling,
   CaseNotes,
   CaseReplies,
+  CommitteeOpinionForm,
   CaseResolution,
 } from '@/features/cases/CaseHandling';
 import { isOneOf, isRecord } from '@/lib/guards';
@@ -178,6 +179,7 @@ export function ComplaintDetailPage() {
         <div className="min-w-0">
           <CaseResolution complaint={c} />
           <CaseReplies complaint={c} />
+          <CommitteeOpinionForm complaint={c} />
           <CaseNotes complaint={c} />
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
           <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
