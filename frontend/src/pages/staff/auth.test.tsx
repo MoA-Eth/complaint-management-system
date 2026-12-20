@@ -188,7 +188,7 @@ describe('side menu and roles', () => {
     expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
     await user.click(chevron);
     expect(chevron).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Users and roles', 'Complaint types']) {
+    for (const name of ['Users and roles', 'Complaint categories']) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
     await user.click(chevron);
@@ -204,7 +204,7 @@ describe('side menu and roles', () => {
       'aria-expanded',
       'true',
     );
-    expect(menu.getByRole('link', { name: 'Complaint types' })).toHaveAttribute(
+    expect(menu.getByRole('link', { name: 'Complaint categories' })).toHaveAttribute(
       'aria-current',
       'page',
     );

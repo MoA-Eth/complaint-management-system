@@ -15,7 +15,7 @@ export interface AdminCategory {
   isSensitive: boolean;
   isActive: boolean;
   sortOrder: number;
-  /** Reports naming it as a tip type, including through its subcategories. */
+  /** Reports naming it as a category, including through its subcategories. */
   complaintCount: number;
   children: AdminCategory[];
 }

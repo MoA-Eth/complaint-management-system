@@ -69,14 +69,14 @@ const BirrAmount = () =>
   });
 
 /**
- * A complaint on the corruption and maladministration complaint form (FR-001). Property comments give
+ * A complaint on the corruption and misconduct complaint form (FR-001). Property comments give
  * the form's question numbers. Sent as the `report` field of a multipart request, next to the
  * evidence files.
  */
 export class SubmitComplaintDto {
   // 1.1 Basic information
 
-  @ApiProperty({ type: [String], format: 'uuid', description: 'Q1: tip types (categories)' })
+  @ApiProperty({ type: [String], format: 'uuid', description: 'Q1: complaint categories' })
   @IsArray({ message: 'Choose what kind of wrongdoing this is' })
   @ArrayMaxSize(MAX_TIP_TYPES)
   @IsUUID('all', { each: true, message: 'Choose what kind of wrongdoing this is from the list' })

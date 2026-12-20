@@ -26,7 +26,7 @@ export interface ReportSummary {
     resolved: number;
     rejected: number;
     anonymous: number;
-    /** Name at least one tip type marked sensitive. */
+    /** Name at least one category marked sensitive. */
     sensitive: number;
   };
   /**
@@ -94,7 +94,7 @@ export class ReportsService {
       ['Resolved or closed', report.totals.resolved],
       ['Rejected', report.totals.rejected],
       ['Anonymous', report.totals.anonymous],
-      ['Sensitive tip types', report.totals.sensitive],
+      ['Sensitive categories', report.totals.sensitive],
       ['Average days to close', report.averageDaysToClose ?? ''],
       ['Generated at (UTC)', report.generatedAt],
     ];

@@ -28,7 +28,7 @@ export interface DashboardSummary {
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: ComplaintChannel; count: number }[];
   /**
-   * Complaint types. A report can name several, so these add up to more than the total.
+   * Complaint categories. A report can name several, so these add up to more than the total.
    * Reports described only under "Other" have a null categoryId.
    */
   byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];

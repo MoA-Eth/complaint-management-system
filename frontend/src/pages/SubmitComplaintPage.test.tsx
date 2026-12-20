@@ -51,7 +51,7 @@ async function fillValidAnonymousReport(user: User) {
 
 const submitButton = () => screen.getByRole('button', { name: 'Submit report' });
 
-describe('Report corruption or maladministration', () => {
+describe('Report corruption or misconduct', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('lists every problem at the top, focused, and links each one to its field', async () => {

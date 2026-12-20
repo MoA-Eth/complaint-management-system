@@ -34,7 +34,7 @@
   },
   "home": {
     "title": "Report corruption or misconduct",
-    "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or maladministration.",
+    "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or other misconduct.",
     "start": "Submit a complaint",
     "alreadyLink": "Check the status of a report",
     "howTitle": "How it works",
@@ -48,7 +48,7 @@
     "whatAction": "Submit a complaint"
   },
   "submit": {
-    "title": "Report corruption or maladministration",
+    "title": "Report corruption or misconduct",
     "lead": "Tell the Ministry about corruption, abuse of power or other misconduct. You can report anonymously, or give your name and phone number in confidence.",
     "basicsTitle": "1. About the complaint",
     "tipTypes": "What type of complaint is it?",
@@ -240,7 +240,7 @@
     "audit": "Audit log",
     "settings": "Settings",
     "users": "Users and roles",
-    "categories": "Complaint types",
+    "categories": "Complaint categories",
     "changePassword": "Change password",
     "signOut": "Sign out",
     "menu": "Menu",
@@ -304,7 +304,7 @@
     "backToSignIn": "Back to sign in"
   },
   "staffAuth": {
-    "headline": "Handle reports of corruption and maladministration",
+    "headline": "Handle reports of corruption and misconduct",
     "lead": "The Ministry of Agriculture complaints workspace: where officers review, assign and follow up every report.",
     "points": {
       "reports": {
@@ -360,7 +360,7 @@
     "resolved": "Resolved or closed",
     "rejected": "Rejected",
     "anonymous": "Anonymous",
-    "sensitive": "Sensitive tip types",
+    "sensitive": "Sensitive categories",
     "averageDays": "Average days to close",
     "days": "{{days}} days",
     "notYet": "None closed",
@@ -388,7 +388,7 @@
     "register": {
       "label": "Register",
       "title": "Register this complaint",
-      "body": "Confirms it is a report the Ministry will handle. Next, assign it to a department and an investigator.",
+      "body": "Confirms it is a report the Ministry will handle. Next, assign it to an investigator.",
       "confirm": "Register",
       "done": "Registered"
     },
@@ -499,7 +499,7 @@
     "byStatus": "By status",
     "byChannel": "By channel",
     "none": "No complaints yet.",
-    "byTipType": "By complaint type",
+    "byTipType": "By complaint category",
     "otherOnly": "Other (described by the reporter)",
     "byWorkUnit": "By department",
     "from": "Received from",
@@ -531,7 +531,7 @@
     "sensitive": "Sensitive",
     "anonymous": "Anonymous",
     "backToList": "Back to complaints",
-    "tipType": "Complaint type",
+    "tipType": "Complaint category",
     "workUnit": "Department"
   },
   "caseView": {
@@ -719,16 +719,16 @@
     "noneFound": "No users match your search."
   },
   "categories": {
-    "title": "Complaint types",
-    "lead": "The complaint types people choose from on the complaint form. A report can name several.",
-    "howItWorks": "Hiding a type removes it from the form; reports that already name it keep it. Sensitive types are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
-    "addTop": "Add a type",
-    "addTopTitle": "Add a complaint type",
+    "title": "Complaint categories",
+    "lead": "The complaint categories people choose from on the complaint form. A report can name several.",
+    "howItWorks": "Hiding a category removes it from the form; reports that already name it keep it. Sensitive categories are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
+    "addTop": "Add a category",
+    "addTopTitle": "Add a complaint category",
     "addSub": "Add subcategory",
     "addSubTitle": "Add a subcategory",
     "add": "Add",
     "edit": "Change",
-    "editTitle": "Change complaint type",
+    "editTitle": "Change complaint category",
     "save": "Save changes",
     "hide": "Hide",
     "show": "Show",
@@ -765,8 +765,8 @@
       "body": "Add officers and administrators, change roles, disable accounts and reset passwords."
     },
     "categories": {
-      "title": "Complaint types",
-      "body": "The complaint types reporters choose from (question 1), their Amharic names and which are sensitive."
+      "title": "Complaint categories",
+      "body": "The complaint categories reporters choose from (question 1), their Amharic names and which are sensitive."
     },
     "plannedTitle": "Coming next",
     "planned": {

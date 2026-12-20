@@ -24,7 +24,7 @@ export class DashboardQueryDto {
   @IsUUID()
   workUnitId?: string;
 
-  @ApiPropertyOptional({ description: 'Complaints that include this complaint type' })
+  @ApiPropertyOptional({ description: 'Complaints that include this complaint category' })
   @IsOptional()
   @Transform(trimOrUndefined)
   @IsUUID()
