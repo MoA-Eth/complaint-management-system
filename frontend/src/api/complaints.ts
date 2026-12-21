@@ -171,7 +171,11 @@ export function useCategories(kind: ReportKind) {
 export function useAllCategories() {
   const complaints = useCategories('COMPLAINT');
   const tips = useCategories('TIP');
-  const data = complaints.data && tips.data ? [...complaints.data, ...tips.data] : undefined;
+  // A category is listed once, even if both lists hold it.
+  const data =
+    complaints.data && tips.data
+      ? [...new Map([...complaints.data, ...tips.data].map((c) => [c.id, c] as const)).values()]
+      : undefined;
   return { data, isError: complaints.isError || tips.isError };
 }
 

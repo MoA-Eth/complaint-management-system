@@ -25,6 +25,7 @@ const dashboard = {
   byPriority: [],
   byStatus: [],
   byChannel: [],
+  byKind: [],
   byTipType: [],
   byWorkUnit: [],
   receivedPerDay: [],

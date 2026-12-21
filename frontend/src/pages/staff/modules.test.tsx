@@ -83,6 +83,7 @@ describe('dashboard', () => {
         byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],
         byChannel: [{ channel: 'WEB', count: 120 }],
+        byKind: [{ kind: 'TIP', count: 120 }],
         byTipType: [
           {
             categoryId: 'tip-bribery',
