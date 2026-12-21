@@ -46,7 +46,8 @@ describe('reports page', () => {
         name: 'Complaints received 1 December 2026 to 19 December 2026',
       }),
     ).toBeInTheDocument();
-    const tile = (label: string) => screen.getByText(label).parentElement!;
+    // The tiles' labels; the table below repeats them in header cells.
+    const tile = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!;
     expect(within(tile('Still open')).getByText('25')).toBeInTheDocument();
     expect(within(tile('Still open')).getByText('63% of received')).toBeInTheDocument();
     expect(within(tile('Average days to close')).getByText('4.5 days')).toBeInTheDocument();
