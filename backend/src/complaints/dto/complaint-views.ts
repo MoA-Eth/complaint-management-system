@@ -21,7 +21,7 @@ export interface PublicComplaintStatus {
   tipTypes: LocalizedName[];
   otherTipType: string | null;
   /** Where it happened (question 2). */
-  workUnit: LocalizedName;
+  workUnit: LocalizedName | null;
   /** The organization's response, once resolved (later release). */
   response: string | null;
   /** What we need from the complainant, while waiting for it; they can answer on the page. */

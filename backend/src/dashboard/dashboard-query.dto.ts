@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
-import { ComplaintChannel } from '../../generated/prisma/index.js';
+import { ComplaintChannel, ReportKind } from '../../generated/prisma/index.js';
 import { trimOrUndefined } from '../common/paging.js';
 
 /** Narrows every figure on the dashboard. All optional; none means all complaints. */
@@ -35,4 +35,10 @@ export class DashboardQueryDto {
   @Transform(trimOrUndefined)
   @IsEnum(ComplaintChannel)
   channel?: ComplaintChannel;
+
+  @ApiPropertyOptional({ enum: ReportKind, description: 'Only complaints, or only tips' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsEnum(ReportKind)
+  kind?: ReportKind;
 }

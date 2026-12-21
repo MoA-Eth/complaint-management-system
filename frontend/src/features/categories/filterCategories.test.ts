@@ -10,6 +10,7 @@ function category(
   return {
     id: code,
     code,
+    kind: 'COMPLAINT',
     name: { en, am: null },
     isSensitive: false,
     committeeByDefault: false,

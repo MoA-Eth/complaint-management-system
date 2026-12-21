@@ -19,6 +19,7 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { AddFiles } from '@/features/cases/AddFiles';
+import { KindTag } from '@/features/cases/KindTag';
 import { NewTrackingCode } from '@/features/cases/NewTrackingCode';
 import {
   CaseHandling,
@@ -158,7 +159,10 @@ export function ComplaintDetailPage() {
   const c = complaint.data;
   const lang = i18n.language;
   const notGiven = <span className="text-ink-muted">{t('caseView.notGiven')}</span>;
-  const yesNo = (value: boolean) => (value ? t('submit.yes') : t('submit.no'));
+  const notAnswered = <span className="text-ink-muted">{t('caseView.notAnswered')}</span>;
+  // Null: the reporter did not answer (a tip needs only its description).
+  const yesNo = (value: boolean | null) =>
+    value === null ? notAnswered : value ? t('submit.yes') : t('submit.no');
   const tipTypes = [
     ...c.tipTypes.map((type) => localized(type.name, lang)),
     ...(c.otherTipType ? [`${t('submit.otherTipType')}: ${c.otherTipType}`] : []),
@@ -180,6 +184,7 @@ export function ComplaintDetailPage() {
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusTag status={c.status} />
+          <KindTag kind={c.kind} />
           {c.tipTypes.some((type) => type.isSensitive) && (
             <Tag tone="danger">{t('complaints.sensitive')}</Tag>
           )}
@@ -202,7 +207,7 @@ export function ComplaintDetailPage() {
               {
                 key: 'workUnit',
                 label: t('caseView.workUnit'),
-                value: localized(c.workUnit.name, lang),
+                value: c.workUnit ? localized(c.workUnit.name, lang) : notAnswered,
               },
               {
                 key: 'occurredOn',
@@ -212,7 +217,7 @@ export function ComplaintDetailPage() {
               {
                 key: 'incidentStatus',
                 label: t('caseView.incidentStatus'),
-                value: t(`submit.incident.${c.incidentStatus}`),
+                value: c.incidentStatus ? t(`submit.incident.${c.incidentStatus}`) : notAnswered,
               },
               { key: 'suspects', label: t('caseView.suspects'), value: c.suspectNames ?? notGiven },
               {
@@ -241,7 +246,7 @@ export function ComplaintDetailPage() {
               {
                 key: 'evidence',
                 label: t('caseView.evidence'),
-                value: t(`submit.evidenceOption.${c.evidence}`),
+                value: c.evidence ? t(`submit.evidenceOption.${c.evidence}`) : notAnswered,
               },
               ...(c.evidenceNote
                 ? [
@@ -276,7 +281,7 @@ export function ComplaintDetailPage() {
                 label: t('caseView.reportedElsewhere'),
                 value: c.reportedElsewhere
                   ? (c.reportedElsewhereTo ?? t('submit.yes'))
-                  : t('submit.no'),
+                  : yesNo(c.reportedElsewhere),
               },
               {
                 key: 'conflict',

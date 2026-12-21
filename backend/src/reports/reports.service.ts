@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
+import type { ComplaintStatus, Prisma, ReportKind } from '../../generated/prisma/index.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { validationFailed } from '../common/validation.js';
 import { FINISHED_STATUSES } from '../complaints/sla.js';
@@ -12,7 +12,13 @@ export const MAX_REPORT_DAYS = 3 * 366;
 
 const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 
+const KIND_NAMES: Record<ReportKind, string> = {
+  COMPLAINT: 'Complaints',
+  TIP: 'Whistleblower tips',
+};
+
 const FILTER_NAMES: Record<(typeof REPORT_FILTERS)[number], string> = {
+  kind: 'Kind of report',
   tipTypeId: 'Category',
   workUnitId: 'Department',
   status: 'Status',
@@ -33,6 +39,9 @@ export interface ReportSummary {
   totals: {
     /** Received in the period. */
     received: number;
+    /** Of those, complaints about a service and whistleblower tips. */
+    complaints: number;
+    tips: number;
     /** Of those, not finished yet (as of now). */
     open: number;
     /** Of those, resolved or closed. */
@@ -71,28 +80,40 @@ export class ReportsService {
     if (query.priority) inPeriod.priority = query.priority;
     if (query.assigneeId) inPeriod.assigneeId = query.assigneeId;
     if (query.channel) inPeriod.channel = query.channel;
+    if (query.kind) inPeriod.kind = query.kind;
     const count = (where: Prisma.ComplaintWhereInput) =>
       this.prisma.complaint.count({ where: { AND: [inPeriod, where] } });
 
-    const [received, open, resolved, rejected, anonymous, sensitive, closedCases] =
-      await Promise.all([
-        count({}),
-        count({ status: { notIn: FINISHED_STATUSES } }),
-        count({ status: { in: RESOLVED } }),
-        count({ status: 'REJECTED' }),
-        count({ isAnonymous: true }),
-        count({
-          tipTypes: {
-            some: {
-              category: { OR: [{ isSensitive: true }, { parent: { isSensitive: true } }] },
-            },
+    const [
+      received,
+      complaints,
+      tips,
+      open,
+      resolved,
+      rejected,
+      anonymous,
+      sensitive,
+      closedCases,
+    ] = await Promise.all([
+      count({}),
+      count({ kind: 'COMPLAINT' }),
+      count({ kind: 'TIP' }),
+      count({ status: { notIn: FINISHED_STATUSES } }),
+      count({ status: { in: RESOLVED } }),
+      count({ status: 'REJECTED' }),
+      count({ isAnonymous: true }),
+      count({
+        tipTypes: {
+          some: {
+            category: { OR: [{ isSensitive: true }, { parent: { isSensitive: true } }] },
           },
-        }),
-        this.prisma.complaint.findMany({
-          where: { AND: [inPeriod, { status: { in: RESOLVED } }] },
-          select: { receivedAt: true, statusChangedAt: true },
-        }),
-      ]);
+        },
+      }),
+      this.prisma.complaint.findMany({
+        where: { AND: [inPeriod, { status: { in: RESOLVED } }] },
+        select: { receivedAt: true, statusChangedAt: true },
+      }),
+    ]);
 
     const averageDays =
       closedCases.length === 0
@@ -107,7 +128,7 @@ export class ReportsService {
       from,
       to,
       filters: await this.filterLabels(query),
-      totals: { received, open, resolved, rejected, anonymous, sensitive },
+      totals: { received, complaints, tips, open, resolved, rejected, anonymous, sensitive },
       averageDaysToClose: averageDays == null ? null : Math.round(averageDays * 10) / 10,
       generatedAt: now.toISOString(),
     };
@@ -130,6 +151,7 @@ export class ReportsService {
         : undefined,
     ]);
     const names: Record<(typeof REPORT_FILTERS)[number], string | undefined> = {
+      kind: query.kind && KIND_NAMES[query.kind],
       tipTypeId: category?.nameEn,
       workUnitId: unit?.nameEn,
       status: query.status,
@@ -150,6 +172,8 @@ export class ReportsService {
       ['Period to', report.to],
       ...report.filters.map(({ key, label }): [string, string] => [FILTER_NAMES[key], label]),
       ['Received', report.totals.received],
+      ['Complaints', report.totals.complaints],
+      ['Whistleblower tips', report.totals.tips],
       ['Still open', report.totals.open],
       ['Resolved or closed', report.totals.resolved],
       ['Rejected', report.totals.rejected],

@@ -9,7 +9,12 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { ComplaintChannel, ComplaintStatus, Priority } from '../../../generated/prisma/index.js';
+import {
+  ComplaintChannel,
+  ComplaintStatus,
+  Priority,
+  ReportKind,
+} from '../../../generated/prisma/index.js';
 import { PageQueryDto, trimOrUndefined } from '../../common/paging.js';
 
 export class ListComplaintsDto extends PageQueryDto {
@@ -35,6 +40,12 @@ export class ListComplaintsDto extends PageQueryDto {
   @Transform(trimOrUndefined)
   @IsEnum(ComplaintChannel)
   channel?: ComplaintChannel;
+
+  @ApiPropertyOptional({ enum: ReportKind, description: 'Only complaints, or only tips' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsEnum(ReportKind)
+  kind?: ReportKind;
 
   @ApiPropertyOptional({ description: 'Reports that include this kind of wrongdoing' })
   @IsOptional()

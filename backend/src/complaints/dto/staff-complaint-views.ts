@@ -7,6 +7,7 @@ import type {
   EvidenceAvailability,
   IncidentStatus,
   Priority,
+  ReportKind,
   StaffRole,
 } from '../../../generated/prisma/index.js';
 import type { LocalizedName } from '../../categories/categories.service.js';
@@ -32,11 +33,14 @@ export interface StaffComplaintListItem {
   summary: string;
   status: ComplaintStatus;
   channel: ComplaintChannel;
+  /** A complaint about a service, or a whistleblower tip. */
+  kind: ReportKind;
   receivedAt: string;
   isAnonymous: boolean;
   tipTypes: StaffTipTypeRef[];
   otherTipType: string | null;
-  workUnit: StaffWorkUnitRef;
+  /** Where it happened; a tip may not say. */
+  workUnit: StaffWorkUnitRef | null;
   /** The unit handling it, once assigned. */
   responsibleUnit: StaffWorkUnitRef | null;
   assignee: StaffPersonRef | null;
@@ -110,7 +114,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
   /** YYYY-MM-DD, or null if the reporter did not give a date. */
   occurredOn: string | null;
-  incidentStatus: IncidentStatus;
+  /** Null when the reporter did not answer (a tip needs only its description); likewise below. */
+  incidentStatus: IncidentStatus | null;
   suspectNames: string | null;
   suspectWorkUnit: StaffWorkUnitRef | null;
   /** Birr as a decimal string, e.g. "125000.00". */
@@ -118,13 +123,13 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   harmToInstitution: boolean;
   harmToPeople: boolean;
   otherHarm: string | null;
-  evidence: EvidenceAvailability;
+  evidence: EvidenceAvailability | null;
   evidenceNote: string | null;
   attachments: StaffAttachment[];
-  hasWitnesses: boolean;
-  reportedElsewhere: boolean;
+  hasWitnesses: boolean | null;
+  reportedElsewhere: boolean | null;
   reportedElsewhereTo: string | null;
-  hasConflictOfInterest: boolean;
+  hasConflictOfInterest: boolean | null;
   statusChangedAt: string;
   /** Null for anonymous reports (BR-09), and when identityHidden. */
   complainant: {

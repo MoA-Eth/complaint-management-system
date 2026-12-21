@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Category, Prisma } from '../../generated/prisma/index.js';
+import type { Category, Prisma, ReportKind } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -11,6 +11,8 @@ import type { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto.js
 export interface AdminCategory {
   id: string;
   code: string;
+  /** Listed on the complaint form or the tip form. */
+  kind: ReportKind;
   name: LocalizedName;
   isSensitive: boolean;
   /** Usually handled by a committee (US-016). */
@@ -54,6 +56,7 @@ export class CategoryAdminService {
     const view = (category: Category): AdminCategory => ({
       id: category.id,
       code: category.code,
+      kind: category.kind,
       name: { en: category.nameEn, am: category.nameAm },
       isSensitive: category.isSensitive,
       committeeByDefault: category.committeeByDefault,
@@ -78,6 +81,7 @@ export class CategoryAdminService {
   async create(dto: CreateCategoryDto, actor: StaffPrincipal, meta: RequestMeta) {
     return this.prisma.$transaction(async (tx) => {
       let prefix = '';
+      let kind: ReportKind = dto.kind ?? 'TIP';
       if (dto.parentId) {
         const parent = await tx.category.findUnique({ where: { id: dto.parentId } });
         if (!parent) throw validationFailed({ parentId: ['Choose an existing category'] });
@@ -87,6 +91,7 @@ export class CategoryAdminService {
           });
         }
         prefix = `${parent.code}.`;
+        kind = parent.kind;
       }
 
       // Codes are stable keys for integrations; make one from the name and keep it unique.
@@ -105,6 +110,7 @@ export class CategoryAdminService {
       const created = await tx.category.create({
         data: {
           code,
+          kind,
           parentId: dto.parentId ?? null,
           nameEn: dto.nameEn,
           nameAm: dto.nameAm ?? null,
@@ -163,6 +169,7 @@ export class CategoryAdminService {
 
 const SNAPSHOT_FIELDS = [
   'code',
+  'kind',
   'nameEn',
   'nameAm',
   'isSensitive',
@@ -174,6 +181,7 @@ const SNAPSHOT_FIELDS = [
 function snapshot(category: Category): Pick<Category, (typeof SNAPSHOT_FIELDS)[number]> {
   return {
     code: category.code,
+    kind: category.kind,
     nameEn: category.nameEn,
     nameAm: category.nameAm,
     isSensitive: category.isSensitive,

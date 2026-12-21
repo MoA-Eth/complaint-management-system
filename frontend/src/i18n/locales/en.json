@@ -32,28 +32,32 @@
     "rights": "© {{year}} Ministry of Agriculture. All rights reserved."
   },
   "home": {
-    "title": "Report corruption or misconduct",
-    "lead": "Tell the Ministry of Agriculture about corruption, abuse of power or other misconduct.",
-    "start": "Submit a complaint",
+    "title": "Complaints and whistleblowing",
+    "lead": "Complain about a service from the Ministry of Agriculture, or report corruption and misconduct. It only takes a few minutes.",
+    "start": "Make a complaint or report wrongdoing",
     "alreadyLink": "Check the status of a report",
     "howTitle": "How it works",
     "step1Title": "Fill in the form.",
-    "step1Body": "It takes about 10 minutes, and you can stay anonymous.",
+    "step1Body": "Only a few questions are required, and you can stay anonymous when reporting wrongdoing.",
     "step2Title": "Get a reference number and tracking code.",
     "step2Body": "Keep both.",
     "step3Title": "Use them to check your report at any time.",
-    "whatTitle": "What you can report",
+    "whatTitle": "Wrongdoing you can report",
     "whatLead": "Any of these, or another kind of misconduct at the Ministry of Agriculture.",
-    "whatAction": "Submit a complaint"
+    "whatAction": "Report wrongdoing",
+    "complaint": "Make a complaint",
+    "complaintHint": "About a service you received, or how you were treated.",
+    "tip": "Report wrongdoing",
+    "tipHint": "Corruption, bribery or misconduct. You can stay anonymous."
   },
   "submit": {
     "title": "Report corruption or misconduct",
     "lead": "Tell the Ministry about corruption, abuse of power or other misconduct. You can report anonymously, or give your name and phone number in confidence.",
     "basicsTitle": "1. About the complaint",
-    "tipTypes": "What type of complaint is it?",
+    "tipTypes": "What kind of wrongdoing is it?",
     "tipTypesHint": "Select all that apply.",
     "otherTipType": "Other",
-    "otherTipTypeLabel": "Describe the type of complaint",
+    "otherTipTypeLabel": "Describe the kind of wrongdoing",
     "workUnit": "Where did it happen?",
     "workUnitPlaceholder": "Choose a department",
     "occurredOn": "When did it happen?",
@@ -117,8 +121,52 @@
     "phoneHint": "For example 0911 234 567",
     "email": "Email address",
     "declaration": "I confirm that the information I have given is true, to the best of my knowledge, and given in good faith.",
-    "submitButton": "Submit report",
-    "submitting": "Submitting…"
+    "submitButton": "Send",
+    "submitting": "Submitting…",
+    "chooseTitle": "What would you like to do?",
+    "chooseLead": "Choose one. Both give you a reference number and a tracking code to follow it up.",
+    "complaintTitle": "Make a complaint",
+    "complaintLead": "Tell us about a problem with a service from the Ministry, or how you were treated. We will contact you about it.",
+    "tipTitle": "Report wrongdoing",
+    "tipLead": "Tell us about corruption, abuse of power or other misconduct. Only the description is required, and you can stay anonymous.",
+    "stepOf": "Step {{current}} of {{total}}",
+    "steps": {
+      "complaint": "Your complaint",
+      "complaintMore": "More details",
+      "contact": "How we can reach you",
+      "tipDescribe": "What happened",
+      "tipDetails": "About what happened",
+      "tipEvidence": "Evidence and witnesses",
+      "tipYou": "About you",
+      "review": "Check and send"
+    },
+    "wantsMore": "Would you like to give more details?",
+    "wantsMoreHintTip": "More details help us look into it, but they are optional. You can send your report with the description alone.",
+    "wantsMoreHintComplaint": "For example the date, documents, or whether you have complained elsewhere. This is optional.",
+    "wantsMoreYes": "Yes, add more details",
+    "wantsMoreNo": "No, continue",
+    "complaintTypes": "What is your complaint about?",
+    "otherComplaintTypeLabel": "Describe what your complaint is about",
+    "complaintWorkUnit": "Which department or office is it about?",
+    "complaintDescription": "Describe your complaint",
+    "complaintDescriptionHint": "Say what happened, when, and what you would like the Ministry to do. Do not include passwords or bank details.",
+    "complaintFiles": "Attach documents",
+    "complaintFilesHint": "For example a receipt or a letter. Up to {{max}} files: {{types}}, {{mb}} MB each.",
+    "contactLead": "We will use these to contact you about your complaint. Only the staff handling it can see them.",
+    "tipYouLead": "If you say nothing here, your report is anonymous.",
+    "next": "Continue",
+    "back": "Back",
+    "reviewLead": "Check your answers, then send them.",
+    "change": "Change",
+    "changeWhat": "Change {{what}}",
+    "notGiven": "Not given",
+    "kindLabel": "Report",
+    "howReporting": "How you are reporting",
+    "moreDetails": "More details",
+    "moreNotGiven": "Not given: the description only",
+    "moreGiven": "Given",
+    "filesCount_one": "{{count}} file",
+    "filesCount_other": "{{count}} files"
   },
   "errors": {
     "tipTypes": "Choose at least one complaint type, or choose Other and describe it",
@@ -151,7 +199,10 @@
     "declaredTruthful": "Confirm that the information you have given is true",
     "trackingCode": "Enter the 12-character tracking code, like ABCD-K7MX-4P2R",
     "listsFailed": "We could not load the form. Check your connection and try again.",
-    "tooManySubmissions": "Too many reports have been sent from your connection. Try again in 10 minutes."
+    "tooManySubmissions": "Too many reports have been sent from your connection. Try again in 10 minutes.",
+    "complaintTypes": "Choose what your complaint is about, or choose Other and describe it",
+    "otherComplaintType": "Describe what your complaint is about in 2 to 200 characters",
+    "complaintWorkUnit": "Choose which department or office your complaint is about"
   },
   "submitted": {
     "panelTitle": "Report submitted",
@@ -643,7 +694,8 @@
     "satisfaction": "Complainant satisfaction",
     "satisfactionAverage_one": "Complainant satisfaction: {{average}} out of 5 ({{count}} rating)",
     "satisfactionAverage_other": "Complainant satisfaction: {{average}} out of 5 ({{count}} ratings)",
-    "noRatings": "No ratings yet"
+    "noRatings": "No ratings yet",
+    "byKind": "Complaints and tips"
   },
   "channels": {
     "WEB": "Website",
@@ -675,7 +727,8 @@
     "workUnit": "Department",
     "receivedFrom": "Received from",
     "receivedTo": "Received to",
-    "escalated": "Escalated"
+    "escalated": "Escalated",
+    "kind": "Kind"
   },
   "caseView": {
     "handling": "Handling",
@@ -743,7 +796,8 @@
     "answer": "They answered",
     "escalated": "Escalated {{date}}: past its target date",
     "feedback": "Complainant’s rating",
-    "feedbackRating": "{{rating}} out of 5: {{label}}"
+    "feedbackRating": "{{rating}} out of 5: {{label}}",
+    "notAnswered": "Not answered"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -952,7 +1006,12 @@
     "sensitive": "Sensitive",
     "showing_one": "Showing {{shown}} of {{total}} category",
     "showing_other": "Showing {{shown}} of {{total}} categories",
-    "noneFound": "No categories match your search."
+    "noneFound": "No categories match your search.",
+    "kind": "Which form lists it?",
+    "kindOption": {
+      "COMPLAINT": "The complaint form (complaint types)",
+      "TIP": "The whistleblower form (kinds of wrongdoing)"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -1266,5 +1325,13 @@
     "unknown_email": "No account with this email address",
     "inactive": "The account is disabled",
     "wrong_password": "Wrong password"
+  },
+  "kinds": {
+    "COMPLAINT": "Complaint",
+    "TIP": "Whistleblower tip"
+  },
+  "kindsPlural": {
+    "COMPLAINT": "Complaints",
+    "TIP": "Whistleblower tips"
   }
 }

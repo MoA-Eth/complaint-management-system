@@ -2,7 +2,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { StaffPermission, StaffRole } from './auth';
 import { api, withQuery } from './client';
 import { ME_KEY } from './keys';
-import type { ComplaintStatus, EvidenceOption, IncidentStatus, LocalizedName } from './complaints';
+import type {
+  ComplaintStatus,
+  EvidenceOption,
+  IncidentStatus,
+  LocalizedName,
+  ReportKind,
+} from './complaints';
 
 export const CHANNELS = ['WEB', 'SMS'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -27,6 +33,8 @@ export interface DashboardSummary {
   byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: Channel; count: number }[];
+  /** Complaints and whistleblower tips. */
+  byKind: { kind: ReportKind; count: number }[];
   /** A report can name several types; null = described only under "Other". */
   byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];
   byWorkUnit: { workUnitId: string; name: LocalizedName; count: number }[];
@@ -44,6 +52,7 @@ export interface DashboardSummary {
 export interface DashboardFilters {
   from?: string;
   to?: string;
+  kind?: string;
   workUnitId?: string;
   tipTypeId?: string;
   channel?: string;
@@ -66,6 +75,7 @@ export function useDashboard(filters: DashboardFilters = {}, enabled = true) {
 
 /** Counts for complaints received in a period; never names or phone numbers. */
 export const REPORT_FILTERS = [
+  'kind',
   'tipTypeId',
   'workUnitId',
   'status',
@@ -81,6 +91,8 @@ export interface ReportSummary {
   filters: { key: (typeof REPORT_FILTERS)[number]; value: string; label: string }[];
   totals: {
     received: number;
+    complaints: number;
+    tips: number;
     open: number;
     resolved: number;
     rejected: number;
@@ -152,11 +164,14 @@ export interface StaffComplaintListItem {
   summary: string;
   status: ComplaintStatus;
   channel: Channel;
+  /** A complaint about a service, or a whistleblower tip. */
+  kind: ReportKind;
   receivedAt: string;
   isAnonymous: boolean;
   tipTypes: StaffTipTypeRef[];
   otherTipType: string | null;
-  workUnit: StaffWorkUnitRef;
+  /** Where it happened; a tip may not say. */
+  workUnit: StaffWorkUnitRef | null;
   /** The unit handling it, once assigned. */
   responsibleUnit: StaffWorkUnitRef | null;
   assignee: StaffPersonRef | null;
@@ -252,7 +267,8 @@ export interface StaffAttachment {
 export interface StaffComplaintDetail extends StaffComplaintListItem {
   description: string;
   occurredOn: string | null;
-  incidentStatus: IncidentStatus;
+  /** Null when not answered (a tip needs only its description); likewise below. */
+  incidentStatus: IncidentStatus | null;
   suspectNames: string | null;
   suspectWorkUnit: StaffWorkUnitRef | null;
   /** Birr as a decimal string, e.g. "125000.00". */
@@ -260,13 +276,13 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   harmToInstitution: boolean;
   harmToPeople: boolean;
   otherHarm: string | null;
-  evidence: EvidenceOption;
+  evidence: EvidenceOption | null;
   evidenceNote: string | null;
   attachments: StaffAttachment[];
-  hasWitnesses: boolean;
-  reportedElsewhere: boolean;
+  hasWitnesses: boolean | null;
+  reportedElsewhere: boolean | null;
   reportedElsewhereTo: string | null;
-  hasConflictOfInterest: boolean;
+  hasConflictOfInterest: boolean | null;
   statusChangedAt: string;
   complainant: {
     name: string | null;
@@ -319,6 +335,7 @@ export interface ComplaintFilters {
   q?: string;
   status?: string;
   channel?: string;
+  kind?: string;
   tipTypeId?: string;
   workUnitId?: string;
   assignee?: string;
@@ -675,6 +692,8 @@ export function useResetPassword() {
 export interface AdminCategory {
   id: string;
   code: string;
+  /** Listed on the complaint form or the tip form. */
+  kind: ReportKind;
   name: LocalizedName;
   isSensitive: boolean;
   committeeByDefault: boolean;
@@ -706,7 +725,7 @@ export function useSaveCategory() {
   return useMutation({
     mutationFn: (
       input:
-        | ({ mode: 'create'; parentId?: string } & CategoryInput)
+        | ({ mode: 'create'; parentId?: string; kind?: ReportKind } & CategoryInput)
         | ({ mode: 'update'; id: string; isActive: boolean } & CategoryInput),
     ) => {
       if (input.mode === 'create') {

@@ -23,15 +23,15 @@ describe('language switcher', () => {
 
     await user.click(within(switcher).getByRole('button', { name: 'አማርኛ' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'ሙስናን ወይም ብልሹ አሠራርን ይጠቁሙ' }),
+      await screen.findByRole('heading', { level: 1, name: 'ቅሬታ እና ጥቆማ' }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('am');
     expect(localStorage.getItem('cms.language')).toBe('am');
 
     await user.click(screen.getAllByRole('link', { name: /ቅሬታ ያቅርቡ/ })[0]);
-    // Tip types come in Amharic from the API where translated, English otherwise.
+    // Types come in Amharic from the API where translated, English otherwise.
     expect(await screen.findByRole('checkbox', { name: 'ጉቦ መጠየቅ ወይም መቀበል' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'ቅሬታውን ላክ' }));
+    await user.click(screen.getByRole('button', { name: 'ቀጥል' }));
     expect(within(screen.getByRole('alert')).getByText('ችግር አለ')).toBeInTheDocument();
   });
 

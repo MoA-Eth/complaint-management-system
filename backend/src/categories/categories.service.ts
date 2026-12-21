@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ReportKind } from '../../generated/prisma/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface LocalizedName {
@@ -27,11 +28,14 @@ export interface FilingCategory {
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Active categories and their active subcategories, in display order (FR-004). */
-  async listPublic(): Promise<PublicCategory[]> {
+  /**
+   * Active categories and their active subcategories, in display order (FR-004): the complaint
+   * types or the tip types.
+   */
+  async listPublic(kind: ReportKind = 'TIP'): Promise<PublicCategory[]> {
     const order = [{ sortOrder: 'asc' as const }, { nameEn: 'asc' as const }];
     const roots = await this.prisma.category.findMany({
-      where: { parentId: null, isActive: true },
+      where: { parentId: null, isActive: true, kind },
       orderBy: order,
       include: { children: { where: { isActive: true }, orderBy: order } },
     });
@@ -50,14 +54,16 @@ export class CategoriesService {
 
   /**
    * The category if a complaint can be filed against it: it and its parent are active, and it has
-   * no active subcategories (BR-03: the most specific category is required). Otherwise null.
+   * no active subcategories (BR-03: the most specific category is required), and, when a kind is
+   * given, it is for that kind of report. Otherwise null.
    */
-  async findFilingCategory(id: string): Promise<FilingCategory | null> {
+  async findFilingCategory(id: string, kind?: ReportKind): Promise<FilingCategory | null> {
     const category = await this.prisma.category.findUnique({
       where: { id },
       include: { parent: true, children: { where: { isActive: true }, select: { id: true } } },
     });
     if (!category?.isActive || category.children.length > 0) return null;
+    if (kind && category.kind !== kind) return null;
     if (category.parent && !category.parent.isActive) return null;
     return {
       id: category.id,
@@ -78,10 +84,10 @@ export class CategoriesService {
    * Every one of the given categories, if a report can name them all; otherwise null. Duplicates
    * are ignored. The order follows the request.
    */
-  async findFilingCategories(ids: string[]): Promise<FilingCategory[] | null> {
+  async findFilingCategories(ids: string[], kind?: ReportKind): Promise<FilingCategory[] | null> {
     const found: FilingCategory[] = [];
     for (const id of new Set(ids)) {
-      const category = await this.findFilingCategory(id);
+      const category = await this.findFilingCategory(id, kind);
       if (!category) return null;
       found.push(category);
     }

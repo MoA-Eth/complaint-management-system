@@ -5,6 +5,8 @@ model Category {
   id                 String             @id @default(uuid(7)) @db.Uuid
   /// Stable key used by integrations and seed data, e.g. "SERVICE_DELIVERY.DELAY".
   code               String             @unique @db.VarChar(80)
+  /// Which form lists it: complaint types or whistleblower tip types.
+  kind               ReportKind         @default(TIP)
   parentId           String?            @map("parent_id") @db.Uuid
   parent             Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
   children           Category[]         @relation("CategoryTree")

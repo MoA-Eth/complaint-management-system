@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { FarmlandScene } from '@/components/ui/FarmlandScene';
-import { SectionTitle, WhatYouCanReport } from './HomeSections';
+import { KindChoices, SectionTitle, WhatYouCanReport } from './HomeSections';
 
 /** Large line drawings for the three steps, in the brand green. */
 const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
@@ -54,8 +54,8 @@ function JusticeMark() {
 }
 
 /**
- * The one front door: start a complaint or track one. Staff sign in from the header link, so
- * nobody thinks they need an account to complain.
+ * The one front door: make a complaint, report wrongdoing, or track a report. Staff sign in from
+ * the header link, so nobody thinks they need an account to complain.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -88,17 +88,10 @@ export function HomePage() {
               {t('home.title')}
             </h1>
             <p className="lead mt-3 max-w-2xl">{t('home.lead')}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-5">
-              <Link
-                to="/complaints/new"
-                className="!text-brand-darker hover:bg-surface-muted focus-visible:!bg-focus inline-flex min-h-12 items-center gap-3 rounded-[var(--radius-card)] bg-white px-6 py-2.5 text-lg font-bold no-underline shadow-[0_2px_0_var(--color-brand-darker)] sm:text-2xl"
-              >
-                {t('home.start')}
-                <svg aria-hidden viewBox="0 0 33 40" className="h-5 w-4 fill-current">
-                  <path d="M0 0h13l20 20-20 20H0l20-20z" />
-                </svg>
-              </Link>
-              <span aria-hidden className="hidden h-10 w-px bg-white/50 sm:block" />
+            <div className="mt-7 max-w-3xl">
+              <KindChoices onBrand />
+            </div>
+            <div className="mt-6">
               <Link
                 to="/complaints/track"
                 className="focus-visible:!text-ink inline-flex items-center gap-2 !text-white hover:!text-white"

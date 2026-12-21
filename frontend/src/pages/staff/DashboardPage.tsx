@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { can, CASE_READERS, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
-import { useCategories } from '@/api/complaints';
+import { REPORT_KINDS, useAllCategories } from '@/api/complaints';
 import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
 import { ResultBar } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
@@ -13,7 +13,7 @@ import { QueryError } from '@/components/staff/QueryError';
 import { ratingKey } from '@/features/tracking/FeedbackForm';
 import { formatNumber, formatTime, localized } from '@/lib/format';
 
-const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
+const FILTERS = ['from', 'to', 'kind', 'workUnitId', 'tipTypeId', 'channel'] as const;
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -28,7 +28,7 @@ export function DashboardPage() {
     Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
     user !== undefined && can(user, 'VIEW_DASHBOARD'),
   );
-  const categories = useCategories();
+  const categories = useAllCategories();
   const workUnits = useAdminWorkUnits();
   const toolbarFilters: ToolbarFilter[] = [
     {
@@ -68,6 +68,15 @@ export function DashboardPage() {
         value: unit.id,
         label: localized(unit.name, i18n.language),
       })),
+    },
+    {
+      kind: 'select',
+      id: 'kind',
+      label: t('complaints.kind'),
+      allLabel: t('complaints.all'),
+      value: list.filter('kind'),
+      onChange: (kind) => list.update({ kind }),
+      options: REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
     },
     {
       kind: 'select',
@@ -210,6 +219,16 @@ export function DashboardPage() {
                 label: localized(row.name, i18n.language),
                 count: row.count,
                 to: caseLink(`/app/complaints?workUnitId=${row.workUnitId}`),
+              }))}
+            />
+            <MeterList
+              title={t('dashboard.byKind')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byKind.map((row) => ({
+                key: row.kind,
+                label: t(`kindsPlural.${row.kind}`),
+                count: row.count,
+                to: caseLink(`/app/complaints?kind=${row.kind}`),
               }))}
             />
             <MeterList

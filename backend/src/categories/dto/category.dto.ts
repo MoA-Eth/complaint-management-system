@@ -2,6 +2,7 @@ import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -21,6 +22,15 @@ const trimToNull = ({ value }: { value: unknown }) => {
 };
 
 export class CreateCategoryDto {
+  @ApiPropertyOptional({
+    enum: ['COMPLAINT', 'TIP'],
+    default: 'TIP',
+    description: 'Which form lists it. A subcategory takes its parent’s kind.',
+  })
+  @IsOptional()
+  @IsIn(['COMPLAINT', 'TIP'], { message: 'Choose complaint types or tip types' })
+  kind?: 'COMPLAINT' | 'TIP';
+
   @ApiPropertyOptional({
     description: 'Parent category for a subcategory; omit for a top-level one',
   })

@@ -1,7 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
-import { ComplaintChannel, ComplaintStatus, Priority } from '../../generated/prisma/index.js';
+import {
+  ComplaintChannel,
+  ComplaintStatus,
+  Priority,
+  ReportKind,
+} from '../../generated/prisma/index.js';
 import { trimOrUndefined } from '../common/paging.js';
 
 /** The period a report covers, and optional filters (US-055). */
@@ -51,10 +56,17 @@ export class ReportPeriodDto {
   @Transform(trimOrUndefined)
   @IsEnum(ComplaintChannel)
   channel?: ComplaintChannel;
+
+  @ApiPropertyOptional({ enum: ReportKind, description: 'Only complaints, or only tips' })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsEnum(ReportKind)
+  kind?: ReportKind;
 }
 
 /** The optional filters, in the order they are listed in a download. */
 export const REPORT_FILTERS = [
+  'kind',
   'tipTypeId',
   'workUnitId',
   'status',

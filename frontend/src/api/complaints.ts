@@ -41,6 +41,10 @@ export interface WorkUnit {
   name: LocalizedName;
 }
 
+/** A complaint about a service (ቅሬታ), or a whistleblower tip (ጥቆማ). */
+export const REPORT_KINDS = ['COMPLAINT', 'TIP'] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
 /** Mirrors backend/src/complaints/dto/submit-complaint.dto.ts. */
 export const INCIDENT_STATUSES = ['COMPLETED', 'ONGOING'] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
@@ -90,27 +94,32 @@ export function limitsText(limits: UploadLimits, language = 'en') {
   };
 }
 
-/** The answers on the complaint form. Sent as JSON next to the evidence files. */
+/**
+ * The answers on the form. Sent as JSON next to the evidence files. Questions left out are
+ * recorded as not answered; the API checks what each kind of report needs.
+ */
 export interface SubmitComplaintRequest {
-  tipTypeIds: string[];
+  kind: ReportKind;
+  tipTypeIds?: string[];
   otherTipType?: string;
-  workUnitId: string;
+  workUnitId?: string;
   occurredOn?: string;
-  incidentStatus: IncidentStatus;
+  incidentStatus?: IncidentStatus;
   description: string;
   suspectNames?: string;
   suspectWorkUnitId?: string;
   estimatedLossBirr?: string;
-  harmToInstitution: boolean;
-  harmToPeople: boolean;
+  harmToInstitution?: boolean;
+  harmToPeople?: boolean;
   otherHarm?: string;
-  evidence: EvidenceOption;
+  evidence?: EvidenceOption;
   evidenceNote?: string;
-  hasWitnesses: boolean;
-  reportedElsewhere: boolean;
+  hasWitnesses?: boolean;
+  reportedElsewhere?: boolean;
   reportedElsewhereTo?: string;
-  hasConflictOfInterest: boolean;
-  isAnonymous: boolean;
+  hasConflictOfInterest?: boolean;
+  /** Tips only; a complaint always gives a name and phone. */
+  isAnonymous?: boolean;
   complainantName?: string;
   complainantPhone?: string;
   complainantEmail?: string;
@@ -136,7 +145,8 @@ export interface PublicComplaintStatus {
   lastUpdatedAt: string;
   tipTypes: LocalizedName[];
   otherTipType: string | null;
-  workUnit: LocalizedName;
+  /** Null when a tip did not say where it happened. */
+  workUnit: LocalizedName | null;
   response: string | null;
   /** What we need from the complainant, while waiting for it. */
   infoRequest: string | null;
@@ -145,12 +155,24 @@ export interface PublicComplaintStatus {
   feedback: { rating: number; comment: string | null; givenAt: string } | null;
 }
 
-export function useCategories() {
+/** The types a complaint or a tip can name, as administrators set them up. */
+export function useCategories(kind: ReportKind) {
   return useQuery({
-    queryKey: ['public', 'categories'],
-    queryFn: () => api.get<Category[]>('/public/categories'),
+    queryKey: ['public', 'categories', kind],
+    queryFn: () => api.get<Category[]>(`/public/categories?kind=${kind}`),
     staleTime: 5 * 60_000,
   });
+}
+
+/**
+ * Complaint types and tip types together, for staff filters. Shaped like one query's result, so
+ * a filter can use it the same way.
+ */
+export function useAllCategories() {
+  const complaints = useCategories('COMPLAINT');
+  const tips = useCategories('TIP');
+  const data = complaints.data && tips.data ? [...complaints.data, ...tips.data] : undefined;
+  return { data, isError: complaints.isError || tips.isError };
 }
 
 export function useWorkUnits() {

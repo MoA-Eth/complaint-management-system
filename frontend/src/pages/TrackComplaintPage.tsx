@@ -116,12 +116,17 @@ export function TrackComplaintPage() {
         )}
         <SummaryList
           rows={[
-            { key: 'tipTypes', label: t('track.tipTypes'), value: tipTypes },
-            {
-              key: 'workUnit',
-              label: t('track.workUnit'),
-              value: localized(result.workUnit, i18n.language),
-            },
+            // A tip may give only its description: rows it did not answer are left out.
+            ...(tipTypes ? [{ key: 'tipTypes', label: t('track.tipTypes'), value: tipTypes }] : []),
+            ...(result.workUnit
+              ? [
+                  {
+                    key: 'workUnit',
+                    label: t('track.workUnit'),
+                    value: localized(result.workUnit, i18n.language),
+                  },
+                ]
+              : []),
             {
               key: 'submitted',
               label: t('track.submittedAt'),

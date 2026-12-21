@@ -51,13 +51,15 @@ function IsEthiopianMobile() {
 
 export const INCIDENT_STATUSES = ['COMPLETED', 'ONGOING'] as const;
 export const EVIDENCE_OPTIONS = ['HAS_EVIDENCE', 'NO_EVIDENCE', 'KNOWS_LOCATION'] as const;
+export const REPORT_KINDS = ['COMPLAINT', 'TIP'] as const;
 export const MAX_TIP_TYPES = 10;
 /** Birr; well above any realistic estimate, and within the column's precision. */
 export const MAX_ESTIMATED_LOSS = 999_999_999_999;
 
-// Identity questions apply only to confidential reports (question 12).
+// Identity questions apply to complaints, which are answered by phone, and to confidential tips
+// (question 12).
 const confidential = (dto: SubmitComplaintDto) =>
-  typeof dto.isAnonymous === 'boolean' && !dto.isAnonymous;
+  dto.kind === 'COMPLAINT' || dto.isAnonymous === false;
 
 /** "50,000 ብር" or "50 000 birr" -> 50000. Anything that is not a plain amount is left as is. */
 const BirrAmount = () =>
@@ -69,18 +71,26 @@ const BirrAmount = () =>
   });
 
 /**
- * A complaint on the corruption and misconduct complaint form (FR-001). Property comments give
- * the form's question numbers. Sent as the `report` field of a multipart request, next to the
- * evidence files.
+ * A report from the web form (FR-001): a complaint about a service, or a whistleblower tip.
+ * A tip needs only its description and the declaration; a complaint also needs its type, the
+ * department and the complainant's name and phone. The service checks those per kind. Property
+ * comments give the tip-off form's question numbers. Sent as the `report` field of a multipart
+ * request, next to the evidence files.
  */
 export class SubmitComplaintDto {
+  @ApiPropertyOptional({ enum: REPORT_KINDS, default: 'TIP' })
+  @IsOptional()
+  @IsIn(REPORT_KINDS, { message: 'Choose whether this is a complaint or a tip' })
+  kind?: (typeof REPORT_KINDS)[number];
+
   // 1.1 Basic information
 
-  @ApiProperty({ type: [String], format: 'uuid', description: 'Q1: complaint categories' })
+  @ApiPropertyOptional({ type: [String], format: 'uuid', description: 'Q1: report types' })
+  @IsOptional()
   @IsArray({ message: 'Choose what kind of wrongdoing this is' })
   @ArrayMaxSize(MAX_TIP_TYPES)
   @IsUUID('all', { each: true, message: 'Choose what kind of wrongdoing this is from the list' })
-  tipTypeIds!: string[];
+  tipTypeIds?: string[];
 
   @ApiPropertyOptional({ maxLength: 200, description: 'Q1 "Other": describe the type' })
   @Trim()
@@ -89,9 +99,14 @@ export class SubmitComplaintDto {
   @Length(2, 200, { message: 'Describe the other kind of wrongdoing in 2 to 200 characters' })
   otherTipType?: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Q2: the department where it happened' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Q2: the department; needed for a complaint',
+  })
+  @Trim()
+  @IsOptional()
   @IsUUID('all', { message: 'Choose where it happened' })
-  workUnitId!: string;
+  workUnitId?: string;
 
   @ApiPropertyOptional({ example: '2026-11-30', description: 'Q3: the day it happened, if known' })
   @Trim()
@@ -100,9 +115,10 @@ export class SubmitComplaintDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Enter a real date, like 30 11 2026' })
   occurredOn?: string;
 
-  @ApiProperty({ enum: INCIDENT_STATUSES, description: 'Q3: over, or still going on' })
+  @ApiPropertyOptional({ enum: INCIDENT_STATUSES, description: 'Q3: over, or still going on' })
+  @IsOptional()
   @IsIn(INCIDENT_STATUSES, { message: 'Say whether it has happened or is still going on' })
-  incidentStatus!: (typeof INCIDENT_STATUSES)[number];
+  incidentStatus?: (typeof INCIDENT_STATUSES)[number];
 
   // 1.2 Details
 
@@ -155,9 +171,10 @@ export class SubmitComplaintDto {
 
   // 1.3 Evidence and witnesses
 
-  @ApiProperty({ enum: EVIDENCE_OPTIONS, description: 'Q7' })
+  @ApiPropertyOptional({ enum: EVIDENCE_OPTIONS, description: 'Q7' })
+  @IsOptional()
   @IsIn(EVIDENCE_OPTIONS, { message: 'Say whether you have evidence' })
-  evidence!: (typeof EVIDENCE_OPTIONS)[number];
+  evidence?: (typeof EVIDENCE_OPTIONS)[number];
 
   @ApiPropertyOptional({ maxLength: 1000, description: 'Q8: what the evidence is or where it is' })
   @Trim()
@@ -166,15 +183,17 @@ export class SubmitComplaintDto {
   @MaxLength(1000, { message: 'The evidence note must be 1,000 characters or fewer' })
   evidenceNote?: string;
 
-  @ApiProperty({ description: 'Q9: people who know about it or can give more information' })
+  @ApiPropertyOptional({ description: 'Q9: people who know about it or can give more information' })
+  @IsOptional()
   @IsBoolean({ message: 'Say whether there are witnesses' })
-  hasWitnesses!: boolean;
+  hasWitnesses?: boolean;
 
   // 1.4 Earlier reporting and conflict of interest
 
-  @ApiProperty({ description: 'Q10: reported to another body before' })
+  @ApiPropertyOptional({ description: 'Q10: reported to another body before' })
+  @IsOptional()
   @IsBoolean({ message: 'Say whether you have reported this before' })
-  reportedElsewhere!: boolean;
+  reportedElsewhere?: boolean;
 
   @ApiPropertyOptional({ maxLength: 300, description: 'Q10: where it was reported' })
   @Trim()
@@ -183,24 +202,34 @@ export class SubmitComplaintDto {
   @MaxLength(300, { message: 'Where you reported it must be 300 characters or fewer' })
   reportedElsewhereTo?: string;
 
-  @ApiProperty({ description: 'Q11: the reporter has a personal interest in the matter' })
+  @ApiPropertyOptional({ description: 'Q11: the reporter has a personal interest in the matter' })
+  @IsOptional()
   @IsBoolean({ message: 'Say whether you have a personal interest in this matter' })
-  hasConflictOfInterest!: boolean;
+  hasConflictOfInterest?: boolean;
 
   // 1.5 The reporter
 
-  @ApiProperty({ description: 'Q12: true = anonymous, false = confidential' })
+  @ApiPropertyOptional({
+    description: 'Q12, tips only: true (the default) = anonymous, false = confidential',
+  })
+  @IsOptional()
   @IsBoolean({ message: 'Choose how you want to report' })
-  isAnonymous!: boolean;
+  isAnonymous?: boolean;
 
-  @ApiPropertyOptional({ maxLength: 150, description: 'Required for a confidential report' })
+  @ApiPropertyOptional({
+    maxLength: 150,
+    description: 'Required for a complaint or confidential tip',
+  })
   @Trim()
   @ValidateIf(confidential)
   @IsString({ message: 'Enter your full name' })
   @Length(2, 150, { message: 'Enter your full name' })
   complainantName?: string;
 
-  @ApiPropertyOptional({ example: '0911234567', description: 'Required for a confidential report' })
+  @ApiPropertyOptional({
+    example: '0911234567',
+    description: 'Required for a complaint or confidential tip',
+  })
   @Trim()
   @ValidateIf(confidential)
   @IsEthiopianMobile()

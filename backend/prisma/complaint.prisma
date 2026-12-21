@@ -1,3 +1,12 @@
+// What the person is reporting: a complaint about a service they received (ቅሬታ), or a
+// whistleblower tip about corruption or misconduct (ጥቆማ). Both go through the same workflow.
+enum ReportKind {
+  COMPLAINT
+  TIP
+
+  @@map("report_kind")
+}
+
 enum ComplaintChannel {
   WEB
   SMS
@@ -97,6 +106,7 @@ model Complaint {
   /// e.g. CMP-2026-00001256 (FR-003, BR-01). Unique and never reused.
   referenceNumber String           @unique @map("reference_number") @db.VarChar(32)
   channel         ComplaintChannel
+  kind            ReportKind       @default(TIP)
   status          ComplaintStatus  @default(SUBMITTED)
   /// When the status last changed. Shown to complainants as "last updated".
   statusChangedAt DateTime         @default(now()) @map("status_changed_at") @db.Timestamptz(3)
@@ -107,12 +117,13 @@ model Complaint {
   tipTypes       ComplaintTipType[]
   /// Q1 "Other": the reporter's own description of the type.
   otherTipType   String?            @map("other_tip_type") @db.VarChar(200)
-  /// Q2: the work unit where it happened.
-  workUnitId     String             @map("work_unit_id") @db.Uuid
-  workUnit       WorkUnit           @relation("IncidentWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
+  /// Q2: the work unit where it happened. A tip may leave it out.
+  workUnitId     String?            @map("work_unit_id") @db.Uuid
+  workUnit       WorkUnit?          @relation("IncidentWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
   /// Q3: the day it happened, if known.
   occurredOn     DateTime?          @map("occurred_on") @db.Date
-  incidentStatus IncidentStatus     @map("incident_status")
+  /// Null: not answered (tips need only a description).
+  incidentStatus IncidentStatus?    @map("incident_status")
 
   // 1.2 Details
   /// Q4
@@ -129,19 +140,19 @@ model Complaint {
 
   // 1.3 Evidence and witnesses
   /// Q7
-  evidence     EvidenceAvailability
+  evidence     EvidenceAvailability?
   /// Q8: what the evidence is, or where it can be found.
   evidenceNote String?               @map("evidence_note") @db.VarChar(1000)
   attachments  ComplaintAttachment[]
   /// Q9
-  hasWitnesses Boolean               @map("has_witnesses")
+  hasWitnesses Boolean?              @map("has_witnesses")
 
   // 1.4 Earlier reporting and conflict of interest
   /// Q10
-  reportedElsewhere     Boolean @map("reported_elsewhere")
-  reportedElsewhereTo   String? @map("reported_elsewhere_to") @db.VarChar(300)
+  reportedElsewhere     Boolean? @map("reported_elsewhere")
+  reportedElsewhereTo   String?  @map("reported_elsewhere_to") @db.VarChar(300)
   /// Q11: the reporter has a personal interest in the matter or the people involved.
-  hasConflictOfInterest Boolean @map("has_conflict_of_interest")
+  hasConflictOfInterest Boolean? @map("has_conflict_of_interest")
 
   // 1.5 The reporter
   /// Q12: true = anonymous (no identity stored), false = confidential.
@@ -209,6 +220,7 @@ model Complaint {
 
   @@index([status])
   @@index([receivedAt])
+  @@index([kind])
   @@index([workUnitId])
   @@index([assigneeId])
   @@index([responsibleUnitId])

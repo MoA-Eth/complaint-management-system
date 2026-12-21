@@ -75,6 +75,7 @@ function listItem(complaint: ListRow, isCommitteeMember = false): StaffComplaint
     summary: summarize(complaint.description),
     status: complaint.status,
     channel: complaint.channel,
+    kind: complaint.kind,
     receivedAt: complaint.receivedAt.toISOString(),
     isAnonymous: complaint.isAnonymous,
     tipTypes: complaint.tipTypes.map(({ category }) => ({
@@ -84,7 +85,7 @@ function listItem(complaint: ListRow, isCommitteeMember = false): StaffComplaint
       committeeByDefault: category.committeeByDefault,
     })),
     otherTipType: complaint.otherTipType,
-    workUnit: workUnitRef(complaint.workUnit),
+    workUnit: complaint.workUnit ? workUnitRef(complaint.workUnit) : null,
     responsibleUnit: complaint.responsibleUnit ? workUnitRef(complaint.responsibleUnit) : null,
     assignee: complaint.assignee ? personRef(complaint.assignee) : null,
     priority: complaint.priority,
@@ -230,6 +231,7 @@ export class StaffComplaintsService {
     const where: Prisma.ComplaintWhereInput = { AND: [caseScope(actor), filters] };
     if (query.status) filters.status = query.status;
     if (query.channel) filters.channel = query.channel;
+    if (query.kind) filters.kind = query.kind;
     if (query.workUnitId) filters.workUnitId = query.workUnitId;
     if (query.tipTypeId) filters.tipTypes = { some: { categoryId: query.tipTypeId } };
     if (query.q) {

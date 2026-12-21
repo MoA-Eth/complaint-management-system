@@ -21,6 +21,12 @@ export const routes: RouteObject[] = [
       {
         path: 'complaints/new',
         lazy: async () => ({
+          Component: (await import('@/pages/ReportChoicePage')).ReportChoicePage,
+        }),
+      },
+      {
+        path: 'complaints/new/:kind',
+        lazy: async () => ({
           Component: (await import('@/pages/SubmitComplaintPage')).SubmitComplaintPage,
         }),
       },

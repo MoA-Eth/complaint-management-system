@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { ComplaintStatus } from '../../generated/prisma/index.js';
+import type { ComplaintStatus, ReportKind } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { addisDate } from '../common/addis-time.js';
 import { CategoriesService } from '../categories/categories.service.js';
@@ -90,10 +90,14 @@ export class ComplaintsService {
     files: UploadedEvidence[],
     meta: RequestMeta,
   ): Promise<SubmittedComplaint> {
-    const { tipTypes, workUnit, evidence } = await this.checkAnswers(dto, files);
+    const kind = dto.kind ?? 'TIP';
+    const { tipTypes, workUnit, evidence } = await this.checkAnswers(dto, kind, files);
+    // A complaint is answered by phone, so it always has a name; a tip is anonymous unless the
+    // reporter chooses otherwise.
+    const isAnonymous = kind === 'COMPLAINT' ? false : (dto.isAnonymous ?? true);
 
     // BR-09: an anonymous report stores no identity, whatever the request contained.
-    const identity = dto.isAnonymous
+    const identity = isAnonymous
       ? { complainantName: null, complainantPhone: null, complainantEmail: null }
       : {
           complainantName: dto.complainantName ?? null,
@@ -131,14 +135,15 @@ export class ComplaintsService {
           data: {
             referenceNumber: formatReferenceNumber(scope, sequence),
             channel: 'WEB',
+            kind,
             status: 'SUBMITTED',
             receivedAt,
             statusChangedAt: receivedAt,
             tipTypes: { create: tipTypes.map((tipType) => ({ categoryId: tipType.id })) },
             otherTipType: dto.otherTipType ?? null,
-            workUnitId: workUnit.id,
+            workUnitId: workUnit?.id ?? null,
             occurredOn: dto.occurredOn ? new Date(`${dto.occurredOn}T00:00:00Z`) : null,
-            incidentStatus: dto.incidentStatus,
+            incidentStatus: dto.incidentStatus ?? null,
             description: dto.description,
             suspectNames: dto.suspectNames ?? null,
             suspectWorkUnitId: dto.suspectWorkUnitId ?? null,
@@ -146,13 +151,14 @@ export class ComplaintsService {
             harmToInstitution: dto.harmToInstitution ?? false,
             harmToPeople: dto.harmToPeople ?? false,
             otherHarm: dto.otherHarm ?? null,
-            evidence: dto.evidence,
+            // Questions left out stay unanswered (null) rather than taken as "no".
+            evidence: dto.evidence ?? null,
             evidenceNote: dto.evidence === 'NO_EVIDENCE' ? null : (dto.evidenceNote ?? null),
-            hasWitnesses: dto.hasWitnesses,
-            reportedElsewhere: dto.reportedElsewhere,
+            hasWitnesses: dto.hasWitnesses ?? null,
+            reportedElsewhere: dto.reportedElsewhere ?? null,
             reportedElsewhereTo: dto.reportedElsewhere ? (dto.reportedElsewhereTo ?? null) : null,
-            hasConflictOfInterest: dto.hasConflictOfInterest,
-            isAnonymous: dto.isAnonymous,
+            hasConflictOfInterest: dto.hasConflictOfInterest ?? null,
+            isAnonymous,
             ...identity,
             declaredTruthful: true,
             preferredLanguage: dto.preferredLanguage ?? 'en',
@@ -180,13 +186,14 @@ export class ComplaintsService {
           after: {
             referenceNumber: created.referenceNumber,
             channel: 'WEB',
+            kind,
             status: 'SUBMITTED',
             tipTypes: tipTypes.map((tipType) => tipType.code),
             otherTipType: dto.otherTipType !== undefined,
-            workUnit: workUnit.code,
+            workUnit: workUnit?.code ?? null,
             sensitive: tipTypes.some((tipType) => tipType.isSensitive),
-            isAnonymous: dto.isAnonymous,
-            evidence: dto.evidence,
+            isAnonymous,
+            evidence: dto.evidence ?? null,
             attachments: stored.map((file) => ({ sha256: file.sha256, bytes: file.bytes.length })),
           },
           meta,
@@ -216,19 +223,31 @@ export class ComplaintsService {
     };
   }
 
-  /** Checks what the field rules cannot: list entries, the date, and the files' real types. */
-  private async checkAnswers(dto: SubmitComplaintDto, files: UploadedEvidence[]) {
+  /**
+   * Checks what the field rules cannot: what each kind of report needs, list entries, the date,
+   * and the files' real types.
+   */
+  private async checkAnswers(dto: SubmitComplaintDto, kind: ReportKind, files: UploadedEvidence[]) {
     const errors: FieldErrors = {};
+    const complaint = kind === 'COMPLAINT';
 
-    const tipTypes = await this.categories.findFilingCategories(dto.tipTypeIds);
+    const tipTypes = await this.categories.findFilingCategories(dto.tipTypeIds ?? [], kind);
     if (!tipTypes) {
-      errors.tipTypeIds = ['Choose what kind of wrongdoing this is from the list'];
-    } else if (tipTypes.length === 0 && !dto.otherTipType) {
-      errors.tipTypeIds = ['Choose at least one kind of wrongdoing, or describe it under Other'];
+      errors.tipTypeIds = [
+        complaint
+          ? 'Choose what your complaint is about from the list'
+          : 'Choose what kind of wrongdoing this is from the list',
+      ];
+    } else if (complaint && tipTypes.length === 0 && !dto.otherTipType) {
+      errors.tipTypeIds = ['Choose what your complaint is about, or describe it under Other'];
     }
 
-    const workUnit = await this.workUnits.findActive(dto.workUnitId);
-    if (!workUnit) errors.workUnitId = ['Choose where it happened from the list'];
+    const workUnit = dto.workUnitId ? await this.workUnits.findActive(dto.workUnitId) : null;
+    if (dto.workUnitId && !workUnit) {
+      errors.workUnitId = ['Choose where it happened from the list'];
+    } else if (complaint && !dto.workUnitId) {
+      errors.workUnitId = ['Choose which department your complaint is about'];
+    }
     if (dto.suspectWorkUnitId && !(await this.workUnits.findActive(dto.suspectWorkUnitId))) {
       errors.suspectWorkUnitId = ['Choose their department from the list'];
     }
@@ -247,7 +266,7 @@ export class ComplaintsService {
       evidence.push(...checked.files);
     }
 
-    if (Object.keys(errors).length > 0 || !tipTypes || !workUnit) throw validationFailed(errors);
+    if (Object.keys(errors).length > 0 || !tipTypes) throw validationFailed(errors);
     return { tipTypes, workUnit, evidence };
   }
 
@@ -275,7 +294,9 @@ export class ComplaintsService {
         am: category.nameAm,
       })),
       otherTipType: complaint.otherTipType,
-      workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
+      workUnit: complaint.workUnit
+        ? { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm }
+        : null,
       // Shown once the case is decided; internal notes and findings never are.
       response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
         ? complaint.publicResponse

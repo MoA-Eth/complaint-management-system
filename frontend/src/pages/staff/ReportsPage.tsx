@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useSearchParams } from 'react-router';
-import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
+import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
   PRIORITIES,
@@ -78,7 +78,7 @@ export function ReportsPage() {
     }),
   );
   const report = useReportSummary(from, to, filters, ordered);
-  const categories = useCategories();
+  const categories = useAllCategories();
   const workUnits = useAdminWorkUnits();
   const assignees = useAssignees();
   const setFilter = (key: (typeof REPORT_FILTERS)[number]) => (value: string) =>
@@ -105,6 +105,11 @@ export function ReportsPage() {
     options,
   });
   const toolbarFilters: ToolbarFilter[] = [
+    select(
+      'kind',
+      t('complaints.kind'),
+      REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
+    ),
     select(
       'tipTypeId',
       t('complaints.tipType'),
@@ -286,6 +291,16 @@ export function ReportsPage() {
 
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 print:grid-cols-4">
             <StatTile label={t('reports.received')} value={data.totals.received} />
+            <StatTile
+              label={t('kindsPlural.COMPLAINT')}
+              value={data.totals.complaints}
+              note={percent(data.totals.complaints)}
+            />
+            <StatTile
+              label={t('kindsPlural.TIP')}
+              value={data.totals.tips}
+              note={percent(data.totals.tips)}
+            />
             <StatTile
               label={t('reports.open')}
               value={data.totals.open}

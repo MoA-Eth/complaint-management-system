@@ -4,6 +4,7 @@ import type {
   ComplaintStatus,
   Prisma,
   Priority,
+  ReportKind,
 } from '../../generated/prisma/index.js';
 import type { LocalizedName } from '../categories/categories.service.js';
 import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
@@ -32,11 +33,14 @@ export interface DashboardSummary {
   byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
   byChannel: { channel: ComplaintChannel; count: number }[];
+  /** Complaints and whistleblower tips. */
+  byKind: { kind: ReportKind; count: number }[];
   /**
    * Complaint categories. A report can name several, so these add up to more than the total.
    * Reports described only under "Other" have a null categoryId.
    */
   byTipType: { categoryId: string | null; name: LocalizedName | null; count: number }[];
+  /** Reports that name where it happened; a tip may not. */
   byWorkUnit: { workUnitId: string; name: LocalizedName; count: number }[];
   /** One entry per day (Addis Ababa calendar), oldest first. */
   receivedPerDay: { date: string; count: number }[];
@@ -83,16 +87,19 @@ export class DashboardService {
     });
     const PRIORITY_ORDER: (Priority | null)[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', null];
 
-    const [byStatus, byChannel, byUnit, byType, otherOnly, perDay] = await Promise.all([
+    const [byStatus, byChannel, byKind, unitRows, byType, otherOnly, perDay] = await Promise.all([
       this.prisma.complaint.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
       this.prisma.complaint.groupBy({ by: ['channel'], where: base, _count: { _all: true } }),
+      this.prisma.complaint.groupBy({ by: ['kind'], where: base, _count: { _all: true } }),
       this.prisma.complaint.groupBy({ by: ['workUnitId'], where: base, _count: { _all: true } }),
       this.prisma.complaintTipType.groupBy({
         by: ['categoryId'],
         where: { complaint: base },
         _count: { _all: true },
       }),
-      this.prisma.complaint.count({ where: and({ tipTypes: { none: {} } }) }),
+      this.prisma.complaint.count({
+        where: and({ tipTypes: { none: {} }, otherTipType: { not: null } }),
+      }),
       // Few enough rows for a fortnight that counting them here is simpler than filtered SQL.
       this.prisma.complaint.findMany({
         where: and({ receivedAt: { gte: trendStart } }),
@@ -100,6 +107,9 @@ export class DashboardService {
       }),
     ]);
 
+    const byUnit = unitRows.flatMap((row) =>
+      row.workUnitId ? [{ workUnitId: row.workUnitId, count: row._count._all }] : [],
+    );
     const [types, units] = await Promise.all([
       this.prisma.category.findMany({
         where: { id: { in: byType.map((row) => row.categoryId) } },
@@ -159,6 +169,7 @@ export class DashboardService {
       byChannel: byChannel
         .map((row) => ({ channel: row.channel, count: row._count._all }))
         .sort(byCount),
+      byKind: byKind.map((row) => ({ kind: row.kind, count: row._count._all })).sort(byCount),
       byTipType: [
         ...byType.map((row) => ({
           categoryId: row.categoryId,
@@ -171,7 +182,7 @@ export class DashboardService {
         .map((row) => ({
           workUnitId: row.workUnitId,
           name: unitName(row.workUnitId),
-          count: row._count._all,
+          count: row.count,
         }))
         .sort(byCount),
       receivedPerDay: Array.from({ length: TREND_DAYS }, (_, i) => {
@@ -194,6 +205,7 @@ function whereFor(filters: DashboardQueryDto): Prisma.ComplaintWhereInput {
   }
   if (filters.workUnitId) where.workUnitId = filters.workUnitId;
   if (filters.channel) where.channel = filters.channel;
+  if (filters.kind) where.kind = filters.kind;
   if (filters.tipTypeId) where.tipTypes = { some: { categoryId: filters.tipTypeId } };
   return where;
 }

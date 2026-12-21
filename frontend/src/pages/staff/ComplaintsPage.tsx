@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/api/auth';
-import { COMPLAINT_STATUSES, useCategories } from '@/api/complaints';
+import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
   PRIORITIES,
@@ -26,8 +26,10 @@ import { useListParams } from '@/features/lists/useListParams';
 import { hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
 import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
 import { DueDate, PriorityTag } from '@/features/cases/Priority';
+import { KindTag } from '@/features/cases/KindTag';
 
 const FILTERS = [
+  'kind',
   'status',
   'priority',
   'due',
@@ -52,9 +54,9 @@ function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
 function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   const { t } = useTranslation();
   const sensitive = complaint.tipTypes.some((type) => type.isSensitive);
-  if (!sensitive && !complaint.isAnonymous && !complaint.escalatedAt) return null;
   return (
     <span className="mt-1 flex flex-wrap gap-1">
+      <KindTag kind={complaint.kind} />
       {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
       {complaint.isCommitteeMember ? (
         <Tag tone="info">{t('committee.memberTag')}</Tag>
@@ -79,7 +81,7 @@ export function ComplaintsPage() {
     page: list.page,
     ...Object.fromEntries(FILTERS.map((key) => [key, filter(key)])),
   });
-  const categories = useCategories();
+  const categories = useAllCategories();
   const workUnits = useAdminWorkUnits();
   const showing = useShowing(complaints.data);
 
@@ -92,6 +94,15 @@ export function ComplaintsPage() {
     label: localized(unit.name, i18n.language),
   }));
   const toolbarFilters: ToolbarFilter[] = [
+    {
+      kind: 'select',
+      id: 'kind',
+      label: t('complaints.kind'),
+      allLabel: t('complaints.all'),
+      value: filter('kind'),
+      onChange: (kind) => update({ kind }),
+      options: REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
+    },
     {
       kind: 'select',
       id: 'status',
@@ -246,7 +257,9 @@ export function ComplaintsPage() {
                   <StatusTag status={complaint.status} />
                   <PriorityTag priority={complaint.priority} />
                   {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
-                  <span>{localized(complaint.workUnit.name, i18n.language)}</span>
+                  {complaint.workUnit && (
+                    <span>{localized(complaint.workUnit.name, i18n.language)}</span>
+                  )}
                   {complaint.assignee && <span>· {complaint.assignee.name}</span>}
                   <span className="text-ink-muted">
                     {formatDateTime(complaint.receivedAt, i18n.language)}
@@ -295,7 +308,13 @@ export function ComplaintsPage() {
                   <td className={`${tdClass} text-sm`}>
                     <DueDate complaint={complaint} compact />
                   </td>
-                  <td className={tdClass}>{localized(complaint.workUnit.name, i18n.language)}</td>
+                  <td className={tdClass}>
+                    {complaint.workUnit ? (
+                      localized(complaint.workUnit.name, i18n.language)
+                    ) : (
+                      <span className="text-ink-muted">{t('caseView.notAnswered')}</span>
+                    )}
+                  </td>
                   <td className={tdClass}>
                     {complaint.assignee?.name ?? (
                       <span className="text-ink-muted">{t('complaints.notAssigned')}</span>

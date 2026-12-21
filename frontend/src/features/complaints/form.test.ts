@@ -13,8 +13,10 @@ import {
 const t = i18n.t.bind(i18n);
 const NOW = new Date('2026-12-19T09:00:00Z');
 
+// A tip with "more details" answered, so every question applies.
 const valid: ComplaintForm = {
-  ...emptyForm,
+  ...emptyForm('TIP'),
+  wantsMore: 'yes',
   tipTypeIds: ['bribery-id'],
   workUnitId: 'finance-id',
   incidentStatus: 'ONGOING',
@@ -34,16 +36,22 @@ describe('validate', () => {
     expect(validate(valid, t, NOW)).toEqual({});
   });
 
-  it('lists every unanswered required question', () => {
-    expect(Object.keys(validate(emptyForm, t, NOW)).sort()).toEqual([
+  it('needs only the description and declaration for a tip, even with more details opened', () => {
+    expect(Object.keys(validate(emptyForm('TIP'), t, NOW)).sort()).toEqual([
       'declaredTruthful',
       'description',
-      'evidence',
-      'hasConflictOfInterest',
-      'hasWitnesses',
-      'incidentStatus',
-      'isAnonymous',
-      'reportedElsewhere',
+    ]);
+    expect(Object.keys(validate({ ...emptyForm('TIP'), wantsMore: 'yes' }, t, NOW)).sort()).toEqual(
+      ['declaredTruthful', 'description'],
+    );
+  });
+
+  it('needs the type, department, description, name and phone for a complaint', () => {
+    expect(Object.keys(validate(emptyForm('COMPLAINT'), t, NOW)).sort()).toEqual([
+      'complainantName',
+      'complainantPhone',
+      'declaredTruthful',
+      'description',
       'tipTypeIds',
       'workUnitId',
     ]);
