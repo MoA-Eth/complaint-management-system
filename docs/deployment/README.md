@@ -40,7 +40,7 @@ After the first deploy with the script above, Jenkins keeps the server up to dat
 
 | Item | Value |
 |---|---|
-| Jenkins | https://jenkins.moa.gov.et, or http://10.10.20.126:8080 where that name doesn't resolve |
+| Jenkins | https://jenkins.moa.gov.et |
 | Server | `10.10.20.152`, account `moagym`, app folder `~/cms` |
 | SSH credential | `moa-ams-deploy-ssh` (the shared MoA deploy key; its public half, `jenkins@moa`, is already in the server's `~/.ssh/authorized_keys`) |
 | Trigger | Jenkins checks GitHub every 5 minutes; a new commit on `main` deploys by itself |
