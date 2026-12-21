@@ -38,6 +38,10 @@ What each command does:
 To turn on reports and status checks by SMS through the operator's short code, see
 [sms.md](sms.md).
 
+## Email notifications
+
+To email staff a copy of their in-app notifications, see [email.md](email.md).
+
 ## Jenkins (automatic deploys)
 
 After the first deploy with the script above, Jenkins keeps the server up to date. It uses the

@@ -42,8 +42,11 @@ model Notification {
   referenceNumber String           @map("reference_number") @db.VarChar(32)
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   readAt          DateTime?        @map("read_at") @db.Timestamptz(3)
+  /// When it was also sent by email; null until then (or if email is off).
+  emailedAt       DateTime?        @map("emailed_at") @db.Timestamptz(3)
 
   @@index([recipientId, createdAt])
+  @@index([emailedAt, createdAt])
   @@index([recipientId, readAt])
   @@map("notification")
 }

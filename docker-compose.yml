@@ -85,6 +85,14 @@ services:
       SMS_SHORT_CODE_TON: ${SMS_SHORT_CODE_TON:-0}
       SMS_SHORT_CODE_NPI: ${SMS_SHORT_CODE_NPI:-0}
       SMS_MAX_PER_HOUR: ${SMS_MAX_PER_HOUR:-10}
+      # Email copies of staff notifications. Off unless SMTP_HOST and MAIL_FROM are set in .env.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      APP_URL: ${APP_URL:-}
     volumes:
       - cms_uploads:/app/uploads
     expose:

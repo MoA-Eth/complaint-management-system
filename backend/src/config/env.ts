@@ -94,6 +94,19 @@ export const envSchema = z.object({
   SMS_SHORT_CODE_NPI: z.coerce.number().int().min(0).max(18).default(0),
   /** Messages a phone number may send in an hour before it is ignored. */
   SMS_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(10),
+  /**
+   * Email copies of staff notifications. Off unless SMTP_HOST and MAIL_FROM are set. Port 587 with
+   * STARTTLS by default; SMTP_SECURE=true for port 465.
+   */
+  SMTP_HOST: optionalText,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanString.default(false),
+  SMTP_USER: optionalText,
+  SMTP_PASSWORD: z.string().optional(),
+  /** The sender, e.g. "Complaints system <complaints@moa.gov.et>". */
+  MAIL_FROM: optionalText,
+  /** The address staff open the system at, for links in emails, e.g. https://complaints.moa.gov.et */
+  APP_URL: optionalText,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });
