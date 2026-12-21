@@ -1,6 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatches } from 'react-router';
+import type { Me } from '@/api/auth';
+import { ME_KEY } from '@/api/keys';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
 import { PublicFooter } from './PublicFooter';
@@ -39,6 +42,27 @@ const navClass =
   '!no-underline transition-colors hover:bg-[#f2f8f4] ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
+/**
+ * Staff sign in from the header; signed-in staff go straight to their workspace. Read only from the
+ * cache, so public visitors never trigger a sign-in check.
+ */
+function SignInLink() {
+  const { t } = useTranslation();
+  const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
+  return (
+    <Link
+      to={me ? '/app' : '/app/login'}
+      className={
+        'border-brand !text-brand-darker inline-flex min-h-10 items-center rounded-[var(--radius-control)] ' +
+        'border px-2 text-base font-semibold whitespace-nowrap !no-underline transition-colors sm:px-3 ' +
+        'focus-visible:!bg-focus focus-visible:!text-ink hover:bg-[#f2f8f4] focus-visible:outline-none'
+      }
+    >
+      {me ? t('header.workspace') : t('header.signIn')}
+    </Link>
+  );
+}
+
 export function PublicLayout() {
   const { t, i18n } = useTranslation();
   // Coming back from the staff workspace (always English): restore the visitor's choice.
@@ -57,18 +81,18 @@ export function PublicLayout() {
       </a>
       <BrandStripe />
       <header className="border-line bg-surface border-b">
-        <div className="wide-width flex min-h-16 items-center gap-4 py-2">
-          <Link to="/" className="!text-ink flex items-center gap-3 no-underline">
+        <div className="wide-width flex min-h-16 items-center gap-2 py-2 sm:gap-4">
+          <Link to="/" className="!text-ink flex items-center gap-2 no-underline sm:gap-3">
             <img src="/moa-logo.png" alt="" width={40} height={40} className="size-10" />
             <span className="leading-tight">
-              <span className="text-brand-darker block text-base font-bold whitespace-nowrap sm:text-lg">
+              <span className="text-brand-darker block text-base font-bold sm:text-lg sm:whitespace-nowrap">
                 {t('header.title')}
               </span>
-              <span className="text-ink-muted block text-sm">{t('common.ministry')}</span>
+              <span className="text-ink-muted hidden text-sm sm:block">{t('common.ministry')}</span>
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
-            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 md:flex">
+            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 lg:flex">
               {NAV.map((item) => (
                 <NavLink
                   key={item.to}
@@ -83,6 +107,7 @@ export function PublicLayout() {
               ))}
             </nav>
             <LanguageSwitcher />
+            <SignInLink />
           </div>
         </div>
       </header>

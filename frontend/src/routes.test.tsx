@@ -25,7 +25,7 @@ describe('routes', () => {
     // The page loads the public list of complaint categories, but never asks who is signed in.
     const api = mockApi({ 'GET /api/public/categories': ok([]) });
     renderRoute('/');
-    const staffLinks = screen.getAllByRole('link', { name: 'Staff sign in' });
+    const staffLinks = screen.getAllByRole('link', { name: 'Sign in' });
     expect(staffLinks).toHaveLength(1);
     for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
     expect(requestedUrls(api).filter((url) => url.startsWith('/api/auth'))).toEqual([]);

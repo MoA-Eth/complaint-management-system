@@ -41,8 +41,7 @@ function LineIcon({ children, className = 'size-5' }: { children: ReactNode; cla
 
 /**
  * The one front door: make a complaint, report wrongdoing, or track a report, with a quick
- * anonymous tip beside them. Staff sign in from the footer link, so nobody thinks they need an
- * account to complain.
+ * anonymous tip beside them. Staff sign in from the header.
  */
 export function HomePage() {
   const { t } = useTranslation();

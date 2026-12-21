@@ -27,7 +27,10 @@ export function LanguageSwitcher() {
         className={`${headerControlClass} data-[focus-visible]:!bg-focus data-[focus-visible]:!text-ink outline-none`}
       >
         <Icon name="globe" className="size-5" />
-        <span lang={current}>{t(`language.${current}`)}</span>
+        {/* Phones show just the globe; the button's name still says the language. */}
+        <span lang={current} className="hidden sm:inline">
+          {t(`language.${current}`)}
+        </span>
         <Icon name="chevronDown" className="size-4" />
       </Button>
       <Popover

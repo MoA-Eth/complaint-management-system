@@ -22,10 +22,8 @@
   },
   "footer": {
     "quickLinks": "Quick links",
-    "staffLink": "Staff sign in",
     "rights": "© {{year}} Ministry of Agriculture. All rights reserved.",
-    "channels": "Available via web and SMS",
-    "staffWorkspace": "Staff workspace"
+    "channels": "Available via web and SMS"
   },
   "home": {
     "lead": "Report an issue with a service or office, or report corruption. You'll get a reference number and tracking code to check what happens next.",
@@ -1106,7 +1104,9 @@
     "report": "Make a report",
     "nav": "Main",
     "home": "Home",
-    "title": "Complaint Services"
+    "title": "Complaint Services",
+    "signIn": "Sign in",
+    "workspace": "Staff workspace"
   },
   "lists": {
     "searchButton": "Search",

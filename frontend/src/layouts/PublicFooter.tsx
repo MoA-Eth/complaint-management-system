@@ -1,8 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Me } from '@/api/auth';
-import { ME_KEY } from '@/api/keys';
 
 const footerLinkClass =
   '!text-ink-muted !no-underline hover:!text-brand-darker hover:!underline underline-offset-4 ' +
@@ -14,14 +11,9 @@ const YEAR = new Date().getFullYear();
 /** One quiet row: the service and copyright on the left, the main links on the right. */
 export function PublicFooter() {
   const { t } = useTranslation();
-  // Read only from the cache, so public visitors never trigger a sign-in check.
-  const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   const links = [
     { to: '/complaints/new', label: t('header.report') },
     { to: '/complaints/track', label: t('home.track') },
-    me
-      ? { to: '/app', label: t('footer.staffWorkspace') }
-      : { to: '/app/login', label: t('footer.staffLink') },
   ];
   return (
     <footer className="border-line bg-surface border-t">
