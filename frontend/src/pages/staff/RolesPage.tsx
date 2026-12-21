@@ -19,7 +19,14 @@ import { errorMessage } from '@/lib/errors';
 type Grid = Record<StaffRole, StaffPermission[]>;
 
 function toGrid(data: RolePermissions): Grid {
-  const grid: Grid = { ADMIN: [], OFFICER: [], INVESTIGATOR: [], AUDITOR: [], VIEWER: [] };
+  const grid: Grid = {
+    ADMIN: [],
+    OFFICER: [],
+    INVESTIGATOR: [],
+    AUDITOR: [],
+    VIEWER: [],
+    LAWYER: [],
+  };
   for (const row of data.roles) grid[row.role] = row.granted;
   return grid;
 }
@@ -89,6 +96,7 @@ function PermissionsForm({ data }: { data: RolePermissions }) {
       INVESTIGATOR: grid.INVESTIGATOR,
       AUDITOR: grid.AUDITOR,
       VIEWER: grid.VIEWER,
+      LAWYER: grid.LAWYER,
     };
     save.mutate(input, {
       onSuccess: (saved) => {

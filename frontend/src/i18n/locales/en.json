@@ -290,14 +290,16 @@
     "INVESTIGATOR": "Investigator",
     "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
-    "VIEWER": "Executive"
+    "VIEWER": "Executive",
+    "LAWYER": "Legal officer"
   },
   "roleHints": {
     "OFFICER": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
     "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
     "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
-    "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it."
+    "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it.",
+    "LAWYER": "Sits on case committees and sees only those complaints: gives a legal opinion and adds notes. Never leads an investigation."
   },
   "staffErrors": {
     "forbiddenTitle": "You do not have access to this page",

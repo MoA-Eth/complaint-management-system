@@ -5,7 +5,14 @@ import type { StaffPermission, StaffRole, StaffUser } from '@/api/auth';
  * else comes from the signed-in user's permissions, which administrators set on the Roles &
  * permissions screen (US-047).
  */
-export const CASE_READERS: StaffRole[] = ['ADMIN', 'OFFICER', 'INVESTIGATOR', 'AUDITOR', 'VIEWER'];
+export const CASE_READERS: StaffRole[] = [
+  'ADMIN',
+  'OFFICER',
+  'INVESTIGATOR',
+  'AUDITOR',
+  'VIEWER',
+  'LAWYER',
+];
 /** Make the final decision on every case (shown as "Executive"). */
 export const EXECUTIVES: StaffRole[] = ['VIEWER'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];

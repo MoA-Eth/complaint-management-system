@@ -10,6 +10,8 @@ enum StaffRole {
   AUDITOR
   /// Management: dashboard and reports only.
   VIEWER
+  /// Legal officer: sits on case committees and sees only those cases; never leads an investigation.
+  LAWYER
 
   @@map("staff_role")
 }

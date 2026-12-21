@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './client';
 import { ME_KEY } from './keys';
 
-export const STAFF_ROLES = ['OFFICER', 'INVESTIGATOR', 'ADMIN', 'AUDITOR', 'VIEWER'] as const;
+export const STAFF_ROLES = [
+  'OFFICER',
+  'INVESTIGATOR',
+  'ADMIN',
+  'AUDITOR',
+  'VIEWER',
+  'LAWYER',
+] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /** What a role may do besides its case steps, in the order the settings screen lists them. */

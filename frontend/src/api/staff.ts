@@ -813,7 +813,7 @@ export interface RolePermissions {
 }
 
 export type RolePermissionsInput = Record<
-  'OFFICER' | 'INVESTIGATOR' | 'AUDITOR' | 'VIEWER',
+  'OFFICER' | 'INVESTIGATOR' | 'AUDITOR' | 'VIEWER' | 'LAWYER',
   StaffPermission[]
 >;
 

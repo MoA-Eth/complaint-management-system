@@ -101,6 +101,7 @@ export const DEFAULT_PERMISSIONS: Record<string, string[]> = {
     'SEE_REPORTER_IDENTITY',
     'ADD_NOTES',
   ],
+  LAWYER: ['SEE_REPORTER_IDENTITY', 'ADD_NOTES', 'JOIN_COMMITTEE'],
   ADMIN: [
     'VIEW_DASHBOARD',
     'VIEW_REPORTS',

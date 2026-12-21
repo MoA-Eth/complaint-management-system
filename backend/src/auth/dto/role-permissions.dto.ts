@@ -25,4 +25,7 @@ export class UpdateRolePermissionsDto {
 
   @permissionList()
   VIEWER: StaffPermission[];
+
+  @permissionList()
+  LAWYER: StaffPermission[];
 }

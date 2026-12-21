@@ -21,6 +21,7 @@ const ACCOUNTS: { role: StaffRole; email: string; fullName: string }[] = [
   { role: 'INVESTIGATOR', email: 'investigator@demo.local', fullName: 'Demo Investigator' },
   { role: 'AUDITOR', email: 'auditor@demo.local', fullName: 'Demo Auditor' },
   { role: 'VIEWER', email: 'executive@demo.local', fullName: 'Demo Executive' },
+  { role: 'LAWYER', email: 'lawyer@demo.local', fullName: 'Demo Legal Officer' },
 ];
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
