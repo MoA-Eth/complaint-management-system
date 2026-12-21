@@ -1059,6 +1059,41 @@
       "body": "What each role may see and do: dashboard, reports, audit log, every case or only their own, the reporter’s identity, notes and committees."
     }
   },
+  "sms": {
+    "title": "SMS",
+    "shortCode": "Short code {{code}}",
+    "body": "Reports, status checks and case updates by text message. Set up on the server; shows counts only, never phone numbers or messages.",
+    "off": "Off",
+    "offHint": "Not set up on the server. See docs/deployment/sms.md.",
+    "connected": "Connected",
+    "since": "since {{time}}",
+    "disconnected": "Not connected",
+    "connecting": "Connecting to the SMS centre…",
+    "problem": {
+      "UNREACHABLE": "The SMS centre cannot be reached. Check the network route and that the operator allows this server’s address. Retrying on its own.",
+      "BIND_REFUSED": "The SMS centre refused the login. Check the system ID and password in the server settings. Retrying on its own."
+    },
+    "unavailable": "SMS status could not be loaded.",
+    "tableCaption": "SMS messages in the last day and the last week",
+    "message": "Messages",
+    "lastDays_one": "Last 24 hours",
+    "lastDays_other": "Last {{count}} days",
+    "rows": {
+      "received": {
+        "TIP": "Tips received",
+        "COMPLAINT": "Complaints received",
+        "STATUS": "Status checks",
+        "HELP": "Other messages (sent the help text)",
+        "IGNORED": "Ignored (repeats or too many from one number)"
+      },
+      "replies": "Replies sent",
+      "updates": "Case updates sent to complainants",
+      "delivered": "Delivered",
+      "failed": "Not delivered",
+      "pending": "Delivery not yet confirmed",
+      "waiting": "Waiting for the connection"
+    }
+  },
   "header": {
     "report": "Make a report",
     "nav": "Main",

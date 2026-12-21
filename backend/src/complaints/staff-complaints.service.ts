@@ -36,6 +36,7 @@ import type {
 } from './dto/staff-complaint-views.js';
 import type { UploadedEvidence } from './complaints.service.js';
 import { EvidencePolicy } from './evidence-policy.js';
+import { ComplainantUpdates } from './complainant-updates.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
 import { generateTrackingCode, hashTrackingCode, trackingLookup } from './tracking-code.js';
@@ -221,6 +222,7 @@ export class StaffComplaintsService {
     private readonly notifications: NotificationsService,
     private readonly evidencePolicy: EvidencePolicy,
     private readonly permissions: RolePermissionsService,
+    private readonly complainantUpdates: ComplainantUpdates,
   ) {}
 
   async list(
@@ -672,6 +674,7 @@ export class StaffComplaintsService {
         await this.notifications.notify(tx, added, 'COMMITTEE_ADDED', complaint, actor.id);
       }
     });
+    this.complainantUpdates.changed(id, dto.action);
     return { status: to };
   }
 

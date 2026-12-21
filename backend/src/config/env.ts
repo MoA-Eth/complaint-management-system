@@ -86,6 +86,12 @@ export const envSchema = z.object({
   SMPP_SYSTEM_TYPE: z.string().default(''),
   /** The number people text; also the sender of replies. */
   SMS_SHORT_CODE: optionalText,
+  /**
+   * How the short code is numbered when the system texts first (case updates); replies copy the
+   * incoming message. Ask the operator: often TON 0 / NPI 0, or TON 3 for network-specific codes.
+   */
+  SMS_SHORT_CODE_TON: z.coerce.number().int().min(0).max(6).default(0),
+  SMS_SHORT_CODE_NPI: z.coerce.number().int().min(0).max(18).default(0),
   /** Messages a phone number may send in an hour before it is ignored. */
   SMS_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(10),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

@@ -82,6 +82,8 @@ services:
       SMPP_PASSWORD: ${SMPP_PASSWORD:-}
       SMPP_SYSTEM_TYPE: ${SMPP_SYSTEM_TYPE:-}
       SMS_SHORT_CODE: ${SMS_SHORT_CODE:-}
+      SMS_SHORT_CODE_TON: ${SMS_SHORT_CODE_TON:-0}
+      SMS_SHORT_CODE_NPI: ${SMS_SHORT_CODE_NPI:-0}
       SMS_MAX_PER_HOUR: ${SMS_MAX_PER_HOUR:-10}
     volumes:
       - cms_uploads:/app/uploads

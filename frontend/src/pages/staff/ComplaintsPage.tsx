@@ -57,6 +57,7 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       <KindTag kind={complaint.kind} />
+      {complaint.channel === 'SMS' && <Tag tone="info">{t('channels.SMS')}</Tag>}
       {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
       {complaint.isCommitteeMember ? (
         <Tag tone="info">{t('committee.memberTag')}</Tag>

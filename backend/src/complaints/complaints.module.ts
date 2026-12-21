@@ -4,6 +4,7 @@ import { CategoriesModule } from '../categories/categories.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ServiceLevelsModule } from '../service-levels/service-levels.module.js';
 import { WorkUnitsModule } from '../work-units/work-units.module.js';
+import { ComplainantUpdates } from './complainant-updates.js';
 import { EscalationService } from './escalation.service.js';
 import { ComplaintsService } from './complaints.service.js';
 import { EvidenceStore } from './evidence-store.js';
@@ -27,7 +28,8 @@ import { StaffComplaintsService } from './staff-complaints.service.js';
     EvidenceStore,
     EvidencePolicy,
     EscalationService,
+    ComplainantUpdates,
   ],
-  exports: [ComplaintsService],
+  exports: [ComplaintsService, ComplainantUpdates],
 })
 export class ComplaintsModule {}

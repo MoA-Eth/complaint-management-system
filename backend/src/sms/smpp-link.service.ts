@@ -2,10 +2,12 @@ import {
   Injectable,
   Logger,
   type OnApplicationBootstrap,
+  type OnModuleInit,
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import smpp, { type Pdu, type Session } from 'smpp';
+import { ComplainantUpdates } from '../complaints/complainant-updates.js';
 import type { Env } from '../config/env.js';
 import {
   isDeliveryReceipt,
@@ -22,6 +24,12 @@ import { SmsService } from './sms.service.js';
 const ENQUIRE_LINK_MS = 30_000;
 const FIRST_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 5 * 60_000;
+
+/** International numbering (TON 1, NPI 1 = E.164), used for complainants' mobiles. */
+const INTERNATIONAL = 1;
+
+/** Why the link is down, for the administrators' SMS card. */
+export type SmsLinkProblem = 'UNREACHABLE' | 'BIND_REFUSED';
 
 /** Where a reply goes: back to the sender, from the number they wrote to, in their numbering. */
 interface ReplyTo {
@@ -44,11 +52,13 @@ const str = (value: unknown) => (typeof value === 'string' ? value : '');
  * Never logs phone numbers, message text or the password.
  */
 @Injectable()
-export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
+export class SmppLink implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(SmppLink.name);
   private readonly joiner = new PartsJoiner();
   private session: Session | null = null;
   private bound = false;
+  private boundAt: Date | null = null;
+  private problem: { kind: SmsLinkProblem; at: Date } | null = null;
   private stopping = false;
   private retryMs = FIRST_RETRY_MS;
   private retryTimer: NodeJS.Timeout | null = null;
@@ -56,6 +66,7 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly config: ConfigService<Env, true>,
     private readonly sms: SmsService,
+    private readonly updates: ComplainantUpdates,
   ) {}
 
   get enabled(): boolean {
@@ -68,6 +79,18 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
   /** True while bound to the SMS centre. */
   get isBound(): boolean {
     return this.bound;
+  }
+
+  /** When the link was bound, and the last reason it was not. */
+  get state(): {
+    boundAt: Date | null;
+    problem: { kind: SmsLinkProblem; at: Date } | null;
+  } {
+    return { boundAt: this.bound ? this.boundAt : null, problem: this.problem };
+  }
+
+  onModuleInit(): void {
+    if (this.enabled) this.updates.listen((complaintId) => this.sendUpdate(complaintId));
   }
 
   onApplicationBootstrap(): void {
@@ -110,13 +133,19 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
         (pdu) => {
           if (pdu.command_status === 0) {
             this.bound = true;
+            this.boundAt = new Date();
+            this.problem = null;
             this.retryMs = FIRST_RETRY_MS;
             this.logger.log('Bound to the SMS centre; SMS intake is on');
+            this.sendQueued().catch((error: unknown) =>
+              this.logger.error({ err: error }, 'Could not send waiting case updates'),
+            );
           } else {
             this.logger.error(
               { commandStatus: `0x${pdu.command_status.toString(16)}` },
               'The SMS centre refused the bind (check system ID, password, allowed IP)',
             );
+            this.problem = { kind: 'BIND_REFUSED', at: new Date() };
             session.close();
           }
         },
@@ -138,6 +167,9 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
 
     session.on('error', (error: Error) => {
       this.logger.warn({ reason: error.message }, 'SMS centre link error');
+      if (!this.bound && this.problem?.kind !== 'BIND_REFUSED') {
+        this.problem = { kind: 'UNREACHABLE', at: new Date() };
+      }
     });
 
     session.on('close', () => {
@@ -171,7 +203,7 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
       reply = replies.failed(readCommand(text).language);
     }
     if (!reply) return;
-    await this.send(reply, {
+    const sent = await this.send(reply, {
       number: sender,
       ton: num(pdu.source_addr_ton),
       npi: num(pdu.source_addr_npi),
@@ -180,13 +212,45 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
       shortCodeTon: num(pdu.dest_addr_ton),
       shortCodeNpi: num(pdu.dest_addr_npi),
     });
+    if (sent) await this.sms.recordReply(sent, toParts(reply).length);
   }
 
-  private async send(text: string, to: ReplyTo): Promise<void> {
+  /** Texts a complainant who reported by SMS that their case moved; kept for later if offline. */
+  private async sendUpdate(complaintId: string): Promise<void> {
+    const update = await this.sms.caseUpdate(complaintId);
+    if (!update) return;
+    if (!this.bound) {
+      await this.sms.queueUpdate(complaintId);
+      this.logger.warn('Case update kept until the SMS centre link is back');
+      return;
+    }
+    const sent = await this.send(update.text, {
+      number: update.number,
+      ton: INTERNATIONAL,
+      npi: INTERNATIONAL,
+      shortCode: this.config.get('SMS_SHORT_CODE', { infer: true }) ?? '',
+      shortCodeTon: this.config.get('SMS_SHORT_CODE_TON', { infer: true }),
+      shortCodeNpi: this.config.get('SMS_SHORT_CODE_NPI', { infer: true }),
+    });
+    await this.sms.recordUpdate(complaintId, sent, toParts(update.text).length);
+  }
+
+  /** Sends the updates that waited while the link was down, each built from the case as it is now. */
+  private async sendQueued(): Promise<void> {
+    const ids = await this.sms.queuedUpdates();
+    if (ids.length > 0) this.logger.log({ count: ids.length }, 'Sending waiting case updates');
+    for (const id of ids) {
+      if (!this.bound) return;
+      await this.sendUpdate(id);
+    }
+  }
+
+  /** The SMS centre's ids for the parts, or null if it was not sent. */
+  private async send(text: string, to: ReplyTo): Promise<string[] | null> {
     const session = this.session;
     if (!session || !this.bound) {
-      this.logger.warn('Reply not sent: not connected to the SMS centre');
-      return;
+      this.logger.warn('SMS not sent: not connected to the SMS centre');
+      return null;
     }
     const parts = toParts(text);
     const ids: string[] = [];
@@ -212,12 +276,12 @@ export class SmppLink implements OnApplicationBootstrap, OnModuleDestroy {
       if (pdu.command_status !== 0) {
         this.logger.error(
           { commandStatus: `0x${pdu.command_status.toString(16)}` },
-          'The SMS centre refused a reply',
+          'The SMS centre refused a message',
         );
-        return;
+        return null;
       }
       ids.push(str(pdu.message_id));
     }
-    await this.sms.recordReply(ids, parts.length);
+    return ids;
   }
 }

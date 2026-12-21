@@ -6,13 +6,35 @@ import { ComplaintsService } from '../complaints/complaints.service.js';
 import { normalizeEthiopianMobile } from '../complaints/phone.js';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { MIN_DESCRIPTION, readCommand, replies } from './sms-text.js';
+import { caseUpdate, MIN_DESCRIPTION, readCommand, replies } from './sms-text.js';
 
 /** The same text from the same number within this time is a repeat delivery, not a new report. */
 const REPEAT_WINDOW_MS = 10 * 60_000;
 const HOUR_MS = 3_600_000;
 /** Tracking paused after repeated wrong codes (HTTP 429 from the complaints service). */
 const TOO_MANY_REQUESTS = 429;
+const DAY_MS = 24 * HOUR_MS;
+/** An update that could not go out (link down) is sent on reconnecting, if this recent. */
+const QUEUE_DAYS = 3;
+/** Marks an update waiting for the link to come back. */
+export const QUEUED = 'QUEUED';
+/** Marks a message the SMS centre would not take. */
+export const REFUSED = 'REFUSED';
+
+/** A case update ready to send: an Ethiopian mobile in international digits, and the text. */
+export interface CaseUpdateMessage {
+  number: string;
+  text: string;
+}
+
+/** How messages went in one period. Counts only: no numbers or text. */
+export interface SmsPeriod {
+  days: number;
+  received: Record<SmsRequest, number>;
+  replies: number;
+  updates: number;
+  delivery: { delivered: number; failed: number; pending: number; waiting: number };
+}
 
 /**
  * What happens to a message someone texts to the short code: a tip or complaint is registered, a
@@ -91,6 +113,149 @@ export class SmsService {
     }
     await this.record('HELP');
     return replies.help();
+  }
+
+  /**
+   * The update for a complainant who texted in, built from the case as it is now. Null for tips,
+   * web reports and anyone who did not agree to SMS.
+   */
+  async caseUpdate(complaintId: string): Promise<CaseUpdateMessage | null> {
+    const complaint = await this.prisma.complaint.findUnique({
+      where: { id: complaintId },
+      select: {
+        referenceNumber: true,
+        status: true,
+        channel: true,
+        kind: true,
+        isAnonymous: true,
+        complainantPhone: true,
+        preferredContact: true,
+        smsConsent: true,
+        preferredLanguage: true,
+        infoRequest: true,
+        publicResponse: true,
+      },
+    });
+    if (
+      !complaint ||
+      complaint.channel !== 'SMS' ||
+      complaint.kind !== 'COMPLAINT' ||
+      complaint.isAnonymous ||
+      complaint.preferredContact !== 'SMS' ||
+      !complaint.smsConsent ||
+      !complaint.complainantPhone
+    ) {
+      return null;
+    }
+    const phone = normalizeEthiopianMobile(complaint.complainantPhone);
+    if (!phone) return null;
+    const detail =
+      complaint.status === 'AWAITING_INFORMATION'
+        ? complaint.infoRequest
+        : ['RESOLVED', 'REFERRED', 'REJECTED', 'DUPLICATE'].includes(complaint.status)
+          ? complaint.publicResponse
+          : null;
+    const lang = complaint.preferredLanguage === 'am' ? 'am' : 'en';
+    return {
+      number: phone.slice(1),
+      text: caseUpdate(lang, complaint.referenceNumber, complaint.status, detail),
+    };
+  }
+
+  /** Keeps an update for when the link is back (once per case: it is rebuilt when sent). */
+  async queueUpdate(complaintId: string): Promise<void> {
+    const waiting = await this.prisma.smsMessage.count({
+      where: { direction: 'OUT', complaintId, deliveryStatus: QUEUED },
+    });
+    if (waiting > 0) return;
+    await this.prisma.smsMessage.create({
+      data: { direction: 'OUT', complaintId, deliveryStatus: QUEUED },
+    });
+  }
+
+  /** Cases with an update waiting; older ones are dropped as no longer useful. */
+  async queuedUpdates(): Promise<string[]> {
+    await this.prisma.smsMessage.updateMany({
+      where: {
+        direction: 'OUT',
+        deliveryStatus: QUEUED,
+        createdAt: { lt: new Date(Date.now() - QUEUE_DAYS * DAY_MS) },
+      },
+      data: { deliveryStatus: 'EXPIRED' },
+    });
+    const rows = await this.prisma.smsMessage.findMany({
+      where: { direction: 'OUT', deliveryStatus: QUEUED, complaintId: { not: null } },
+      select: { complaintId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return [...new Set(rows.map((row) => row.complaintId).filter((id) => id !== null))];
+  }
+
+  /** Notes an update that went out (or was refused), settling any waiting one for the case. */
+  async recordUpdate(
+    complaintId: string,
+    messageIds: string[] | null,
+    parts: number,
+  ): Promise<void> {
+    const data = {
+      smscMessageId: messageIds?.at(-1)?.slice(0, 65) ?? null,
+      deliveryStatus: messageIds ? null : REFUSED,
+      parts,
+    };
+    const settled = await this.prisma.smsMessage.updateMany({
+      where: { direction: 'OUT', complaintId, deliveryStatus: QUEUED },
+      data,
+    });
+    if (settled.count === 0) {
+      await this.prisma.smsMessage.create({ data: { direction: 'OUT', complaintId, ...data } });
+    }
+  }
+
+  /** The last day and the last week, for the administrators' SMS card. */
+  async periods(): Promise<SmsPeriod[]> {
+    return Promise.all([1, 7].map((days) => this.period(days)));
+  }
+
+  private async period(days: number): Promise<SmsPeriod> {
+    const createdAt = { gte: new Date(Date.now() - days * DAY_MS) };
+    const [incoming, outgoing] = await Promise.all([
+      this.prisma.smsMessage.groupBy({
+        by: ['request'],
+        where: { direction: 'IN', createdAt },
+        _count: { _all: true },
+      }),
+      this.prisma.smsMessage.groupBy({
+        by: ['deliveryStatus', 'complaintId'],
+        where: { direction: 'OUT', createdAt },
+        _count: { _all: true },
+      }),
+    ]);
+    const received: Record<SmsRequest, number> = {
+      TIP: 0,
+      COMPLAINT: 0,
+      STATUS: 0,
+      HELP: 0,
+      IGNORED: 0,
+    };
+    for (const row of incoming) if (row.request) received[row.request] += row._count._all;
+    const result: SmsPeriod = {
+      days,
+      received,
+      replies: 0,
+      updates: 0,
+      delivery: { delivered: 0, failed: 0, pending: 0, waiting: 0 },
+    };
+    for (const row of outgoing) {
+      const count = row._count._all;
+      // Replies are never linked to a case; updates always are.
+      if (row.complaintId) result.updates += count;
+      else result.replies += count;
+      if (row.deliveryStatus === 'DELIVRD') result.delivery.delivered += count;
+      else if (row.deliveryStatus === QUEUED) result.delivery.waiting += count;
+      else if (row.deliveryStatus === null) result.delivery.pending += count;
+      else result.delivery.failed += count;
+    }
+    return result;
   }
 
   /** Notes a reply that went out, with the SMS centre's id for its delivery report. */

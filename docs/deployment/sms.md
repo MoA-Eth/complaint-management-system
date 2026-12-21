@@ -13,8 +13,19 @@ SMPP, and the backend replies the same way.
 Replies are in Amharic if the message was. Staff see SMS reports in the normal list and fill in
 the type and department when they register them; an SMS complaint has a phone number but no name.
 
+**Case updates.** Someone who sent a *complaint* by SMS gets a text, in the language they wrote
+in, when an officer registers, rejects or marks the case a duplicate, asks for more information,
+resolves it, or reopens it. The text carries the officer's information request or public response
+(up to 300 characters). It is built from the case when it is sent. If the link is down, it waits
+and goes out when the link is back, if that happens within 3 days. Tips never get updates: there
+is no number to send to.
+
+**Status in the app.** Settings shows administrators whether the link is connected (or why not),
+and counts for the last day and week: messages by type, replies, updates and delivery results.
+
 **Privacy.** Tips keep no phone number. The `sms_message` table keeps only counts and delivery
-results, with no numbers, hashes of numbers, or text. Rate limits and repeat detection are held in
+results, with no numbers, hashes of numbers, or text; an update is linked to its complaint (which
+already holds the number), never to a tip. Rate limits and repeat detection are held in
 memory. The operator still knows which number texted the short code; say so where the number is
 published.
 
@@ -34,6 +45,11 @@ published.
    SMPP_SYSTEM_ID=...
    SMPP_PASSWORD=...
    SMS_SHORT_CODE=...
+   # How the short code is numbered when the app texts first (case updates). Ask the operator;
+   # replies copy the incoming message, so they need nothing. Complainants' numbers are sent as
+   # 2519XXXXXXXX with TON 1 / NPI 1.
+   SMS_SHORT_CODE_TON=0
+   SMS_SHORT_CODE_NPI=0
    ```
    Then recreate the backend so it reads them: `docker compose up -d backend`.
 4. **Check the log**: `docker logs cms-backend 2>&1 | grep SmppLink`
@@ -41,7 +57,9 @@ published.
    - `refused the bind` with a status code: wrong system ID or password, or IP not allowlisted.
    - `link closed` repeating: the server cannot reach the SMS centre (step 2).
 5. **Test with a real phone**: send `hello` (help), a `TIP ...`, then the tracking code from the
-   reply. The tip appears in the staff list with channel SMS.
+   reply. The tip appears in the staff list with channel SMS. Then send a `COMPLAINT ...` and
+   register it in the app: the phone should get a "Registered" text. Settings → SMS should show
+   Connected and the counts.
 6. **Afterwards**: change the SMPP password if it was shared by chat or email; put the short code
    on the start page's SMS note; run only one backend with SMS settings, as most operators allow
    one bind per account.

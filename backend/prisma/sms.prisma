@@ -29,11 +29,13 @@ model SmsMessage {
   direction      SmsDirection
   /// Incoming only.
   request        SmsRequest?
-  /// The complaint an incoming message created. Never set for a tip, which stays anonymous.
+  /// The complaint an incoming message created, or that an outgoing update was about. Never set
+  /// for a tip, which stays anonymous. Replies to incoming messages are never linked.
   complaintId    String?       @map("complaint_id") @db.Uuid
   /// Outgoing only: the SMS centre's id, matched against delivery reports.
   smscMessageId  String?       @map("smsc_message_id") @db.VarChar(65)
-  /// Outgoing only: DELIVRD, UNDELIV, EXPIRED, ... from the delivery report.
+  /// Outgoing only: DELIVRD, UNDELIV, EXPIRED, ... from the delivery report; QUEUED while an
+  /// update waits for the link, REFUSED if the SMS centre would not take it.
   deliveryStatus String?       @map("delivery_status") @db.VarChar(16)
   /// Number of SMS parts the message used.
   parts          Int           @default(1)

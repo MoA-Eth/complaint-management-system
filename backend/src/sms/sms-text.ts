@@ -87,6 +87,38 @@ const STATUS: Record<SmsLanguage, Partial<Record<ComplaintStatus, string>>> = {
   },
 };
 
+/** The longest officer's text put in an update; the full text is on the status page. */
+const UPDATE_DETAIL = 300;
+
+const clip = (text: string) => {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length <= UPDATE_DETAIL ? flat : `${flat.slice(0, UPDATE_DETAIL - 1).trimEnd()}…`;
+};
+
+/**
+ * An update sent to a complainant who texted in, when their case moves. `detail` is what the
+ * officer wrote for them: the information needed, or the response.
+ */
+export function caseUpdate(
+  lang: SmsLanguage,
+  reference: string,
+  status: ComplaintStatus,
+  detail: string | null,
+): string {
+  const label = STATUS[lang][status] ?? status;
+  const text = detail ? clip(detail) : '';
+  if (lang === 'am') {
+    if (status === 'AWAITING_INFORMATION') {
+      return `${reference}: ተጨማሪ መረጃ ያስፈልገናል፦ ${text} በድረ-ገጹ በመከታተያ ኮድዎ ይመልሱ።`;
+    }
+    return text ? `${reference}: ${label}። ${text}` : `${reference}: ${label}።`;
+  }
+  if (status === 'AWAITING_INFORMATION') {
+    return `${reference}: We need more information: ${text} Answer on the website with your tracking code.`;
+  }
+  return text ? `${reference}: ${label}. ${text}` : `${reference}: ${label}.`;
+}
+
 /** Every reply, kept short: Amharic SMS hold 70 characters a part. */
 export const replies = {
   received: (lang: SmsLanguage, reference: string, code: string) =>

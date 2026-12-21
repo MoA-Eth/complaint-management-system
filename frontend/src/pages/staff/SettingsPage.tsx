@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Icon, type IconName } from '@/components/staff/Icon';
 import { PageHeader } from '@/components/staff/controls';
+import { SmsStatusCard } from '@/components/staff/SmsStatusCard';
 
 /**
  * Everything administrators configure without a developer (BRD section 13: Administration).
@@ -38,6 +39,7 @@ export function SettingsPage() {
           </li>
         ))}
       </ul>
+      <SmsStatusCard />
 
       <h2 className="mt-10 mb-3 text-lg font-bold">{t('settings.plannedTitle')}</h2>
       <ul className="border-rule border-t">

@@ -859,3 +859,32 @@ export function useSaveRolePermissions() {
     },
   });
 }
+
+export const SMS_REQUESTS = ['TIP', 'COMPLAINT', 'STATUS', 'HELP', 'IGNORED'] as const;
+export type SmsRequest = (typeof SMS_REQUESTS)[number];
+
+/** How SMS went in one period. Counts only: no numbers or text. */
+export interface SmsPeriod {
+  days: number;
+  received: Record<SmsRequest, number>;
+  replies: number;
+  updates: number;
+  delivery: { delivered: number; failed: number; pending: number; waiting: number };
+}
+
+export interface SmsStatus {
+  enabled: boolean;
+  shortCode: string | null;
+  connectedSince: string | null;
+  problem: { kind: 'UNREACHABLE' | 'BIND_REFUSED'; at: string } | null;
+  periods: SmsPeriod[];
+}
+
+/** The SMS link and message counts, for administrators. */
+export function useSmsStatus() {
+  return useQuery({
+    queryKey: ['staff', 'sms', 'status'],
+    queryFn: () => api.get<SmsStatus>('/staff/sms/status'),
+    refetchInterval: 60_000,
+  });
+}
