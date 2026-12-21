@@ -14,6 +14,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { ServiceLevelsModule } from './service-levels/service-levels.module.js';
+import { SmsModule } from './sms/sms.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { WorkUnitsModule } from './work-units/work-units.module.js';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     CategoriesModule,
     ComplaintsModule,
+    SmsModule,
     DashboardModule,
     ReportsModule,
     ServiceLevelsModule,

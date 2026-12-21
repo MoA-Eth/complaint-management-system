@@ -8,6 +8,12 @@ const booleanString = z
   .transform((value) => value === 'true')
   .optional();
 
+/** An optional setting where an empty value means "not set". */
+const optionalText = z
+  .string()
+  .optional()
+  .transform((value) => value?.trim() || undefined);
+
 /** Environment variables the API needs. The app refuses to start if any are missing or invalid. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -64,6 +70,24 @@ export const envSchema = z.object({
     .optional()
     .transform((value) => value?.trim() || undefined),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  /**
+   * SMS intake: the operator's SMS centre (SMPP). SMS stays off unless the host, system ID,
+   * password and short code are all set. The password belongs only in the server's .env.
+   */
+  SMPP_HOST: optionalText,
+  SMPP_PORT: z.coerce.number().int().min(1).max(65535).default(2775),
+  SMPP_SYSTEM_ID: optionalText,
+  // Not trimmed: a password is taken exactly as written.
+  SMPP_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  /** Sent at bind time if the operator asks for one; usually empty. */
+  SMPP_SYSTEM_TYPE: z.string().default(''),
+  /** The number people text; also the sender of replies. */
+  SMS_SHORT_CODE: optionalText,
+  /** Messages a phone number may send in an hour before it is ignored. */
+  SMS_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(10),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),
 });

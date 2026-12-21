@@ -1,0 +1,46 @@
+// SMS intake through the operator's SMS centre (SMPP). One row per message in or out, for
+// counts and delivery results. No phone numbers, hashes of them, or message text are stored, so a
+// tip sent by SMS cannot be traced back to a number from the database. The report holds the text.
+enum SmsDirection {
+  IN
+  OUT
+
+  @@map("sms_direction")
+}
+
+// What an incoming message asked for.
+enum SmsRequest {
+  /// "ጥቆማ ..." or "TIP ...": an anonymous whistleblower tip.
+  TIP
+  /// "ቅሬታ ..." or "COMPLAINT ...": a complaint about a service, answered by phone.
+  COMPLAINT
+  /// A tracking code on its own: where is my report?
+  STATUS
+  /// Anything else: the reply explains how to use the number.
+  HELP
+  /// Not answered: too many messages from the number, or a repeat of one just handled.
+  IGNORED
+
+  @@map("sms_request")
+}
+
+model SmsMessage {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  direction      SmsDirection
+  /// Incoming only.
+  request        SmsRequest?
+  /// The complaint an incoming message created. Never set for a tip, which stays anonymous.
+  complaintId    String?       @map("complaint_id") @db.Uuid
+  /// Outgoing only: the SMS centre's id, matched against delivery reports.
+  smscMessageId  String?       @map("smsc_message_id") @db.VarChar(65)
+  /// Outgoing only: DELIVRD, UNDELIV, EXPIRED, ... from the delivery report.
+  deliveryStatus String?       @map("delivery_status") @db.VarChar(16)
+  /// Number of SMS parts the message used.
+  parts          Int           @default(1)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([smscMessageId])
+  @@map("sms_message")
+}

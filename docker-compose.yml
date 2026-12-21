@@ -74,6 +74,15 @@ services:
       UPLOAD_FILE_TYPES: ${UPLOAD_FILE_TYPES:-pdf,jpg,png,docx}
       CLAMAV_HOST: ${CLAMAV_HOST-clamav}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      # SMS intake through the operator's SMS centre (SMPP). Off unless host, system ID, password
+      # and short code are all set in .env.
+      SMPP_HOST: ${SMPP_HOST:-}
+      SMPP_PORT: ${SMPP_PORT:-2775}
+      SMPP_SYSTEM_ID: ${SMPP_SYSTEM_ID:-}
+      SMPP_PASSWORD: ${SMPP_PASSWORD:-}
+      SMPP_SYSTEM_TYPE: ${SMPP_SYSTEM_TYPE:-}
+      SMS_SHORT_CODE: ${SMS_SHORT_CODE:-}
+      SMS_MAX_PER_HOUR: ${SMS_MAX_PER_HOUR:-10}
     volumes:
       - cms_uploads:/app/uploads
     expose:

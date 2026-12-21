@@ -33,6 +33,11 @@ What each command does:
 - **`deploy` again** after new commits updates the app. Data, files and settings stay.
 - **`demo`:** the demo staff password is `DEMO_STAFF_PASSWORD` in `~/cms/.env` on the server.
 
+## SMS intake
+
+To turn on reports and status checks by SMS through the operator's short code, see
+[sms.md](sms.md).
+
 ## Jenkins (automatic deploys)
 
 After the first deploy with the script above, Jenkins keeps the server up to date. It uses the

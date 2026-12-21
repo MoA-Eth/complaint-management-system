@@ -224,6 +224,87 @@ export class ComplaintsService {
   }
 
   /**
+   * Registers a report sent by SMS: only what happened, as written. A tip is anonymous and keeps
+   * no phone number; a complaint keeps the sender's number so staff can call back. Staff fill in
+   * the type and department when they register it.
+   */
+  async submitSms(input: {
+    kind: ReportKind;
+    description: string;
+    phone: string | null;
+    language: 'en' | 'am';
+  }): Promise<SubmittedComplaint & { id: string }> {
+    const isAnonymous = input.kind === 'TIP';
+    const trackingCode = generateTrackingCode();
+    const trackingCodeHash = await hashTrackingCode(trackingCode);
+    const receivedAt = new Date();
+    const scope = referenceScope(receivedAt);
+
+    const complaint = await this.prisma.$transaction(async (tx) => {
+      const [{ last_value: sequence }] = await tx.$queryRaw<[{ last_value: number }]>`
+        INSERT INTO "reference_counter" ("scope", "last_value", "updated_at")
+        VALUES (${scope}, 1, now())
+        ON CONFLICT ("scope") DO UPDATE
+          SET "last_value" = "reference_counter"."last_value" + 1, "updated_at" = now()
+        RETURNING "last_value"`;
+
+      const created = await tx.complaint.create({
+        data: {
+          referenceNumber: formatReferenceNumber(scope, sequence),
+          channel: 'SMS',
+          kind: input.kind,
+          status: 'SUBMITTED',
+          receivedAt,
+          statusChangedAt: receivedAt,
+          description: input.description,
+          isAnonymous,
+          complainantName: null,
+          complainantPhone: isAnonymous ? null : input.phone,
+          complainantEmail: null,
+          // They chose to text in, so they are answered by SMS.
+          preferredContact: isAnonymous ? 'NONE' : 'SMS',
+          smsConsent: !isAnonymous,
+          declaredTruthful: false,
+          preferredLanguage: input.language,
+          trackingCodeHash,
+          trackingLookup: trackingLookup(trackingCode),
+        },
+        select: { id: true, referenceNumber: true, receivedAt: true },
+      });
+
+      await this.audit.record(tx, {
+        actorType: 'PUBLIC',
+        action: 'complaint.submitted',
+        entityType: 'complaint',
+        entityId: created.id,
+        after: {
+          referenceNumber: created.referenceNumber,
+          channel: 'SMS',
+          kind: input.kind,
+          status: 'SUBMITTED',
+          isAnonymous,
+        },
+        meta: { ipAddress: null, userAgent: 'sms', requestId: null },
+      });
+      await this.notifications.notify(
+        tx,
+        await this.notifications.caseManagers(tx),
+        'NEW_COMPLAINT',
+        created,
+      );
+      return created;
+    });
+
+    this.logger.log({ referenceNumber: complaint.referenceNumber }, 'SMS report submitted');
+    return {
+      id: complaint.id,
+      referenceNumber: complaint.referenceNumber,
+      trackingCode,
+      submittedAt: complaint.receivedAt.toISOString(),
+    };
+  }
+
+  /**
    * Checks what the field rules cannot: what each kind of report needs, list entries, the date,
    * and the files' real types.
    */

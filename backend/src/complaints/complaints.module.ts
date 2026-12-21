@@ -28,5 +28,6 @@ import { StaffComplaintsService } from './staff-complaints.service.js';
     EvidencePolicy,
     EscalationService,
   ],
+  exports: [ComplaintsService],
 })
 export class ComplaintsModule {}
