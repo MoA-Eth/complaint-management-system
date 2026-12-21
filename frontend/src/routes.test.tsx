@@ -10,17 +10,12 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Complaints and whistleblowing',
+        name: 'Make a complaint. Follow its progress.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Make a complaint/ })[0]).toHaveAttribute(
-      'href',
-      '/complaints/new/complaint',
-    );
-    expect(screen.getAllByRole('link', { name: /Report wrongdoing/ })[0]).toHaveAttribute(
-      'href',
-      '/complaints/new/tip',
-    );
+    const reportLinks = screen.getAllByRole('link', { name: 'Make a report' });
+    expect(reportLinks.length).toBeGreaterThan(0);
+    for (const link of reportLinks) expect(link).toHaveAttribute('href', '/complaints/new');
     const trackLinks = screen.getAllByRole('link', { name: 'Track a report' });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
@@ -30,7 +25,7 @@ describe('routes', () => {
     // The page loads the public list of complaint categories, but never asks who is signed in.
     const api = mockApi({ 'GET /api/public/categories': ok([]) });
     renderRoute('/');
-    const staffLinks = screen.getAllByRole('link', { name: 'Sign in' });
+    const staffLinks = screen.getAllByRole('link', { name: 'Staff sign in' });
     expect(staffLinks).toHaveLength(1);
     for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
     expect(requestedUrls(api).filter((url) => url.startsWith('/api/auth'))).toEqual([]);

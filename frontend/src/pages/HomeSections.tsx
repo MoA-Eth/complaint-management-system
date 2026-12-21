@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 /** A speech bubble for a complaint, a shield for a whistleblower tip. */
-export const KIND_ICONS = {
+const KIND_ICONS = {
   complaint: <path d="M5 6h22v15H14l-6 5v-5H5z M10 12h12M10 16h8" />,
   tip: (
     <>

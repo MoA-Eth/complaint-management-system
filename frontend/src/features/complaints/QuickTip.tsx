@@ -1,6 +1,5 @@
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button as AriaButton } from 'react-aria-components';
 import { useNavigate } from 'react-router';
 import { ApiError, NetworkError } from '@/api/client';
 import { useSubmitComplaint } from '@/api/complaints';
@@ -66,9 +65,13 @@ export function QuickTip() {
       noValidate
       onSubmit={onSubmit}
       aria-labelledby="quick-tip-title"
-      className="text-ink rounded-[var(--radius-card)] bg-white p-5 shadow-[0_2px_0_var(--color-brand-darker)]"
+      // On the green band: white text, and a lighter red so error messages stay readable.
+      className="bg-brand-darker/35 rounded-[var(--radius-card)] p-5 text-white ring-1 ring-white/20 sm:p-6 [&_.text-error]:!text-[#ffd9d2]"
     >
-      <h2 id="quick-tip-title" className="text-xl font-bold">
+      <h2
+        id="quick-tip-title"
+        className="text-sm font-bold tracking-[0.1em] text-[#cde8c0] uppercase"
+      >
         {t('home.quickTitle')}
       </h2>
       <div className="mt-3">
@@ -79,9 +82,18 @@ export function QuickTip() {
           onChange={setDescription}
           error={errors.description}
           multiline
-          rows={3}
+          rows={4}
         />
       </div>
+      <p className="-mt-3 text-white/85">{t('home.quickMore')}</p>
+      <Button
+        variant="secondary"
+        onPress={tellMore}
+        className="mt-2 mb-6 !min-h-10 gap-1.5 !px-4 !text-base"
+      >
+        <span aria-hidden>+</span>
+        {t('home.quickYes')}
+      </Button>
       <Checkbox
         id="quick-declared"
         label={t('home.quickDeclaration')}
@@ -94,18 +106,13 @@ export function QuickTip() {
           {message}
         </p>
       )}
-      <Button type="submit" isDisabled={submit.isPending} className="w-full">
+      <Button
+        type="submit"
+        isDisabled={submit.isPending}
+        className="!border-brand-darker !bg-brand-darker data-[hovered]:!bg-brand-darker/80 w-full"
+      >
         {submit.isPending ? t('home.quickSending') : t('home.quickSubmit')}
       </Button>
-      <p className="mt-3 text-center">
-        {t('home.quickMore')}{' '}
-        <AriaButton
-          onPress={tellMore}
-          className="text-brand data-[focus-visible]:bg-focus cursor-pointer font-semibold underline underline-offset-4 outline-none data-[hovered]:decoration-2"
-        >
-          {t('home.quickYes')}
-        </AriaButton>
-      </p>
     </form>
   );
 }

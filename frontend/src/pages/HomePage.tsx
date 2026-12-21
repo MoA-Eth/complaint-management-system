@@ -1,33 +1,47 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QuickTip } from '@/features/complaints/QuickTip';
-import { KIND_ICONS } from './HomeSections';
 
+/** Small line icons for the three steps. */
+const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
+  // A form.
+  step1: <path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" />,
+  // A tick: the reference is saved.
+  step2: <path d="M5 12.5l4.5 4.5L19 7" />,
+  // A magnifying glass: look the report up.
+  step3: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16 16l5 5" />
+    </>
+  ),
+};
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
 const heroButton =
-  'inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-control)] px-5 py-2.5 text-lg font-bold no-underline focus-visible:!bg-focus focus-visible:!text-ink';
+  'inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-control)] px-5 py-2.5 font-semibold no-underline focus-visible:!bg-focus focus-visible:!text-ink';
 
-function KindIcon({ kind }: { kind: keyof typeof KIND_ICONS }) {
+function LineIcon({ children, className = 'size-5' }: { children: ReactNode; className?: string }) {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 32 32"
-      className="size-6 shrink-0"
+      viewBox="0 0 24 24"
+      className={`${className} shrink-0`}
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.4"
+      strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {KIND_ICONS[kind]}
+      {children}
     </svg>
   );
 }
 
 /**
  * The one front door: make a complaint, report wrongdoing, or track a report, with a quick
- * anonymous tip beside them. Staff sign in from the header link, so nobody thinks they need an
+ * anonymous tip beside them. Staff sign in from the footer link, so nobody thinks they need an
  * account to complain.
  */
 export function HomePage() {
@@ -35,43 +49,31 @@ export function HomePage() {
   return (
     <>
       <section aria-labelledby="home-title" className="bg-brand text-white">
-        <div className="wide-width grid items-center gap-8 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-12">
+        <div className="wide-width grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16">
           <div>
-            <h1 id="home-title" className="heading-xl sm:text-4xl">
-              {t('home.title')}
+            <p className="text-sm font-bold tracking-[0.12em] text-[#cde8c0] uppercase">
+              {t('home.eyebrow')}
+            </p>
+            <h1 id="home-title" className="mt-4 text-4xl leading-[1.1] font-bold sm:text-6xl">
+              <span className="block">{t('home.titleLine1')}</span>{' '}
+              <span className="block">{t('home.titleLine2')}</span>
             </h1>
-            <p className="lead mt-3 max-w-2xl">{t('home.lead')}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <p className="mt-5 max-w-2xl text-lg text-white/90 sm:text-xl">{t('home.lead')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                to="/complaints/new/complaint"
-                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]`}
+                to="/complaints/new"
+                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white`}
               >
-                <KindIcon kind="complaint" />
-                {t('home.complaint')}
-              </Link>
-              <Link
-                to="/complaints/new/tip"
-                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]`}
-              >
-                <KindIcon kind="tip" />
-                {t('home.tip')}
+                <LineIcon>
+                  <path d="M12 5v14M5 12h14" />
+                </LineIcon>
+                {t('header.report')}
               </Link>
               <Link
                 to="/complaints/track"
-                className={`${heroButton} border-2 border-white/70 !text-white hover:bg-white/10`}
+                className={`${heroButton} bg-brand-darker/60 hover:bg-brand-darker/80 !text-white`}
               >
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="size-5 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M16 16l5 5" />
-                </svg>
+                <LineIcon>{STEP_ICONS.step3}</LineIcon>
                 {t('home.track')}
               </Link>
             </div>
@@ -80,25 +82,36 @@ export function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="home-how" className="bg-[#f6f9f7] py-8">
+      <section aria-labelledby="home-how" className="bg-[#f6f9f7] py-12 sm:py-14">
         <div className="wide-width">
-          <h2 id="home-how" className="text-xl font-bold">
+          <p className="text-brand text-sm font-bold tracking-[0.12em] uppercase">
+            {t('home.howEyebrow')}
+          </p>
+          <h2 id="home-how" className="mt-2 text-3xl font-bold sm:text-4xl">
             {t('home.howTitle')}
           </h2>
-          <ol className="mt-4 grid gap-4 md:grid-cols-3">
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
-              <li key={step} className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="bg-brand flex size-8 shrink-0 items-center justify-center rounded-full font-bold text-white"
-                >
-                  {index + 1}
-                </span>
-                <span className="font-semibold">{t(`home.${step}Title`)}</span>
+              <li
+                key={step}
+                className="border-line rounded-[var(--radius-card)] border bg-white p-5"
+              >
+                <p className="text-brand flex items-center gap-2 text-sm font-bold">
+                  <LineIcon>{STEP_ICONS[step]}</LineIcon>
+                  <span aria-hidden>{String(index + 1).padStart(2, '0')}</span>
+                </p>
+                <h3 className="mt-3 text-lg font-bold">{t(`home.${step}Title`)}</h3>
+                <p className="text-ink-muted mt-1">{t(`home.${step}Body`)}</p>
               </li>
             ))}
           </ol>
-          <p className="text-ink-muted mt-5 text-sm">{t('home.smsNote')}</p>
+          <p className="text-brand-darker mt-4 flex items-center gap-3 rounded-[var(--radius-card)] bg-[#e6f2ea] px-4 py-3 font-semibold">
+            <LineIcon>
+              <rect x="6" y="2" width="12" height="20" rx="2" />
+              <path d="M11 18h2" />
+            </LineIcon>
+            {t('home.smsNote')}
+          </p>
         </div>
       </section>
     </>

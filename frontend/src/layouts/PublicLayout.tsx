@@ -1,15 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useMatches } from 'react-router';
-import type { Me } from '@/api/auth';
-import { ME_KEY } from '@/api/keys';
-import { Icon } from '@/components/staff/Icon';
-import {
-  HeaderDivider,
-  headerControlClass,
-  LanguageSwitcher,
-} from '@/components/ui/LanguageSwitcher';
+import { Link, NavLink, Outlet, useMatches } from 'react-router';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
 import { PublicFooter } from './PublicFooter';
 
@@ -35,25 +27,17 @@ function useFullBleed(): boolean {
   );
 }
 
-/**
- * Way in for Ministry staff. It reads the session only from the cache, so public visitors never
- * trigger a sign-in check; /app/login sends anyone already signed in on to the workspace.
- */
-function StaffLink() {
-  const { t } = useTranslation();
-  const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
-  return me ? (
-    <Link to="/app" className={headerControlClass}>
-      <Icon name="dashboard" className="size-4" />
-      {t('header.staffWorkspace')}
-    </Link>
-  ) : (
-    <Link to="/app/login" className={headerControlClass}>
-      <Icon name="user" className="size-5" />
-      {t('header.staffSignIn')}
-    </Link>
-  );
-}
+/** The header's main links; the one for the page in view gets a light green tint. */
+const NAV = [
+  { to: '/', label: 'header.home' },
+  { to: '/complaints/new', label: 'header.report' },
+  { to: '/complaints/track', label: 'home.track' },
+] as const;
+
+const navClass =
+  'inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-base whitespace-nowrap ' +
+  '!no-underline transition-colors hover:bg-[#f2f8f4] ' +
+  'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 export function PublicLayout() {
   const { t, i18n } = useTranslation();
@@ -72,30 +56,33 @@ export function PublicLayout() {
         {t('common.skipToContent')}
       </a>
       <BrandStripe />
-      <header className="border-brand bg-surface border-b-8">
-        <div className="wide-width flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+      <header className="border-line bg-surface border-b">
+        <div className="wide-width flex min-h-16 items-center gap-4 py-2">
           <Link to="/" className="!text-ink flex items-center gap-3 no-underline">
-            <img src="/moa-logo.png" alt="" width={44} height={44} className="size-10" />
+            <img src="/moa-logo.png" alt="" width={40} height={40} className="size-10" />
             <span className="leading-tight">
-              <span className="block text-sm font-semibold">{t('common.ministry')}</span>
-              <span className="text-brand-darker block text-lg font-bold">
-                {t('common.serviceName')}
+              <span className="text-brand-darker block text-base font-bold whitespace-nowrap sm:text-lg">
+                {t('header.title')}
               </span>
+              <span className="text-ink-muted block text-sm">{t('common.ministry')}</span>
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
-            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 lg:flex">
-              <Link to="/complaints/new" className={headerControlClass}>
-                {t('header.report')}
-              </Link>
-              <Link to="/complaints/track" className={headerControlClass}>
-                {t('home.track')}
-              </Link>
-              <HeaderDivider />
+            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 md:flex">
+              {NAV.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `${navClass} ${isActive ? '!text-brand-darker bg-[#e6f2ea] font-semibold' : '!text-ink-muted hover:!text-brand-darker'}`
+                  }
+                >
+                  {t(item.label)}
+                </NavLink>
+              ))}
             </nav>
             <LanguageSwitcher />
-            <HeaderDivider />
-            <StaffLink />
           </div>
         </div>
       </header>

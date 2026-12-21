@@ -13,11 +13,6 @@ export const headerControlClass =
   'hover:bg-[#f2f8f4] hover:!text-brand-dark ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
-/** A thin vertical rule between header controls. */
-export function HeaderDivider() {
-  return <span aria-hidden className="bg-line mx-0.5 h-6 w-px sm:mx-1" />;
-}
-
 /**
  * A small menu showing the language in use; it lists "English" and "አማርኛ", each written in its
  * own language, so people find theirs whatever language the page is in.
