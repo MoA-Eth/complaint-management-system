@@ -33,6 +33,9 @@ export const AUDIT_ACTIONS = [
   'work_unit.updated',
   'report.downloaded',
   'permissions.updated',
+  'service_levels.updated',
+  'holiday.added',
+  'holiday.removed',
 ] as const;
 
 /** Filter groups for the audit log screen; a value ending in "." matches the whole group. */
@@ -43,6 +46,9 @@ export const AUDIT_GROUPS = [
   { value: 'category.', key: 'category' },
   { value: 'work_unit.', key: 'work_unit' },
   { value: 'report.', key: 'report' },
+  { value: 'permissions.', key: 'permissions' },
+  { value: 'service_levels.', key: 'service_levels' },
+  { value: 'holiday.', key: 'holiday' },
 ] as const;
 
 export function actionLabel(t: TFunction, action: string): string {

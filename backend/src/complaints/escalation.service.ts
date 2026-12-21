@@ -16,6 +16,7 @@ interface Due {
   id: string;
   referenceNumber: string;
   assigneeId: string | null;
+  dueAt: Date | null;
 }
 
 /**
@@ -56,7 +57,7 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
   /** Warn about cases nearing their target date, then escalate those past it. */
   async sweep(now = new Date()): Promise<{ warned: number; escalated: number }> {
     const dueSoon = await this.prisma.$queryRaw<Due[]>`
-      SELECT "id", "reference_number" AS "referenceNumber", "assignee_id" AS "assigneeId"
+      SELECT "id", "reference_number" AS "referenceNumber", "assignee_id" AS "assigneeId", "due_at" AS "dueAt"
       FROM "complaint"
       WHERE "due_at" > ${now}
         AND "sla_paused_at" IS NULL
@@ -70,7 +71,7 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
 
     const overdue = await this.prisma.complaint.findMany({
       where: { ...overdueWhere(now), escalatedAt: null },
-      select: { id: true, referenceNumber: true, assigneeId: true },
+      select: { id: true, referenceNumber: true, assigneeId: true, dueAt: true },
     });
     let escalated = 0;
     for (const complaint of overdue) {
@@ -106,7 +107,11 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
         action: kind === 'OVERDUE' ? 'complaint.escalated' : 'complaint.due_soon',
         entityType: 'complaint',
         entityId: complaint.id,
-        after: { at: now.toISOString() },
+        after: {
+          at: now.toISOString(),
+          dueAt: complaint.dueAt?.toISOString() ?? null,
+          notified: new Set(recipients.filter(Boolean)).size,
+        },
       });
       return true;
     });

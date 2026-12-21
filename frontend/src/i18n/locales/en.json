@@ -794,6 +794,13 @@
     },
     "permissions": {
       "updated": "Role permissions changed"
+    },
+    "service_levels": {
+      "updated": "Resolution targets changed"
+    },
+    "holiday": {
+      "added": "Public holiday added",
+      "removed": "Public holiday removed"
     }
   },
   "auditGroups": {
@@ -802,7 +809,10 @@
     "user": "Users",
     "category": "Categories",
     "work_unit": "Departments",
-    "report": "Reports"
+    "report": "Reports",
+    "permissions": "Role permissions",
+    "service_levels": "Resolution targets",
+    "holiday": "Public holidays"
   },
   "audit": {
     "title": "Audit log",
@@ -823,12 +833,16 @@
     "after": "After",
     "ip": "IP address",
     "userAgent": "Browser",
-    "requestId": "Request ID",
     "entryId": "Entry number",
     "search": "Search",
     "searchPlaceholder": "Reference number, name or email",
     "showing_one": "Showing {{from}} to {{to}} of {{total}} entry",
-    "showing_other": "Showing {{from}} to {{to}} of {{total}} entries"
+    "showing_other": "Showing {{from}} to {{to}} of {{total}} entries",
+    "field": "What",
+    "value": "Recorded",
+    "noDetails": "Nothing else was recorded for this entry.",
+    "technical": "Technical details",
+    "requestId": "Request ID"
   },
   "users": {
     "title": "Users and roles",
@@ -1185,5 +1199,72 @@
     "yourRating": "Your rating",
     "alreadyGiven": "You have already rated how this complaint was handled. Thank you.",
     "notOpen": "You can rate your complaint once it has been resolved."
+  },
+  "auditFields": {
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
+    "ratingOf": "{{rating}} out of 5",
+    "added": "Added: {{list}}",
+    "removed": "Removed: {{list}}",
+    "step": "Step",
+    "status": "Status",
+    "assigneeId": "Investigator",
+    "memberIds": "Committee members",
+    "responsibleUnitId": "Handling department",
+    "priority": "Priority",
+    "dueAt": "Target date",
+    "clockStopped": "Clock stopped",
+    "outcome": "Decision",
+    "decisionActions": "Actions decided",
+    "referred": "Referred to another body",
+    "noteWritten": "Reason or note written",
+    "messageToComplainant": "Message to the complainant written",
+    "findingsWritten": "Findings written",
+    "referenceNumber": "Reference number",
+    "channel": "Received by",
+    "tipTypes": "Complaint type",
+    "otherTipType": "Other type described",
+    "workUnit": "Where it happened",
+    "sensitive": "Sensitive",
+    "isAnonymous": "Anonymous",
+    "evidence": "Evidence",
+    "attachments": "Files",
+    "files": "Files attached",
+    "rating": "Rating",
+    "comment": "Comment written",
+    "opinion": "Opinion",
+    "failedAttempts": "Wrong attempts in a row",
+    "lockedUntil": "Locked until",
+    "at": "Time",
+    "notified": "People notified",
+    "reason": "Reason",
+    "wasTemporary": "Was a temporary password",
+    "email": "Email",
+    "fullName": "Name",
+    "jobTitle": "Job title",
+    "role": "Role",
+    "workUnitId": "Department",
+    "isActive": "Can sign in",
+    "code": "Code",
+    "nameEn": "Name in English",
+    "nameAm": "Name in Amharic",
+    "isSensitive": "Sensitive",
+    "committeeByDefault": "Handled by a committee by default",
+    "sortOrder": "Order",
+    "from": "From",
+    "to": "To",
+    "filters": "Filters",
+    "format": "File type",
+    "date": "Date",
+    "name": "Name",
+    "sha256": "File fingerprint (SHA-256)"
+  },
+  "auditReasons": {
+    "unknown_email": "No account with this email address",
+    "inactive": "The account is disabled",
+    "wrong_password": "Wrong password"
   }
 }

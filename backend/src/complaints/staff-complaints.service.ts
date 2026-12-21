@@ -180,6 +180,32 @@ function decision(
   };
 }
 
+/**
+ * What a case step changed besides its status, for the audit log: the priority and target date,
+ * the decision, and whether the clock stopped. Written text stays on the case; the log only says
+ * that it was given.
+ */
+function stepDetails(
+  data: Prisma.ComplaintUncheckedUpdateInput,
+  dto: CaseActionDto,
+): Prisma.InputJsonObject {
+  const details: Record<string, Prisma.InputJsonValue | null> = {};
+  if (dto.action === 'register' && dto.priority) details.priority = dto.priority;
+  if (data.dueAt instanceof Date) details.dueAt = data.dueAt.toISOString();
+  if (data.slaPausedAt instanceof Date) details.clockStopped = true;
+  if (data.slaPausedAt === null && dto.action !== 'reopen') details.clockStopped = false;
+  if (dto.action === 'decide') {
+    details.outcome = dto.outcome ?? null;
+    const actions = dto.outcome === 'UPHELD' ? [...new Set(dto.decisionActions ?? [])] : [];
+    details.decisionActions = actions;
+    if (actions.includes('EXTERNAL_REFERRAL')) details.referred = true;
+  }
+  if (dto.note) details.noteWritten = true;
+  if (dto.response) details.messageToComplainant = true;
+  if (dto.summary) details.findingsWritten = true;
+  return details;
+}
+
 const notFound = () =>
   new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: 'Complaint not found.' });
 
@@ -625,6 +651,8 @@ export class StaffComplaintsService {
           assigneeId: complaint.assigneeId,
           responsibleUnitId: complaint.responsibleUnitId,
           ...(dto.action === 'assign' ? { memberIds: previousMembers } : {}),
+          ...(data.priority !== undefined ? { priority: complaint.priority } : {}),
+          ...(data.dueAt !== undefined ? { dueAt: complaint.dueAt?.toISOString() ?? null } : {}),
         },
         after: {
           step: dto.action,
@@ -632,6 +660,7 @@ export class StaffComplaintsService {
           assigneeId: dto.action === 'assign' ? (dto.assigneeId ?? null) : complaint.assigneeId,
           responsibleUnitId: handlingUnitId,
           ...(dto.action === 'assign' ? { memberIds } : {}),
+          ...stepDetails(data, dto),
         },
         meta,
       });

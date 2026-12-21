@@ -8,7 +8,8 @@ import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/list
 import { Icon } from '@/components/staff/Icon';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
-import { actionLabel, AUDIT_GROUPS } from '@/features/audit/actions';
+import { AUDIT_GROUPS } from '@/features/audit/actions';
+import { describeDetails, entryLabel, statusChange } from '@/features/audit/details';
 import { useListParams } from '@/features/lists/useListParams';
 import { formatDateTime } from '@/lib/format';
 
@@ -37,46 +38,77 @@ function What({ item }: { item: AuditItem }) {
   );
 }
 
-/** before / after as readable JSON; the audit log keeps them exactly as written. */
+/** What the entry recorded, in words, then where it came from. */
 function Details({ item }: { item: AuditItem }) {
-  const { t } = useTranslation();
-  const json = (value: unknown) => JSON.stringify(value, null, 2);
+  const { t, i18n } = useTranslation();
+  const rows = describeDetails(t, i18n.language, item);
+  const compare = rows.some((row) => row.before !== undefined && row.after !== undefined);
   return (
-    <div className="bg-surface-muted grid gap-4 rounded-[var(--radius-control)] p-4 text-sm md:grid-cols-2">
-      {item.before != null && (
-        <div>
-          <p className="font-semibold">{t('audit.before')}</p>
-          <pre className="mt-1 overflow-x-auto break-all whitespace-pre-wrap">
-            {json(item.before)}
-          </pre>
-        </div>
+    <div className="bg-surface-muted space-y-4 rounded-[var(--radius-control)] p-4 text-sm">
+      {rows.length === 0 ? (
+        <p className="text-ink-muted">{t('audit.noDetails')}</p>
+      ) : compare ? (
+        <table className="w-full max-w-3xl border-collapse text-left">
+          <thead>
+            <tr>
+              <th scope="col" className="border-rule border-b py-1 pr-4 font-semibold">
+                {t('audit.field')}
+              </th>
+              <th scope="col" className="border-rule border-b py-1 pr-4 font-semibold">
+                {t('audit.before')}
+              </th>
+              <th scope="col" className="border-rule border-b py-1 font-semibold">
+                {t('audit.after')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row" className="border-rule border-b py-1 pr-4 align-top font-normal">
+                  {row.label}
+                </th>
+                <td className="border-rule text-ink-muted border-b py-1 pr-4 align-top break-words">
+                  {row.before ?? '-'}
+                </td>
+                <td className="border-rule border-b py-1 align-top break-words">
+                  {row.after ?? '-'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <dl className="grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-[minmax(10rem,auto)_1fr]">
+          {rows.map((row) => (
+            <Fragment key={row.key}>
+              <dt className="font-semibold">{row.label}</dt>
+              <dd className="break-words">{row.after ?? row.before}</dd>
+            </Fragment>
+          ))}
+        </dl>
       )}
-      {item.after != null && (
-        <div>
-          <p className="font-semibold">{t('audit.after')}</p>
-          <pre className="mt-1 overflow-x-auto break-all whitespace-pre-wrap">
-            {json(item.after)}
-          </pre>
-        </div>
-      )}
-      <dl className="space-y-1 md:col-span-2">
-        <div>
-          <dt className="inline font-semibold">{t('audit.ip')}: </dt>
-          <dd className="inline">{item.ipAddress ?? '-'}</dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">{t('audit.userAgent')}: </dt>
-          <dd className="inline break-all">{item.userAgent ?? '-'}</dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">{t('audit.requestId')}: </dt>
-          <dd className="inline break-all">{item.requestId ?? '-'}</dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">{t('audit.entryId')}: </dt>
-          <dd className="inline">{item.id}</dd>
-        </div>
-      </dl>
+      <div>
+        <p className="font-semibold">{t('audit.technical')}</p>
+        <dl className="text-ink-muted mt-1 space-y-1">
+          <div>
+            <dt className="inline">{t('audit.ip')}: </dt>
+            <dd className="inline">{item.ipAddress ?? '-'}</dd>
+          </div>
+          <div>
+            <dt className="inline">{t('audit.userAgent')}: </dt>
+            <dd className="inline break-all">{item.userAgent ?? '-'}</dd>
+          </div>
+          <div>
+            <dt className="inline">{t('audit.requestId')}: </dt>
+            <dd className="inline break-all">{item.requestId ?? '-'}</dd>
+          </div>
+          <div>
+            <dt className="inline">{t('audit.entryId')}: </dt>
+            <dd className="inline">{item.id}</dd>
+          </div>
+        </dl>
+      </div>
     </div>
   );
 }
@@ -193,7 +225,14 @@ export function AuditLogPage() {
                       <td className={`${tdClass} text-sm whitespace-nowrap`}>
                         {formatDateTime(item.occurredAt, i18n.language)}
                       </td>
-                      <td className={tdClass}>{actionLabel(t, item.action)}</td>
+                      <td className={tdClass}>
+                        <span className="block">{entryLabel(t, item)}</span>
+                        {statusChange(t, item) && (
+                          <span className="text-ink-muted block text-sm">
+                            {statusChange(t, item)}
+                          </span>
+                        )}
+                      </td>
                       <td className={tdClass}>
                         <Who item={item} />
                       </td>
@@ -208,7 +247,7 @@ export function AuditLogPage() {
                           className="text-link data-[focus-visible]:outline-focus-ring inline-flex cursor-default items-center gap-1 rounded-[2px] text-sm font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"
                         >
                           {expanded ? t('audit.hide') : t('audit.details')}
-                          <span className="sr-only">: {actionLabel(t, item.action)}</span>
+                          <span className="sr-only">: {entryLabel(t, item)}</span>
                           <Icon
                             name="chevronRight"
                             className={`size-4 transition-transform ${expanded ? 'rotate-90' : ''}`}

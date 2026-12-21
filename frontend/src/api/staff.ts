@@ -533,6 +533,8 @@ export interface AuditItem {
   entityLabel: string | null;
   before: unknown;
   after: unknown;
+  /** Names for the staff, departments and categories before / after refer to by id or code. */
+  names: Record<string, string>;
   ipAddress: string | null;
   userAgent: string | null;
   requestId: string | null;

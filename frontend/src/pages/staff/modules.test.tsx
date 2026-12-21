@@ -571,6 +571,7 @@ describe('audit log', () => {
             entityLabel: 'sara@moa.test',
             before: { role: 'OFFICER' },
             after: { role: 'ADMIN' },
+            names: {},
             ipAddress: '10.0.0.5',
             userAgent: 'Edge',
             requestId: 'req-1',
@@ -590,7 +591,9 @@ describe('audit log', () => {
 
     await user.click(within(row!).getByRole('button', { name: /Details/ }));
     expect(screen.getByText('10.0.0.5')).toBeInTheDocument();
-    expect(screen.getByText(/"role": "ADMIN"/)).toBeInTheDocument();
+    const change = screen.getByRole('row', { name: /Role/ });
+    expect(within(change).getByText('Complaints officer')).toBeInTheDocument();
+    expect(within(change).getByText('Administrator')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
   });
 

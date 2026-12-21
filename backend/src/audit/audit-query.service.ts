@@ -17,12 +17,41 @@ export interface AuditListItem {
   entityLabel: string | null;
   before: unknown;
   after: unknown;
+  /**
+   * Names for the staff, departments and categories that before / after refer to by id or code,
+   * so the screen can say who and where instead of showing ids.
+   */
+  names: Record<string, string>;
   ipAddress: string | null;
   userAgent: string | null;
   requestId: string | null;
 }
 
 export type AuditPage = Page<AuditListItem>;
+
+/** Fields in before / after that hold a staff user's id. */
+const STAFF_FIELDS = ['assigneeId', 'memberIds'];
+/** Fields that hold a department's id or code. */
+const UNIT_FIELDS = ['responsibleUnitId', 'workUnitId', 'workUnit'];
+/** Fields that hold category codes. */
+const CATEGORY_FIELDS = ['tipTypes'];
+
+/** The strings a row's before / after hold under some fields (a value or a list of values). */
+function referenced(rows: Pick<AuditLog, 'before' | 'after'>[], fields: string[]): string[] {
+  const found = new Set<string>();
+  for (const row of rows) {
+    for (const side of [row.before, row.after]) {
+      if (!side || typeof side !== 'object' || Array.isArray(side)) continue;
+      for (const field of fields) {
+        const value = (side as Record<string, unknown>)[field];
+        for (const item of Array.isArray(value) ? value : [value]) {
+          if (typeof item === 'string' && item !== '') found.add(item);
+        }
+      }
+    }
+  }
+  return [...found];
+}
 
 /** At most this many complaints and staff a search term resolves to. */
 const SEARCH_MATCH_LIMIT = 200;
@@ -105,10 +134,21 @@ export class AuditQueryService {
           select: { id: true, email: true },
         })
       : [];
+    const categoryIds = page
+      .filter((r) => r.entityType === 'category' && UUID.test(r.entityId))
+      .map((r) => r.entityId);
+    const categories = categoryIds.length
+      ? await this.prisma.category.findMany({
+          where: { id: { in: [...new Set(categoryIds)] } },
+          select: { id: true, nameEn: true },
+        })
+      : [];
     const labels = new Map<string, string>([
       ...complaints.map((c): [string, string] => [`complaint:${c.id}`, c.referenceNumber]),
       ...users.map((u): [string, string] => [`staff_user:${u.id}`, u.email]),
+      ...categories.map((c): [string, string] => [`category:${c.id}`, c.nameEn]),
     ]);
+    const names = await this.referencedNames(page);
 
     return {
       items: page.map((row) => {
@@ -126,6 +166,11 @@ export class AuditQueryService {
           entityLabel: labels.get(`${row.entityType}:${row.entityId}`) ?? null,
           before: row.before,
           after: row.after,
+          names: Object.fromEntries(
+            referenced([row], [...STAFF_FIELDS, ...UNIT_FIELDS, ...CATEGORY_FIELDS])
+              .filter((key) => names.has(key))
+              .map((key) => [key, names.get(key)!]),
+          ),
           ipAddress: row.ipAddress,
           userAgent: row.userAgent,
           requestId: row.requestId,
@@ -135,6 +180,43 @@ export class AuditQueryService {
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  /** Names for the staff ids, department ids or codes, and category codes some rows refer to. */
+  private async referencedNames(rows: AuditLog[]): Promise<Map<string, string>> {
+    const staffIds = referenced(rows, STAFF_FIELDS).filter((id) => UUID.test(id));
+    const units = referenced(rows, UNIT_FIELDS);
+    const unitIds = units.filter((key) => UUID.test(key));
+    const unitCodes = units.filter((key) => !UUID.test(key));
+    const categoryCodes = referenced(rows, CATEGORY_FIELDS);
+    const [staff, workUnits, categories] = await Promise.all([
+      staffIds.length
+        ? this.prisma.staffUser.findMany({
+            where: { id: { in: staffIds } },
+            select: { id: true, fullName: true },
+          })
+        : [],
+      units.length
+        ? this.prisma.workUnit.findMany({
+            where: { OR: [{ id: { in: unitIds } }, { code: { in: unitCodes } }] },
+            select: { id: true, code: true, nameEn: true },
+          })
+        : [],
+      categoryCodes.length
+        ? this.prisma.category.findMany({
+            where: { code: { in: categoryCodes } },
+            select: { code: true, nameEn: true },
+          })
+        : [],
+    ]);
+    return new Map<string, string>([
+      ...staff.map((s): [string, string] => [s.id, s.fullName]),
+      ...workUnits.flatMap((u): [string, string][] => [
+        [u.id, u.nameEn],
+        [u.code, u.nameEn],
+      ]),
+      ...categories.map((c): [string, string] => [c.code, c.nameEn]),
+    ]);
   }
 
   /**
