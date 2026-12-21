@@ -591,7 +591,7 @@ describe('audit log', () => {
 
     await user.click(within(row!).getByRole('button', { name: /Details/ }));
     expect(screen.getByText('10.0.0.5')).toBeInTheDocument();
-    const change = screen.getByRole('row', { name: /Role/ });
+    const change = screen.getByRole('rowheader', { name: 'Role' }).closest('tr')!;
     expect(within(change).getByText('Complaints officer')).toBeInTheDocument();
     expect(within(change).getByText('Administrator')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
