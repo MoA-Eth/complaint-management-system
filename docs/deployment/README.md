@@ -33,4 +33,36 @@ What each command does:
 - **`deploy` again** after new commits updates the app. Data, files and settings stay.
 - **`demo`:** the demo staff password is `DEMO_STAFF_PASSWORD` in `~/cms/.env` on the server.
 
+## Jenkins (automatic deploys)
+
+After the first deploy with the script above, Jenkins keeps the server up to date. It uses the
+[`Jenkinsfile`](../../Jenkinsfile) in this repository.
+
+| Item | Value |
+|---|---|
+| Jenkins | https://jenkins.moa.gov.et, or http://10.10.20.126:8080 where that name doesn't resolve |
+| Server | `10.10.20.152`, account `moagym`, app folder `~/cms` |
+| SSH credential | `moa-ams-deploy-ssh` (the shared MoA deploy key; its public half, `jenkins@moa`, is already in the server's `~/.ssh/authorized_keys`) |
+| Trigger | Jenkins checks GitHub every 5 minutes; a new commit on `main` deploys by itself |
+
+Each deploy builds the images on Jenkins, backs up the database to `~/cms/backups`, sends the images
+over SSH, restarts the app, and checks `/api/health`. The server's `.env`, certificate, data and files stay.
+
+**Set up the job once** (Jenkins → **New Item** → `complaint-management-system-deploy` → **Pipeline**):
+
+| Field | Value |
+|---|---|
+| Definition | Pipeline script from SCM |
+| SCM | Git, `https://github.com/MoA-Eth/complaint-management-system.git` |
+| Credentials | A GitHub credential that can read this private repository |
+| Branch Specifier | `*/main` |
+| Script Path | `Jenkinsfile` |
+
+Save, then **Build Now** once: this first run deploys and turns on the 5-minute check. Afterwards
+**Build with Parameters** can deploy a release tag (e.g. `v1.0.0`) to go back to an earlier version.
+
+**Roll back quickly:** on the server, `cd ~/cms`, tag the `:previous` images as `:latest`
+(`docker tag cms-backend:previous cms-backend:latest`, the same for `cms-nginx`), then
+`docker compose up -d --no-build`. If the database changed, restore the dump from `~/cms/backups`.
+
 **Optional, demo only:** `docs/deployment/deploy-vm.sh data user@server` replaces everything on the server with this machine's data: complaints, users, history and files. It asks you to type the server's address first. Afterwards staff sign in with this machine's passwords until you run `demo` again.
