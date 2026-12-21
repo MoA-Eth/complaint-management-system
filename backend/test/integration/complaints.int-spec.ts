@@ -345,7 +345,6 @@ describe('Web complaint intake and tracking (real database)', () => {
         tipTypes: [{ en: 'Asking for or accepting a bribe', am: 'ጉቦ መጠየቅ ወይም መቀበል' }],
         otherTipType: null,
         workUnit: { en: expect.any(String), am: expect.any(String) },
-        expectedResolutionAt: null,
         response: null,
         infoRequest: null,
         canGiveFeedback: false,

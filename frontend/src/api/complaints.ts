@@ -137,7 +137,6 @@ export interface PublicComplaintStatus {
   tipTypes: LocalizedName[];
   otherTipType: string | null;
   workUnit: LocalizedName;
-  expectedResolutionAt: string | null;
   response: string | null;
   /** What we need from the complainant, while waiting for it. */
   infoRequest: string | null;

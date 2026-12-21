@@ -23,7 +23,6 @@ import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import type { EvidenceKind } from './evidence-files.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
-import { FINISHED_STATUSES } from './sla.js';
 import { formatReferenceNumber, referenceScope } from './reference-number.js';
 import {
   DUMMY_TRACKING_HASH,
@@ -277,11 +276,6 @@ export class ComplaintsService {
       })),
       otherTipType: complaint.otherTipType,
       workUnit: { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm },
-      // The target date, once registered; none while finished or waiting for information.
-      expectedResolutionAt:
-        complaint.dueAt && !complaint.slaPausedAt && !FINISHED_STATUSES.includes(complaint.status)
-          ? complaint.dueAt.toISOString()
-          : null,
       // Shown once the case is decided; internal notes and findings never are.
       response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
         ? complaint.publicResponse

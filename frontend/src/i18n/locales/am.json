@@ -12,7 +12,6 @@
     "serverError": "ይቅርታ፣ በእኛ በኩል ችግር ተፈጥሯል። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
     "errorSummaryTitle": "ችግር አለ",
     "errorPrefix": "ስህተት፦ ",
-    "notSetYet": "ገና አልተወሰነም",
     "cancel": "ሰርዝ",
     "close": "ዝጋ"
   },
@@ -199,7 +198,6 @@
     "status": "ሁኔታ",
     "submittedAt": "የተላከበት",
     "lastUpdatedAt": "ለመጨረሻ ጊዜ የተሻሻለበት",
-    "expectedResolution": "ይጠናቀቃል ተብሎ የሚጠበቀው",
     "response": "የተወሰደ እርምጃ",
     "noResponseYet": "እስካሁን ምላሽ የለም",
     "checkAnother": "ሌላ ቅሬታ ይከታተሉ",

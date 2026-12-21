@@ -9,7 +9,6 @@ const status = {
   tipTypes: [{ en: 'Asking for or accepting a bribe', am: null }],
   otherTipType: 'Selling donated seed',
   workUnit: { en: 'Finance and Procurement', am: null },
-  expectedResolutionAt: null,
   response: null,
   infoRequest: null,
   canGiveFeedback: false,

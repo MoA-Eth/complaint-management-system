@@ -133,13 +133,6 @@ export function TrackComplaintPage() {
               value: formatDateTime(result.lastUpdatedAt, i18n.language),
             },
             {
-              key: 'expected',
-              label: t('track.expectedResolution'),
-              value: result.expectedResolutionAt
-                ? formatDateTime(result.expectedResolutionAt, i18n.language)
-                : t('common.notSetYet'),
-            },
-            {
               key: 'response',
               label: t('track.response'),
               value: result.response ?? t('track.noResponseYet'),

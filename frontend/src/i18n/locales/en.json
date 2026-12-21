@@ -11,7 +11,6 @@
     "networkError": "We could not reach the service. Check your connection and try again.",
     "serverError": "Sorry, something went wrong on our side. Try again in a few minutes.",
     "errorSummaryTitle": "There is a problem",
-    "notSetYet": "Not set yet",
     "cancel": "Cancel",
     "close": "Close",
     "errorPrefix": "Error: "
@@ -195,7 +194,6 @@
     "status": "Status",
     "submittedAt": "Submitted",
     "lastUpdatedAt": "Last updated",
-    "expectedResolution": "Expected resolution",
     "response": "Action taken",
     "noResponseYet": "No response yet",
     "checkAnother": "Check another report",
