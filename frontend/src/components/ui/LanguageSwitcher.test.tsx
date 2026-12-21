@@ -15,13 +15,14 @@ describe('language switcher', () => {
       'GET /api/public/work-units': () => ({ status: 200, body: workUnitsFixture }),
     });
     const { user } = renderRoute('/');
-    const switcher = screen.getByRole('navigation', { name: 'Language' });
-    expect(within(switcher).getByRole('button', { name: 'English' })).toHaveAttribute(
-      'aria-current',
+    await user.click(screen.getByRole('button', { name: 'Language: English' }));
+    const menu = await screen.findByRole('menu', { name: /Language/ });
+    expect(within(menu).getByRole('menuitemradio', { name: 'English' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
 
-    await user.click(within(switcher).getByRole('button', { name: 'አማርኛ' }));
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'አማርኛ' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'ቅሬታ እና ጥቆማ' }),
     ).toBeInTheDocument();

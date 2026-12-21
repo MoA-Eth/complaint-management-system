@@ -1,30 +1,5 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-
-/** A small two-leaf sprout, used above section titles. */
-export function Leaf({ className = '' }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 32 20" className={className}>
-      <path d="M16 18C14 9 8 4 1 4c1 8 7 13 15 14z" fill="#4cb648" />
-      <path d="M16 18c2-9 8-14 15-14-1 8-7 13-15 14z" fill="#2f8f3a" />
-    </svg>
-  );
-}
-
-/** A centred section title with a sprout above it and a thin rule on either side. */
-export function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-6">
-      <span aria-hidden className="h-px flex-1 bg-[#cfe0d5]" />
-      <h2 id={id} className="heading-l flex flex-col items-center text-center">
-        <Leaf className="mb-1 h-5 w-8" />
-        {children}
-      </h2>
-      <span aria-hidden className="h-px flex-1 bg-[#cfe0d5]" />
-    </div>
-  );
-}
 
 /** A speech bubble for a complaint, a shield for a whistleblower tip. */
 export const KIND_ICONS = {

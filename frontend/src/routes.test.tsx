@@ -21,7 +21,7 @@ describe('routes', () => {
       'href',
       '/complaints/new/tip',
     );
-    const trackLinks = screen.getAllByRole('link', { name: 'Check the status of a report' });
+    const trackLinks = screen.getAllByRole('link', { name: 'Track a report' });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
   });

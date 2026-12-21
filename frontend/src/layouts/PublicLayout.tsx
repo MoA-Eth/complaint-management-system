@@ -73,18 +73,14 @@ export function PublicLayout() {
       </a>
       <BrandStripe />
       <header className="border-brand bg-surface border-b-8">
-        <div className="wide-width flex flex-wrap items-center gap-x-2 gap-y-2 py-3">
-          <Link to="/" className="!text-ink flex items-center gap-4 no-underline">
-            <img src="/moa-logo.png" alt="" width={52} height={52} className="size-11 sm:size-13" />
-            <span className="sm:border-line leading-tight sm:border-l sm:pl-4">
-              <span className="block text-sm font-semibold sm:text-base">
-                {t('common.ministry')}
+        <div className="wide-width flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+          <Link to="/" className="!text-ink flex items-center gap-3 no-underline">
+            <img src="/moa-logo.png" alt="" width={44} height={44} className="size-10" />
+            <span className="leading-tight">
+              <span className="block text-sm font-semibold">{t('common.ministry')}</span>
+              <span className="text-brand-darker block text-lg font-bold">
+                {t('common.serviceName')}
               </span>
-              <span className="hidden text-sm sm:block">{t('common.country')}</span>
-              <span className="block text-lg font-bold sm:hidden">{t('common.serviceName')}</span>
-            </span>
-            <span className="border-line text-brand-darker hidden border-l pl-4 text-3xl font-bold sm:block">
-              {t('common.serviceName')}
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">

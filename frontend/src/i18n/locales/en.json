@@ -21,10 +21,8 @@
     "am": "አማርኛ"
   },
   "footer": {
-    "tagline": "Promoting agricultural transformation for a prosperous and food-secure Ethiopia.",
     "quickLinks": "Quick links",
     "staffLink": "Staff sign in",
-    "contactTitle": "Contact us",
     "contact": {
       "address": "Ministry of Agriculture, Addis Ababa, Ethiopia"
     },
@@ -32,32 +30,24 @@
     "rights": "© {{year}} Ministry of Agriculture. All rights reserved."
   },
   "home": {
-    "title": "Raise a concern. Follow its progress.",
-    "lead": "Complain about a service, or report corruption and misconduct. You get a reference number and tracking code to follow what happens next.",
-    "start": "Make a complaint or report wrongdoing",
-    "alreadyLink": "Check the status of a report",
+    "title": "Complaints and whistleblowing",
+    "lead": "Complain about a service or report corruption, then follow it with your tracking code.",
     "howTitle": "How it works",
-    "step1Title": "Tell us what happened",
-    "step1Body": "Only a few questions are required. You can attach documents and, for a tip, stay anonymous.",
-    "step2Title": "Keep your reference and code",
-    "step2Body": "You get a reference number and a tracking code. Keep both.",
-    "step3Title": "Check for updates",
+    "step1Title": "Describe what happened",
+    "step2Title": "Keep your reference number and tracking code",
+    "step3Title": "Check progress online at any time",
     "complaint": "Make a complaint",
     "complaintHint": "About a service you received, or how you were treated.",
     "tip": "Report wrongdoing",
     "tipHint": "Corruption, bribery or misconduct. You can stay anonymous.",
-    "eyebrow": "Complaints and whistleblowing",
     "track": "Track a report",
-    "kindsHint": "A complaint is about a service you received. A tip reports corruption or misconduct, and you can stay anonymous.",
-    "quickTitle": "Report wrongdoing quickly",
-    "quickLead": "Anonymous: no name or phone number needed.",
-    "quickHint": "Say who did what, when and where. At least 20 characters.",
+    "quickTitle": "Quick anonymous tip",
     "quickSubmit": "Send anonymously",
     "quickSending": "Sending…",
-    "quickMore": "Are you willing to give more information?",
-    "quickYes": "Yes, add more details",
-    "step3Body": "Enter your tracking code online at any time to see where your report is.",
-    "smsNote": "No internet access? Submit or check a report by SMS using the designated number, where available."
+    "quickMore": "Want to give more information?",
+    "quickYes": "Add details",
+    "smsNote": "No internet? Report or check by SMS where available.",
+    "quickDeclaration": "I confirm this is true and given in good faith."
   },
   "submit": {
     "title": "Report corruption or misconduct",

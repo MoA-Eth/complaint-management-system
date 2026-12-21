@@ -1,34 +1,8 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QuickTip } from '@/features/complaints/QuickTip';
-import { KIND_ICONS, SectionTitle } from './HomeSections';
+import { KIND_ICONS } from './HomeSections';
 
-/** Line drawings for the three steps, in the brand green. */
-const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
-  // A form being filled in.
-  step1: (
-    <>
-      <path d="M12 6h22v36H12z" />
-      <path d="M17 14h12M17 21h12M17 28h6" />
-      <path d="M40 20l4 4-14 14h-4v-4z" />
-    </>
-  ),
-  // A shield with a tick: the reference keeps the report safe.
-  step2: (
-    <>
-      <path d="M24 5l15 6v11c0 10-6.5 17-15 21-8.5-4-15-11-15-21V11z" />
-      <path d="M17 24l5 5 9-10" />
-    </>
-  ),
-  // A magnifying glass: look the report up.
-  step3: (
-    <>
-      <circle cx="20" cy="20" r="12" />
-      <path d="M29 29l12 12M36 6l-2 4M41 12l-4 1" />
-    </>
-  ),
-};
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
 const heroButton =
@@ -61,16 +35,13 @@ export function HomePage() {
   return (
     <>
       <section aria-labelledby="home-title" className="bg-brand text-white">
-        <div className="wide-width grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
+        <div className="wide-width grid items-center gap-8 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-12">
           <div>
-            <p className="text-sm font-bold tracking-wider text-[#cde8c0] uppercase">
-              {t('home.eyebrow')}
-            </p>
-            <h1 id="home-title" className="heading-xl mt-3 sm:text-5xl">
+            <h1 id="home-title" className="heading-xl sm:text-4xl">
               {t('home.title')}
             </h1>
-            <p className="lead mt-4 max-w-2xl">{t('home.lead')}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="lead mt-3 max-w-2xl">{t('home.lead')}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 to="/complaints/new/complaint"
                 className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]`}
@@ -104,57 +75,30 @@ export function HomePage() {
                 {t('home.track')}
               </Link>
             </div>
-            <p className="mt-5 max-w-2xl text-white/90">{t('home.kindsHint')}</p>
           </div>
           <QuickTip />
         </div>
       </section>
 
-      <section aria-labelledby="home-how" className="bg-[#f6f9f7] py-10 sm:py-12">
+      <section aria-labelledby="home-how" className="bg-[#f6f9f7] py-8">
         <div className="wide-width">
-          <SectionTitle id="home-how">{t('home.howTitle')}</SectionTitle>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+          <h2 id="home-how" className="text-xl font-bold">
+            {t('home.howTitle')}
+          </h2>
+          <ol className="mt-4 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
-              <li
-                key={step}
-                className="border-line rounded-[var(--radius-card)] border bg-white p-5 shadow-[0_1px_3px_rgb(0_0_0/0.06)]"
-              >
-                <p className="text-brand flex items-center gap-2 font-bold">
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 48 48"
-                    className="size-7 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {STEP_ICONS[step]}
-                  </svg>
-                  <span aria-hidden>{String(index + 1).padStart(2, '0')}</span>
-                </p>
-                <h3 className="mt-3 text-lg font-bold">{t(`home.${step}Title`)}</h3>
-                <p className="text-ink-muted mt-1">{t(`home.${step}Body`)}</p>
+              <li key={step} className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="bg-brand flex size-8 shrink-0 items-center justify-center rounded-full font-bold text-white"
+                >
+                  {index + 1}
+                </span>
+                <span className="font-semibold">{t(`home.${step}Title`)}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-5 flex items-start gap-3 rounded-[var(--radius-card)] bg-[#e6f2ea] px-4 py-3">
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              className="text-brand mt-0.5 size-5 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="6" y="2" width="12" height="20" rx="2" />
-              <path d="M11 18h2" />
-            </svg>
-            {t('home.smsNote')}
-          </p>
+          <p className="text-ink-muted mt-5 text-sm">{t('home.smsNote')}</p>
         </div>
       </section>
     </>
