@@ -18,7 +18,7 @@ export const CASE_READERS: StaffRole[] = [
 ];
 /** Register, reject, assign anywhere, close and reopen. */
 export const CASE_MANAGERS: StaffRole[] = ['ADMIN', 'OFFICER'];
-/** Make the final decision on every case (shown as "Executive"). */
+/** Make the final decision on every case (shown as "Senior manager"). */
 export const EXECUTIVES: StaffRole[] = ['VIEWER'];
 /** Must belong to a work unit. */
 export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];

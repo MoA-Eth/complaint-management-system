@@ -13,7 +13,7 @@ export const CASE_READERS: StaffRole[] = [
   'VIEWER',
   'LAWYER',
 ];
-/** Make the final decision on every case (shown as "Executive"). */
+/** Make the final decision on every case (shown as "Senior manager"). */
 export const EXECUTIVES: StaffRole[] = ['VIEWER'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];
 /** Must belong to a work unit. */

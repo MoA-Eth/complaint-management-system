@@ -290,7 +290,7 @@
     "INVESTIGATOR": "Investigator",
     "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
-    "VIEWER": "Executive",
+    "VIEWER": "Senior manager",
     "LAWYER": "Legal officer"
   },
   "roleHints": {
@@ -449,7 +449,7 @@
       "DISAGREE": "Disagrees"
     },
     "yourOpinion": "Your opinion as a committee member",
-    "yourOpinionLead": "After your review, say whether you agree. The lead investigator, complaints officers and the executive see it. You can change it until the case is decided.",
+    "yourOpinionLead": "After your review, say whether you agree. The lead investigator, complaints officers and the senior managers see it. You can change it until the case is decided.",
     "opinionLabel": "Your opinion",
     "opinionError": "Choose your opinion",
     "reason": "Reason",
@@ -523,7 +523,7 @@
     "propose": {
       "label": "Propose resolution",
       "title": "Propose a resolution",
-      "body": "A complaints officer checks it and sends it to the executives for the final decision.",
+      "body": "A complaints officer checks it and sends it to the senior managers for the final decision.",
       "confirm": "Send for review",
       "done": "Resolution proposed"
     },
@@ -544,10 +544,10 @@
     },
     "forward": {
       "label": "Send for decision",
-      "title": "Send to the executives for decision",
-      "body": "The executives review the findings and make the final decision. Send it back instead if the investigation is not complete.",
+      "title": "Send to the senior managers for decision",
+      "body": "The senior managers review the findings and make the final decision. Send it back instead if the investigation is not complete.",
       "confirm": "Send for decision",
-      "done": "Sent to the executives"
+      "done": "Sent to the senior managers"
     },
     "decide": {
       "label": "Record decision",
@@ -1071,7 +1071,7 @@
     "holidayRemoved": "{{name}} removed"
   },
   "decision": {
-    "title": "Executive decision",
+    "title": "Senior management decision",
     "outcome": "Decision",
     "UPHELD": "Upheld",
     "UPHELD_hint": "The complaint is substantiated and action will be taken.",
@@ -1111,7 +1111,7 @@
       "REOPENED": "{{ref}} was reopened",
       "AWAITING_DECISION": "{{ref}} is waiting for your decision",
       "DECISION_MADE": "A decision was made on {{ref}}: carry it out",
-      "MORE_INVESTIGATION": "The executives asked for more investigation on {{ref}}",
+      "MORE_INVESTIGATION": "The senior managers asked for more investigation on {{ref}}",
       "DUE_SOON": "{{ref}} is close to its target date",
       "OVERDUE": "{{ref}} is past its target date",
       "INFO_RECEIVED": "The complainant answered on {{ref}}",
@@ -1129,7 +1129,7 @@
     "caption": "Permissions for each role",
     "permission": "Permission",
     "cellLabel": "{{role}}: {{permission}}",
-    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and officers and executives must see every case to register, assign and decide them.",
+    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and officers and senior managers must see every case to register, assign and decide them.",
     "save": "Save changes",
     "undo": "Undo changes",
     "saved": "Permissions saved",
@@ -1167,7 +1167,7 @@
     "fixed": {
       "officer": "Complaints officers (and administrators) register, reject, assign, close and reopen cases.",
       "investigator": "Investigators lead the cases assigned to them and propose a resolution.",
-      "executive": "Executives make the final decision on each case.",
+      "executive": "Senior managers make the final decision on each case.",
       "admin": "Administrators manage users, categories, service levels and these permissions."
     }
   },
