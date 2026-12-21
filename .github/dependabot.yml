@@ -46,6 +46,11 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # A new PostgreSQL major cannot read the old one's data: upgrade by hand with a dump and
+      # restore on every server, then change docker-compose.yml, ci.yml and the README together.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
