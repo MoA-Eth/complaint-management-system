@@ -140,7 +140,7 @@ function Holidays() {
         <p className="text-ink-muted mb-4">{t('serviceLevels.noHolidays')}</p>
       )}
       {holidays.data && holidays.data.length > 0 && (
-        <div className="mb-6 overflow-x-auto">
+        <div className="relative mb-6 overflow-x-auto">
           <table className={`${tableClass} max-w-2xl`}>
             <thead>
               <tr>

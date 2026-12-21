@@ -132,7 +132,7 @@ export function ComplaintDetailPage() {
   const complaint = useStaffComplaint(id);
 
   const back = (
-    <Link to="/app/complaints" className="mb-4 inline-flex items-center gap-1 text-base">
+    <Link to="/app/complaints" className="mb-4 inline-flex min-h-6 items-center gap-1 text-base">
       <Icon name="chevronLeft" className="size-4" />
       {t('complaints.backToList')}
     </Link>

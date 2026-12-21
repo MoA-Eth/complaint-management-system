@@ -120,7 +120,11 @@ export function DashboardPage() {
               <p className="text-ink-muted mt-2 text-sm">
                 {t('dashboard.ofTotal', { count: dashboard.data.totals.all })}
               </p>
-              {canOpenCases && <Link to="/app/complaints">{t('dashboard.openLink')}</Link>}
+              {canOpenCases && (
+                <Link to="/app/complaints" className="inline-flex min-h-6 items-center">
+                  {t('dashboard.openLink')}
+                </Link>
+              )}
             </HeroFigure>
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
               <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />

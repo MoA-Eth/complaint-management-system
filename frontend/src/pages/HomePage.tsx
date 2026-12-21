@@ -139,7 +139,7 @@ export function HomePage() {
                 <svg
                   aria-hidden
                   viewBox="0 0 48 48"
-                  className="text-brand size-14 shrink-0"
+                  className="text-brand hidden size-14 shrink-0 min-[400px]:block"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.5"

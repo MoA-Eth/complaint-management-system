@@ -112,7 +112,7 @@ function PermissionsForm({ data }: { data: RolePermissions }) {
   return (
     <form noValidate onSubmit={onSubmit}>
       <ErrorSummary errors={[]} message={save.error ? errorMessage(t, save.error) : undefined} />
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className={`${tableClass} min-w-[44rem]`}>
           <caption className="sr-only">{t('rolePermissions.caption')}</caption>
           <thead>

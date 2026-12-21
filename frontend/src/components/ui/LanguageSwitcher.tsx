@@ -7,14 +7,14 @@ import { chooseLanguage, LANGUAGES } from '@/i18n';
  * text, no border, a soft green tint on hover. Kept quiet so the page's own button stands out.
  */
 export const headerControlClass =
-  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-3 ' +
+  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 ' +
   'text-base font-semibold whitespace-nowrap !text-brand !no-underline transition-colors ' +
   'hover:bg-[#f2f8f4] hover:!text-brand-dark ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 /** A thin vertical rule between header controls. */
 export function HeaderDivider() {
-  return <span aria-hidden className="bg-line mx-1 h-6 w-px" />;
+  return <span aria-hidden className="bg-line mx-0.5 h-6 w-px sm:mx-1" />;
 }
 
 /**

@@ -234,7 +234,7 @@ export function ComplaintsPage() {
       {data && data.items.length > 0 && (
         <div className={complaints.isPlaceholderData ? 'opacity-60' : ''}>
           {/* Phones: one block per complaint */}
-          <ul className="border-line-soft border-t md:hidden">
+          <ul className="border-line-soft border-t xl:hidden">
             {data.items.map((complaint) => (
               <li key={complaint.id} className="border-line-soft border-b py-3">
                 <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
@@ -257,8 +257,8 @@ export function ComplaintsPage() {
             ))}
           </ul>
 
-          {/* Wider screens: a table */}
-          <table className={`${tableClass} hidden md:table`}>
+          {/* Wide screens (sidebar plus seven columns): a table */}
+          <table className={`${tableClass} hidden xl:table`}>
             <thead>
               <tr>
                 <th className={thClass}>{t('complaints.reference')}</th>
