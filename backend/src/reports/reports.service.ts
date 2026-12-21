@@ -170,7 +170,11 @@ export class ReportsService {
     const rows: ReportRow[] = [
       ['Period from', report.from],
       ['Period to', report.to],
-      ...report.filters.map(({ key, label }): [string, string] => [FILTER_NAMES[key], label]),
+      // Every filter, "All" where none was chosen, so the file always says what it covers.
+      ...REPORT_FILTERS.map((key): [string, string] => [
+        FILTER_NAMES[key],
+        report.filters.find((filter) => filter.key === key)?.label ?? 'All',
+      ]),
       ['Received', report.totals.received],
       ['Complaints', report.totals.complaints],
       ['Whistleblower tips', report.totals.tips],
