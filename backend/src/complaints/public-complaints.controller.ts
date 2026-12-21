@@ -96,7 +96,7 @@ export class PublicComplaintsController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Check the status of a complaint with its reference number and tracking code',
+    summary: 'Check the status of a complaint with its tracking code',
   })
   @ApiOkResponse({ description: 'The public view of the complaint' })
   @ApiNotFoundResponse({ description: 'No complaint matches that reference number and code' })
@@ -146,7 +146,7 @@ export class PublicComplaintsController {
       properties: {
         reply: {
           type: 'string',
-          description: 'JSON: referenceNumber, trackingCode and message (ReplyComplaintDto)',
+          description: 'JSON: trackingCode and message (ReplyComplaintDto)',
         },
         files: { type: 'array', items: { type: 'string', format: 'binary' } },
       },

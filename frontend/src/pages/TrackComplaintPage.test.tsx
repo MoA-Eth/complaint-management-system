@@ -16,13 +16,8 @@ const status = {
   feedback: null,
 };
 
-async function lookUp(
-  user: ReturnType<typeof renderRoute>['user'],
-  reference: string,
-  code: string,
-) {
-  await user.type(await screen.findByRole('textbox', { name: /Reference number/ }), reference);
-  await user.type(screen.getByRole('textbox', { name: /Tracking code/ }), code);
+async function lookUp(user: ReturnType<typeof renderRoute>['user'], code: string) {
+  await user.type(await screen.findByRole('textbox', { name: /Tracking code/ }), code);
   await user.click(screen.getByRole('button', { name: 'Check status' }));
 }
 
@@ -34,7 +29,7 @@ describe('Check the status of a report', () => {
       'POST /api/public/complaints/track': () => ({ status: 200, body: status }),
     });
     const { user } = renderRoute('/complaints/track');
-    await lookUp(user, 'CMP-2026-00001256', 'k7mx-4p2r');
+    await lookUp(user, 'abcd-k7mx-4p2r');
 
     expect(
       await screen.findByRole('heading', { name: 'Report CMP-2026-00001256' }),
@@ -46,19 +41,15 @@ describe('Check the status of a report', () => {
     expect(screen.getByText('Finance and Procurement')).toBeInTheDocument();
     expect(screen.getAllByText('18 December 2026 at 12:30')).toHaveLength(2);
     expect(screen.getByText('No response yet')).toBeInTheDocument();
-    expect(sentBody(fetchMock)).toEqual({
-      referenceNumber: 'CMP-2026-00001256',
-      trackingCode: 'k7mx-4p2r',
-    });
+    expect(sentBody(fetchMock)).toEqual({ trackingCode: 'abcd-k7mx-4p2r' });
   });
 
   it('checks the format before sending anything', async () => {
     const fetchMock = mockApi({});
     const { user } = renderRoute('/complaints/track');
-    await lookUp(user, '1256', 'abc');
+    await lookUp(user, 'K7MX-4P2R');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/reference number exactly as given/);
-    expect(screen.getByRole('alert')).toHaveTextContent(/8-character tracking code/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/12-character tracking code/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -70,7 +61,7 @@ describe('Check the status of a report', () => {
       }),
     });
     const { user } = renderRoute('/complaints/track');
-    await lookUp(user, 'CMP-2026-00001256', 'AAAA-AAAA');
+    await lookUp(user, 'AAAA-AAAA-AAAA');
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not find a report/);
   });
 
@@ -82,7 +73,7 @@ describe('Check the status of a report', () => {
       }),
     });
     const { user } = renderRoute('/complaints/track');
-    await lookUp(user, 'CMP-2026-00001256', 'AAAA-AAAA');
+    await lookUp(user, 'AAAA-AAAA-AAAA');
     expect(await screen.findByRole('alert')).toHaveTextContent(/try again after 13:15/);
   });
 });

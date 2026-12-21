@@ -9,7 +9,7 @@ import {
 
 const submitted = {
   referenceNumber: 'CMP-2026-00001256',
-  trackingCode: 'K7MX-4P2R',
+  trackingCode: 'ABCD-K7MX-4P2R',
   submittedAt: '2026-12-18T09:30:00.000Z',
 };
 
@@ -93,7 +93,7 @@ describe('Report corruption or misconduct', () => {
 
     expect(await screen.findByRole('heading', { name: 'Report submitted' })).toBeInTheDocument();
     expect(screen.getByTestId('reference-number')).toHaveTextContent('CMP-2026-00001256');
-    expect(screen.getByTestId('tracking-code')).toHaveTextContent('K7MX-4P2R');
+    expect(screen.getByTestId('tracking-code')).toHaveTextContent('ABCD-K7MX-4P2R');
     // The code travels in memory only, never in the address bar.
     expect(router.state.location.pathname).toBe('/complaints/submitted');
     expect(router.state.location.search).toBe('');

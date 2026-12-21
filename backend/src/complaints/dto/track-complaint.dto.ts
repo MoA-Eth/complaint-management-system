@@ -1,17 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Matches } from 'class-validator';
 
-/** Sent in a POST body, not the URL, so the tracking code never appears in access logs. */
+/**
+ * The tracking code alone finds and unlocks the report. Sent in a POST body, not the URL, so the
+ * code never appears in access logs.
+ */
 export class TrackComplaintDto {
-  @ApiProperty({ example: 'CMP-2026-00001256' })
-  @IsString({ message: 'Enter your reference number' })
-  @Matches(/^\s*[A-Za-z]{3}-\d{4}-\d{8}\s*$/, {
-    message: 'Enter the reference number exactly as given, like CMP-2026-00001256',
-  })
-  referenceNumber!: string;
-
-  @ApiProperty({ example: 'K7MX-4P2R' })
+  @ApiProperty({ example: 'ABCD-K7MX-4P2R' })
   @IsString({ message: 'Enter your tracking code' })
-  @Length(8, 20, { message: 'Enter the 8-character tracking code, like K7MX-4P2R' })
+  @Matches(/^[\s-]*(?:[0-9A-Za-z][\s-]*){12}$/, {
+    message: 'Enter the 12-character tracking code, like ABCD-K7MX-4P2R',
+  })
   trackingCode!: string;
 }

@@ -124,8 +124,8 @@ export interface SubmittedComplaint {
   submittedAt: string;
 }
 
+/** The tracking code alone finds and unlocks the report. */
 export interface TrackComplaintRequest {
-  referenceNumber: string;
   trackingCode: string;
 }
 

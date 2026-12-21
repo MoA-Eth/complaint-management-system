@@ -24,15 +24,12 @@ import type { EvidenceKind } from './evidence-files.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
 import { FINISHED_STATUSES } from './sla.js';
-import {
-  formatReferenceNumber,
-  normalizeReferenceNumber,
-  referenceScope,
-} from './reference-number.js';
+import { formatReferenceNumber, referenceScope } from './reference-number.js';
 import {
   DUMMY_TRACKING_HASH,
   generateTrackingCode,
   hashTrackingCode,
+  trackingLookup,
   verifyTrackingCode,
 } from './tracking-code.js';
 
@@ -53,8 +50,11 @@ interface EvidenceFile {
 export const MAX_TRACKING_ATTEMPTS = 5;
 export const TRACKING_LOCK_MINUTES = 15;
 
+/** Reports checked for one code: codes share their first 4 characters with ~1 in 923,521 others. */
+const MAX_LOOKUP_MATCHES = 10;
+
 const NOT_FOUND_MESSAGE =
-  'We could not find a complaint with that reference number and tracking code. Check both and try again.';
+  'We could not find a complaint with that tracking code. Check it and try again.';
 
 /** Finished with an outcome: the complainant can rate how it was handled (US-045). */
 const FEEDBACK_STATUSES: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
@@ -158,6 +158,7 @@ export class ComplaintsService {
             declaredTruthful: true,
             preferredLanguage: dto.preferredLanguage ?? 'en',
             trackingCodeHash,
+            trackingLookup: trackingLookup(trackingCode),
             attachments: {
               create: stored.map((file) => ({
                 originalName: file.originalName,
@@ -261,7 +262,7 @@ export class ComplaintsService {
     );
   }
 
-  /** The complainant's view of a complaint, given its reference number and tracking code. */
+  /** The complainant's view of a complaint, given its tracking code. */
   async track(dto: TrackComplaintDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
     const complaint = await this.verified(dto, meta);
     const feedback = await this.currentFeedback(complaint);
@@ -433,39 +434,54 @@ export class ComplaintsService {
     return this.track(dto, meta);
   }
 
-  /** The complaint for this reference number and tracking code; wrong codes count towards a pause. */
+  /**
+   * The complaint for this tracking code. The code's first characters find the reports that could
+   * match (rarely more than one); the code is then checked against each one's hash. A wrong code
+   * counts towards a pause on every report it could have been for.
+   */
   private async verified(dto: TrackComplaintDto, meta: RequestMeta) {
-    const referenceNumber = normalizeReferenceNumber(dto.referenceNumber);
-    const complaint = await this.prisma.complaint.findUnique({
-      where: { referenceNumber },
-      include: {
-        tipTypes: { include: { category: true }, orderBy: { category: { sortOrder: 'asc' } } },
-        workUnit: true,
-      },
-    });
+    const lookup = trackingLookup(dto.trackingCode);
+    const candidates = lookup
+      ? await this.prisma.complaint.findMany({
+          where: { trackingLookup: lookup },
+          include: {
+            tipTypes: { include: { category: true }, orderBy: { category: { sortOrder: 'asc' } } },
+            workUnit: true,
+          },
+          orderBy: { receivedAt: 'desc' },
+          take: MAX_LOOKUP_MATCHES,
+        })
+      : [];
 
-    if (!complaint) {
+    if (candidates.length === 0) {
       await verifyTrackingCode(dto.trackingCode, DUMMY_TRACKING_HASH);
       throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: NOT_FOUND_MESSAGE });
     }
 
     const now = new Date();
-    if (complaint.trackingLockedUntil && complaint.trackingLockedUntil > now) {
-      throw this.trackingLocked(complaint.trackingLockedUntil);
+    const isLocked = (c: { trackingLockedUntil: Date | null }) =>
+      c.trackingLockedUntil !== null && c.trackingLockedUntil > now;
+
+    for (const complaint of candidates) {
+      if (!(await verifyTrackingCode(dto.trackingCode, complaint.trackingCodeHash))) continue;
+      if (complaint.trackingLockedUntil && isLocked(complaint)) {
+        throw this.trackingLocked(complaint.trackingLockedUntil);
+      }
+      if (complaint.trackingFailedAttempts > 0) {
+        await this.prisma.complaint.update({
+          where: { id: complaint.id },
+          data: { trackingFailedAttempts: 0, trackingLockedUntil: null },
+        });
+      }
+      return complaint;
     }
 
-    if (!(await verifyTrackingCode(dto.trackingCode, complaint.trackingCodeHash))) {
-      await this.recordFailedAttempt(complaint.id, referenceNumber, now, meta);
-      throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: NOT_FOUND_MESSAGE });
+    for (const complaint of candidates) {
+      if (!isLocked(complaint)) {
+        await this.recordFailedAttempt(complaint.id, complaint.referenceNumber, now, meta);
+      }
     }
-
-    if (complaint.trackingFailedAttempts > 0) {
-      await this.prisma.complaint.update({
-        where: { id: complaint.id },
-        data: { trackingFailedAttempts: 0, trackingLockedUntil: null },
-      });
-    }
-    return complaint;
+    throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: NOT_FOUND_MESSAGE });
   }
 
   private async recordFailedAttempt(

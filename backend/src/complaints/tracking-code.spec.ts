@@ -6,9 +6,11 @@ import {
 } from './tracking-code.js';
 
 describe('tracking codes', () => {
-  it('are 8 characters in two groups, without look-alike characters', () => {
+  it('are 12 characters in three groups, without look-alike characters', () => {
     for (let i = 0; i < 200; i++) {
-      expect(generateTrackingCode()).toMatch(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+      expect(generateTrackingCode()).toMatch(
+        /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/,
+      );
     }
   });
 

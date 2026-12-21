@@ -43,9 +43,10 @@ const panelButton =
   'data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-white';
 
 /**
- * Shows the reference number and tracking code once. They arrive in router state (memory only),
- * so after a reload or on a shared computer the code is gone, by design. Everyone, anonymous or
- * not, gets ways to keep them (copy, save as a file, print) and a reminder before leaving the page.
+ * Shows the tracking code once, with the reference number for contacting the Ministry. The code
+ * alone is used to check the report. Both arrive in router state (memory only), so after a reload
+ * or on a shared computer the code is gone, by design. Everyone, anonymous or not, gets ways to
+ * keep it (copy, save as a file, print) and a reminder before leaving the page.
  */
 export function ComplaintSubmittedPage() {
   const { t, i18n } = useTranslation();
@@ -83,8 +84,8 @@ export function ComplaintSubmittedPage() {
 
   const trackUrl = `${window.location.origin}/complaints/track`;
   const summary = [
-    `${t('submitted.referenceLabel')}: ${result.referenceNumber}`,
     `${t('submitted.trackingLabel')}: ${result.trackingCode}`,
+    `${t('submitted.referenceLabel')}: ${result.referenceNumber}`,
     `${t('submitted.checkAt')}: ${trackUrl}`,
     t('submitted.submittedOn', { date: formatDateTime(result.submittedAt, i18n.language) }),
   ].join('\n');
@@ -120,23 +121,9 @@ export function ComplaintSubmittedPage() {
 
       <div className="bg-brand p-6 text-center text-white sm:p-9">
         <h1 className="heading-xl">{t('submitted.panelTitle')}</h1>
-        <p className="mt-6 text-lg sm:text-2xl">{t('submitted.referenceLabel')}</p>
-        <p
-          className="mt-1 text-2xl font-bold tracking-wide break-all sm:text-4xl"
-          data-testid="reference-number"
-        >
-          {result.referenceNumber}
-        </p>
-        <AriaButton
-          className={`${panelButton} print:hidden`}
-          onPress={() => void copy('reference', result.referenceNumber)}
-        >
-          {copied === 'reference' ? t('submitted.copied') : t('submitted.copy')}
-          <span className="sr-only"> {t('submitted.referenceLabel')}</span>
-        </AriaButton>
         <p className="mt-6 text-lg sm:text-2xl">{t('submitted.trackingLabel')}</p>
         <p
-          className="mt-1 font-mono text-2xl font-bold tracking-[0.2em] sm:text-4xl"
+          className="mt-1 font-mono text-2xl font-bold tracking-[0.15em] break-all sm:text-4xl"
           data-testid="tracking-code"
         >
           {result.trackingCode}
@@ -148,6 +135,11 @@ export function ComplaintSubmittedPage() {
           {copied === 'tracking' ? t('submitted.copied') : t('submitted.copy')}
           <span className="sr-only"> {t('submitted.trackingLabel')}</span>
         </AriaButton>
+        <p className="mt-8 text-base">{t('submitted.referenceLabel')}</p>
+        <p className="text-xl font-bold tracking-wide break-all" data-testid="reference-number">
+          {result.referenceNumber}
+        </p>
+        <p className="mt-1 text-sm text-white/90">{t('submitted.referenceNote')}</p>
       </div>
 
       <div className="border-ink mt-8 border-l-[10px] pl-4">
@@ -159,9 +151,6 @@ export function ComplaintSubmittedPage() {
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3 print:hidden">
-        <Button variant="secondary" onPress={() => void copy('both', summary)}>
-          {copied === 'both' ? t('submitted.copied') : t('submitted.copyBoth')}
-        </Button>
         <Button variant="secondary" onPress={saveFile}>
           {t('submitted.saveFile')}
         </Button>

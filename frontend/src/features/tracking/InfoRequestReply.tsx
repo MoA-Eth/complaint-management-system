@@ -43,7 +43,7 @@ export function InfoRequestReply({
     setErrors({});
     send.mutate(
       {
-        reply: { referenceNumber: status.referenceNumber, trackingCode, message: message.trim() },
+        reply: { trackingCode, message: message.trim() },
         files,
       },
       {

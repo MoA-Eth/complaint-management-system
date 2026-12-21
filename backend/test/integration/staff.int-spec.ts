@@ -420,7 +420,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       // The complainant sees the response, never the findings or notes.
       const tracked = await http()
         .post('/api/public/complaints/track')
-        .send({ referenceNumber: submitted.referenceNumber, trackingCode: submitted.trackingCode })
+        .send({ trackingCode: submitted.trackingCode })
         .expect(200);
       expect(tracked.body.status).toBe('CLOSED');
       expect(tracked.body.response).toBe(

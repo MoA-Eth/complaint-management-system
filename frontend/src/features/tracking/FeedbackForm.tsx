@@ -17,11 +17,9 @@ export const ratingKey = (rating: number) => RATINGS.find((r) => r === String(ra
  * satisfied to Very dissatisfied, with an optional comment. Works for anonymous reporters too.
  */
 export function FeedbackForm({
-  status,
   trackingCode,
   onGiven,
 }: {
-  status: PublicComplaintStatus;
   trackingCode: string;
   onGiven: (next: PublicComplaintStatus) => void;
 }) {
@@ -42,7 +40,6 @@ export function FeedbackForm({
     setErrors({});
     give.mutate(
       {
-        referenceNumber: status.referenceNumber,
         trackingCode,
         rating: Number(rating),
         ...(comment.trim() ? { comment: comment.trim() } : {}),

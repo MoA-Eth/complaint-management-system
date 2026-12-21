@@ -38,7 +38,7 @@ import type { UploadedEvidence } from './complaints.service.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
-import { generateTrackingCode, hashTrackingCode } from './tracking-code.js';
+import { generateTrackingCode, hashTrackingCode, trackingLookup } from './tracking-code.js';
 import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
@@ -780,7 +780,12 @@ export class StaffComplaintsService {
     await this.prisma.$transaction(async (tx) => {
       await tx.complaint.update({
         where: { id },
-        data: { trackingCodeHash, trackingFailedAttempts: 0, trackingLockedUntil: null },
+        data: {
+          trackingCodeHash,
+          trackingLookup: trackingLookup(trackingCode),
+          trackingFailedAttempts: 0,
+          trackingLockedUntil: null,
+        },
       });
       await this.audit.record(tx, {
         actorType: 'STAFF',

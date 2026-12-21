@@ -94,7 +94,7 @@ describe('Web complaint intake and tracking (real database)', () => {
     it('registers an anonymous report with a reference number and tracking code', async () => {
       const body = await submit({ tipTypeIds: [ids.bribery, ids.embezzlement] });
       expect(body.referenceNumber).toMatch(/^CMP-\d{4}-\d{8}$/);
-      expect(body.trackingCode).toMatch(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+      expect(body.trackingCode).toMatch(/^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
 
       const row = await rowOf(body.referenceNumber);
       expect(row).toMatchObject({
@@ -115,7 +115,7 @@ describe('Web complaint intake and tracking (real database)', () => {
         [ids.bribery, ids.embezzlement].sort(),
       );
       expect(row.trackingCodeHash).toMatch(/^scrypt\$/);
-      expect(row.trackingCodeHash).not.toContain(body.trackingCode.replace('-', ''));
+      expect(row.trackingCodeHash).not.toContain(body.trackingCode.replaceAll('-', ''));
     });
 
     it('writes an audit entry without personal data in the same transaction (BR-07)', async () => {
@@ -327,14 +327,14 @@ describe('Web complaint intake and tracking (real database)', () => {
   });
 
   describe('POST /api/public/complaints/track', () => {
+    /** Same first 4 characters (so it is checked against that report), different secret part. */
+    const wrongFor = (code: string) => `${code.slice(0, 4)}-AAAA-AAAA`;
+
     it('shows the public view of a complaint', async () => {
       const { referenceNumber, trackingCode } = await submit(confidential);
       const res = await http()
         .post('/api/public/complaints/track')
-        .send({
-          referenceNumber: referenceNumber.toLowerCase(),
-          trackingCode: trackingCode.toLowerCase(),
-        })
+        .send({ trackingCode: trackingCode.toLowerCase() })
         .expect(200);
 
       expect(res.body).toEqual({
@@ -353,15 +353,15 @@ describe('Web complaint intake and tracking (real database)', () => {
       });
     });
 
-    it('gives the same answer for a wrong code and an unknown reference', async () => {
-      const { referenceNumber } = await submit();
+    it('gives the same answer for a wrong code and a code that matches no report', async () => {
+      const { trackingCode } = await submit();
       const wrongCode = await http()
         .post('/api/public/complaints/track')
-        .send({ referenceNumber, trackingCode: 'AAAA-AAAA' })
+        .send({ trackingCode: wrongFor(trackingCode) })
         .expect(404);
       const unknown = await http()
         .post('/api/public/complaints/track')
-        .send({ referenceNumber: 'CMP-1999-00000001', trackingCode: 'AAAA-AAAA' })
+        .send({ trackingCode: '2222-2222-2222' })
         .expect(404);
       expect(wrongCode.body).toEqual(unknown.body);
       expect(wrongCode.body.code).toBe('COMPLAINT_NOT_FOUND');
@@ -372,12 +372,12 @@ describe('Web complaint intake and tracking (real database)', () => {
       for (let i = 0; i < MAX_TRACKING_ATTEMPTS; i++) {
         await http()
           .post('/api/public/complaints/track')
-          .send({ referenceNumber, trackingCode: 'AAAA-AAAA' })
+          .send({ trackingCode: wrongFor(trackingCode) })
           .expect(404);
       }
       const locked = await http()
         .post('/api/public/complaints/track')
-        .send({ referenceNumber, trackingCode })
+        .send({ trackingCode })
         .expect(429);
       expect(locked.body).toMatchObject({ code: 'TRACKING_LOCKED', retryAt: expect.any(String) });
 
@@ -393,23 +393,20 @@ describe('Web complaint intake and tracking (real database)', () => {
       for (let i = 0; i < MAX_TRACKING_ATTEMPTS - 1; i++) {
         await http()
           .post('/api/public/complaints/track')
-          .send({ referenceNumber, trackingCode: 'AAAA-AAAA' })
+          .send({ trackingCode: wrongFor(trackingCode) })
           .expect(404);
       }
-      await http()
-        .post('/api/public/complaints/track')
-        .send({ referenceNumber, trackingCode })
-        .expect(200);
+      await http().post('/api/public/complaints/track').send({ trackingCode }).expect(200);
       const row = await prisma.complaint.findUniqueOrThrow({ where: { referenceNumber } });
       expect(row.trackingFailedAttempts).toBe(0);
     });
 
-    it('rejects a malformed reference number before touching the database', async () => {
+    it('rejects a malformed tracking code before touching the database', async () => {
       const res = await http()
         .post('/api/public/complaints/track')
-        .send({ referenceNumber: '1256', trackingCode: 'AAAA-AAAA' })
+        .send({ trackingCode: 'AAAA-AAAA' })
         .expect(400);
-      expect(Object.keys(res.body.errors)).toEqual(['referenceNumber']);
+      expect(Object.keys(res.body.errors)).toEqual(['trackingCode']);
     });
   });
 

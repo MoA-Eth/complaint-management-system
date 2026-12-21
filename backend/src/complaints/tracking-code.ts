@@ -1,14 +1,17 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
 /**
- * Private code a complainant uses, with the reference number, to track a complaint without
- * logging in (BRD section 8, anonymous tracking). Shown once at submission; only a hash is stored.
+ * The one private code a complainant uses to track a complaint without logging in (BRD section 8,
+ * anonymous tracking). Shown once at submission; only a hash is stored.
  *
- * 8 characters from a 31-letter alphabet without look-alikes (0/O, 1/I/L) gives ~8.5 x 10^11
- * combinations. Guessing is further limited by per-complaint lockout and per-IP rate limits.
+ * 12 characters from a 31-letter alphabet without look-alikes (0/O, 1/I/L), shown as
+ * "ABCD-K7MX-4P2R". The first 4 are stored in clear as a lookup key, to find the report from the
+ * code alone; the other 8 are secret and give ~8.5 x 10^11 combinations per report. Guessing is
+ * further limited by per-complaint lockout and per-IP rate limits.
  */
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const LENGTH = 8;
+export const TRACKING_CODE_LENGTH = 12;
+const LOOKUP_LENGTH = 4;
 
 const SCRYPT: ScryptOptions & { keylen: number } = { N: 16_384, r: 8, p: 1, keylen: 32 };
 
@@ -18,16 +21,22 @@ function scryptAsync(password: string, salt: Buffer, keylen: number, options: Sc
   });
 }
 
-/** A new code formatted for display, e.g. "K7MX-4P2R". */
+/** A new code formatted for display, e.g. "ABCD-K7MX-4P2R". */
 export function generateTrackingCode(): string {
   let code = '';
-  for (let i = 0; i < LENGTH; i++) code += ALPHABET[randomInt(ALPHABET.length)];
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
+  for (let i = 0; i < TRACKING_CODE_LENGTH; i++) code += ALPHABET[randomInt(ALPHABET.length)];
+  return `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
 }
 
-/** Uppercases and drops separators, so "k7mx 4p2r" and "K7MX-4P2R" match. */
+/** Uppercases and drops separators, so "abcd k7mx 4p2r" and "ABCD-K7MX-4P2R" match. */
 export function normalizeTrackingCode(input: string): string {
   return input.toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+
+/** The stored, non-secret part of a code that finds its report; null if it is not a full code. */
+export function trackingLookup(code: string): string | null {
+  const normalized = normalizeTrackingCode(code);
+  return normalized.length === TRACKING_CODE_LENGTH ? normalized.slice(0, LOOKUP_LENGTH) : null;
 }
 
 export async function hashTrackingCode(code: string): Promise<string> {

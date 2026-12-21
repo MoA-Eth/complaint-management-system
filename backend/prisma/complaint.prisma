@@ -158,6 +158,9 @@ model Complaint {
 
   /// scrypt hash of the tracking code shown to the complainant once, at submission.
   trackingCodeHash       String    @map("tracking_code_hash") @db.VarChar(200)
+  /// The tracking code's first 4 characters, not secret, to find the report from the code alone.
+  /// Empty for codes given before single-code tracking; staff can give those reports a new code.
+  trackingLookup         String?   @map("tracking_lookup") @db.VarChar(8)
   trackingFailedAttempts Int       @default(0) @map("tracking_failed_attempts")
   trackingLockedUntil    DateTime? @map("tracking_locked_until") @db.Timestamptz(3)
 
@@ -210,6 +213,7 @@ model Complaint {
   @@index([assigneeId])
   @@index([responsibleUnitId])
   @@index([dueAt])
+  @@index([trackingLookup])
   @@map("complaint")
 }
 
