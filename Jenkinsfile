@@ -16,10 +16,10 @@ pipeline {
         string(name: 'VERSION', defaultValue: '', trim: true, description: 'Release tag to deploy, e.g. v1.0.0. Empty: the latest main.')
     }
 
-    // Check GitHub every 5 minutes; new commits on main deploy on their own.
+    // Check GitHub every minute; new commits on main deploy on their own.
     // Every deploy backs up the database first.
     triggers {
-        pollSCM('H/5 * * * *')
+        pollSCM('* * * * *')
     }
 
     environment {

@@ -43,7 +43,7 @@ After the first deploy with the script above, Jenkins keeps the server up to dat
 | Jenkins | https://jenkins.moa.gov.et |
 | Server | `10.10.20.152`, account `moagym`, app folder `~/cms` |
 | SSH credential | `moa-ams-deploy-ssh` (the shared MoA deploy key; its public half, `jenkins@moa`, is already in the server's `~/.ssh/authorized_keys`) |
-| Trigger | Jenkins checks GitHub every 5 minutes; a new commit on `main` deploys by itself |
+| Trigger | Jenkins checks GitHub every minute; a new commit on `main` deploys by itself |
 
 Each deploy builds the images on Jenkins, backs up the database to `~/cms/backups`, sends the images
 over SSH, restarts the app, and checks `/api/health`. The server's `.env`, certificate, data and files stay.
