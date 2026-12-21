@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { FarmlandScene } from '@/components/ui/FarmlandScene';
-import { KindChoices, SectionTitle, WhatYouCanReport } from './HomeSections';
+import { QuickTip } from '@/features/complaints/QuickTip';
+import { KIND_ICONS, SectionTitle } from './HomeSections';
 
-/** Large line drawings for the three steps, in the brand green. */
+/** Line drawings for the three steps, in the brand green. */
 const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
   // A form being filled in.
   step1: (
@@ -31,70 +31,63 @@ const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
 };
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
-/** Scales of justice in a shield, with a leaf: fair handling, by the Ministry of Agriculture. */
-function JusticeMark() {
+const heroButton =
+  'inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-control)] px-5 py-2.5 text-lg font-bold no-underline focus-visible:!bg-focus focus-visible:!text-ink';
+
+function KindIcon({ kind }: { kind: keyof typeof KIND_ICONS }) {
   return (
-    <svg aria-hidden viewBox="0 0 96 112" className="h-28 w-24 shrink-0">
-      <path
-        d="M48 6l38 14v30c0 26-17 45-38 56C27 95 10 76 10 50V20z"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6"
-        strokeLinejoin="round"
-      />
-      <g stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none">
-        <path d="M48 30v44M34 74h28M28 40h40" />
-        <path d="M28 40l-9 18h18zM68 40l-9 18h18z" />
-      </g>
-      <path d="M48 30a3 3 0 1 0 0.1 0" fill="#fff" />
-      <path d="M70 108c-2-16 8-26 24-26 0 16-8 26-24 26z" fill="#4cb648" />
-      <path d="M72 106c4-8 10-14 18-20" stroke="#2c7a2a" strokeWidth="2" fill="none" />
+    <svg
+      aria-hidden
+      viewBox="0 0 32 32"
+      className="size-6 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {KIND_ICONS[kind]}
     </svg>
   );
 }
 
 /**
- * The one front door: make a complaint, report wrongdoing, or track a report. Staff sign in from
- * the header link, so nobody thinks they need an account to complain.
+ * The one front door: make a complaint, report wrongdoing, or track a report, with a quick
+ * anonymous tip beside them. Staff sign in from the header link, so nobody thinks they need an
+ * account to complain.
  */
 export function HomePage() {
   const { t } = useTranslation();
   return (
     <>
-      <section
-        aria-labelledby="home-title"
-        className="bg-brand relative isolate overflow-hidden text-white"
-      >
-        {/* The landscape fills the right of the band; a curved green edge blends it in. */}
-        <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[38%] xl:block">
-          <FarmlandScene className="size-full" />
-          <svg
-            viewBox="0 0 100 400"
-            preserveAspectRatio="none"
-            className="absolute inset-y-0 -left-px h-full w-28"
-          >
-            <path d="M0 0H100C40 120 30 280 0 400Z" fill="var(--color-brand)" />
-            <path d="M100 0C40 120 30 280 0 400" stroke="#7cc243" strokeWidth="3" fill="none" />
-          </svg>
-        </div>
-
-        <div className="wide-width flex items-center gap-8 py-10 sm:py-14 xl:pr-[calc(38vw-max(0px,(100vw-90rem)/2)+2rem)]">
-          <div className="hidden items-center gap-8 min-[1400px]:flex">
-            <JusticeMark />
-            <span aria-hidden className="h-32 w-px bg-white/50" />
-          </div>
+      <section aria-labelledby="home-title" className="bg-brand text-white">
+        <div className="wide-width grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
           <div>
-            <h1 id="home-title" className="heading-xl sm:text-4xl">
+            <p className="text-sm font-bold tracking-wider text-[#cde8c0] uppercase">
+              {t('home.eyebrow')}
+            </p>
+            <h1 id="home-title" className="heading-xl mt-3 sm:text-5xl">
               {t('home.title')}
             </h1>
-            <p className="lead mt-3 max-w-2xl">{t('home.lead')}</p>
-            <div className="mt-7 max-w-3xl">
-              <KindChoices onBrand />
-            </div>
-            <div className="mt-6">
+            <p className="lead mt-4 max-w-2xl">{t('home.lead')}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                to="/complaints/new/complaint"
+                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]`}
+              >
+                <KindIcon kind="complaint" />
+                {t('home.complaint')}
+              </Link>
+              <Link
+                to="/complaints/new/tip"
+                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]`}
+              >
+                <KindIcon kind="tip" />
+                {t('home.tip')}
+              </Link>
               <Link
                 to="/complaints/track"
-                className="focus-visible:!text-ink inline-flex items-center gap-2 !text-white hover:!text-white"
+                className={`${heroButton} border-2 border-white/70 !text-white hover:bg-white/10`}
               >
                 <svg
                   aria-hidden
@@ -102,57 +95,68 @@ export function HomePage() {
                   className="size-5 shrink-0"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                 >
-                  <path d="M4 20h16M7 20v-6M12 20V8M17 20v-9" />
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M16 16l5 5" />
                 </svg>
-                {t('home.alreadyLink')}
+                {t('home.track')}
               </Link>
             </div>
+            <p className="mt-5 max-w-2xl text-white/90">{t('home.kindsHint')}</p>
           </div>
+          <QuickTip />
         </div>
       </section>
 
       <section aria-labelledby="home-how" className="bg-[#f6f9f7] py-10 sm:py-12">
         <div className="wide-width">
           <SectionTitle id="home-how">{t('home.howTitle')}</SectionTitle>
-          <ol className="mt-8 grid gap-5 lg:grid-cols-3">
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <li
                 key={step}
-                className="border-line flex items-center gap-4 rounded-[var(--radius-card)] border bg-white p-5 shadow-[0_1px_3px_rgb(0_0_0/0.06)]"
+                className="border-line rounded-[var(--radius-card)] border bg-white p-5 shadow-[0_1px_3px_rgb(0_0_0/0.06)]"
               >
-                <span
-                  aria-hidden
-                  className="bg-brand flex size-11 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white"
-                >
-                  {index + 1}
-                </span>
-                <svg
-                  aria-hidden
-                  viewBox="0 0 48 48"
-                  className="text-brand hidden size-14 shrink-0 min-[400px]:block"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {STEP_ICONS[step]}
-                </svg>
-                <p>
-                  <strong className="block text-lg">{t(`home.${step}Title`)}</strong>
-                  {step !== 'step3' && (
-                    <span className="text-ink-muted">{t(`home.${step}Body`)}</span>
-                  )}
+                <p className="text-brand flex items-center gap-2 font-bold">
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 48 48"
+                    className="size-7 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {STEP_ICONS[step]}
+                  </svg>
+                  <span aria-hidden>{String(index + 1).padStart(2, '0')}</span>
                 </p>
+                <h3 className="mt-3 text-lg font-bold">{t(`home.${step}Title`)}</h3>
+                <p className="text-ink-muted mt-1">{t(`home.${step}Body`)}</p>
               </li>
             ))}
           </ol>
+          <p className="mt-5 flex items-start gap-3 rounded-[var(--radius-card)] bg-[#e6f2ea] px-4 py-3">
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="text-brand mt-0.5 size-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="6" y="2" width="12" height="20" rx="2" />
+              <path d="M11 18h2" />
+            </svg>
+            {t('home.smsNote')}
+          </p>
         </div>
       </section>
-      <WhatYouCanReport />
     </>
   );
 }

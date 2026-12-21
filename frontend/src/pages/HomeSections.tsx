@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useCategories } from '@/api/complaints';
-import { localized } from '@/lib/format';
 
 /** A small two-leaf sprout, used above section titles. */
 export function Leaf({ className = '' }: { className?: string }) {
@@ -29,7 +27,7 @@ export function SectionTitle({ id, children }: { id: string; children: ReactNode
 }
 
 /** A speech bubble for a complaint, a shield for a whistleblower tip. */
-const KIND_ICONS = {
+export const KIND_ICONS = {
   complaint: <path d="M5 6h22v15H14l-6 5v-5H5z M10 12h12M10 16h8" />,
   tip: (
     <>
@@ -79,58 +77,5 @@ export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-const cardClass =
-  'border-line rounded-[var(--radius-card)] border bg-white shadow-[0_1px_3px_rgb(0_0_0/0.06)]';
-
-/**
- * The complaint types people can choose on the form, straight from the same list, so a type an
- * administrator adds in Settings shows here too. Hidden while loading or if the list fails.
- */
-export function WhatYouCanReport() {
-  const { t, i18n } = useTranslation();
-  const categories = useCategories('TIP');
-  if (!categories.data?.length) return null;
-  return (
-    <section aria-labelledby="home-what" className="bg-white py-10 sm:py-12">
-      <div className="wide-width">
-        <SectionTitle id="home-what">{t('home.whatTitle')}</SectionTitle>
-        <p className="text-ink-muted mx-auto mt-3 max-w-2xl text-center">{t('home.whatLead')}</p>
-        {/* Centred rows, so a part-filled last row has no gap at its end. */}
-        <ul className="mt-8 flex flex-wrap justify-center gap-3">
-          {categories.data.map((category) => (
-            <li
-              key={category.id}
-              className={`${cardClass} flex w-full items-center gap-3 px-4 py-3 font-semibold sm:w-[calc(50%-0.375rem)] lg:w-[calc(25%-0.5625rem)]`}
-            >
-              <span
-                aria-hidden
-                className="text-brand flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e6f2ea]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-              </span>
-              {localized(category.name, i18n.language)}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 text-center">
-          <Link to="/complaints/new/tip" className="font-semibold">
-            {t('home.whatAction')}
-          </Link>
-        </p>
-      </div>
-    </section>
   );
 }

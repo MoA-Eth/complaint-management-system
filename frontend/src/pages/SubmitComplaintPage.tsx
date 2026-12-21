@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError, NetworkError } from '@/api/client';
 import {
   EVIDENCE_OPTIONS,
@@ -84,8 +84,16 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   const workUnits = useWorkUnits();
   const submit = useSubmitComplaint();
 
-  const [form, setForm] = useState<ComplaintForm>(() => emptyForm(kind));
-  const [step, setStep] = useState<StepId>(() => stepsFor(emptyForm(kind))[0]);
+  // The start page's quick report hands over what was already written, for someone who can say more.
+  const state: unknown = useLocation().state;
+  const handedOver =
+    typeof state === 'object' && state !== null && 'description' in state ? state.description : '';
+  const [form, setForm] = useState<ComplaintForm>(() =>
+    typeof handedOver === 'string' && handedOver
+      ? { ...emptyForm(kind), description: handedOver, wantsMore: 'yes' }
+      : emptyForm(kind),
+  );
+  const [step, setStep] = useState<StepId>(() => stepsFor(form)[0]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formMessage, setFormMessage] = useState<string>();
   // A new page starts at its heading; when it opens with errors, the error summary takes focus.

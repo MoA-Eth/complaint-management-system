@@ -88,6 +88,15 @@ export function PublicLayout() {
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
+            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 lg:flex">
+              <Link to="/complaints/new" className={headerControlClass}>
+                {t('header.report')}
+              </Link>
+              <Link to="/complaints/track" className={headerControlClass}>
+                {t('home.track')}
+              </Link>
+              <HeaderDivider />
+            </nav>
             <LanguageSwitcher />
             <HeaderDivider />
             <StaffLink />
