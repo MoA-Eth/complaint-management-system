@@ -3,9 +3,14 @@ FROM node:26-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache openssl
 
-COPY package*.json prisma.config.ts ./
+# Packages first, from the package files alone, so a schema or code change reuses this step.
+# The npm cache lives outside the image and is reused by the next build.
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
+
+COPY prisma.config.ts ./
 COPY prisma ./prisma/
-RUN npm ci
+RUN npx prisma generate
 
 COPY tsconfig*.json nest-cli.json ./
 COPY src ./src/
@@ -18,14 +23,19 @@ ENV NODE_ENV=production \
     PORT=5010
 RUN apk add --no-cache openssl
 
-COPY package*.json prisma.config.ts ./
-COPY prisma ./prisma/
 # prisma and dotenv are production dependencies: the entrypoint runs "prisma migrate deploy"
-RUN npm ci --omit=dev --ignore-scripts && npx prisma generate
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
+
+COPY prisma.config.ts ./
+COPY prisma ./prisma/
+RUN npx prisma generate
 
 COPY --from=builder /app/dist ./dist
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p uploads && chown -R node:node /app
+# The app only writes uploaded files. Changing the owner of all of /app would copy every package
+# into a new layer (about 500 MB), so only the uploads folder belongs to the node user.
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p uploads && chown node:node uploads
 
 ARG APP_VERSION=0.1.0
 ARG APP_COMMIT=dev

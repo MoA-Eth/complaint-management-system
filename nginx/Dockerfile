@@ -3,7 +3,8 @@ FROM node:26-alpine AS builder
 WORKDIR /app
 
 COPY frontend/package*.json ./
-RUN npm ci
+# The npm cache lives outside the image and is reused by the next build
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY frontend/ .
 ARG APP_VERSION=0.1.0

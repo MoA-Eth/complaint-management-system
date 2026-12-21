@@ -1,0 +1,9 @@
+# Build context of nginx/Dockerfile, which builds from the repository root. Send Docker only what
+# that Dockerfile copies: without this, every build uploads node_modules, .git and the backend, and
+# a local frontend/node_modules would overwrite the one installed inside the image.
+*
+!frontend
+!nginx
+frontend/node_modules
+frontend/dist
+frontend/.env*
