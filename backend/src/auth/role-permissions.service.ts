@@ -109,8 +109,6 @@ export class RolePermissionsService {
       INVESTIGATOR: [],
       AUDITOR: [],
       VIEWER: [],
-      LAWYER: [],
-      COMMITTEE: [],
     };
     for (const role of CONFIGURABLE_ROLES) {
       matrix[role] = sorted([
