@@ -192,9 +192,16 @@ describe('Web complaint intake and tracking (real database)', () => {
       expect(row.estimatedLossBirr?.toFixed(2)).toBe('1250000.50');
     });
 
-    it('needs a tip type or "Other", and list answers that exist and are active', async () => {
-      const none = await send({ tipTypeIds: [] }).expect(400);
-      expect(Object.keys(none.body.errors)).toEqual(['tipTypeIds']);
+    it('needs a complaint type and department, and list answers that exist and are active', async () => {
+      // A tip may leave its type out; a complaint must say what it is about and where.
+      await send({ tipTypeIds: [] }).expect(201);
+      const none = await send({
+        ...confidential,
+        kind: 'COMPLAINT',
+        tipTypeIds: [],
+        workUnitId: undefined,
+      }).expect(400);
+      expect(Object.keys(none.body.errors).sort()).toEqual(['tipTypeIds', 'workUnitId']);
 
       const retired = await prisma.category.findUniqueOrThrow({
         where: { code: 'SERVICE_DELIVERY.DELAY' },
@@ -232,10 +239,7 @@ describe('Web complaint intake and tracking (real database)', () => {
       expect(Object.keys(res.body.errors)).toEqual(
         expect.arrayContaining([
           'priority',
-          'tipTypeIds',
-          'workUnitId',
           'description',
-          'evidence',
           'declaredTruthful',
           'complainantName',
           'complainantPhone',
