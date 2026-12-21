@@ -43,8 +43,8 @@ const panelButton =
   'data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-white';
 
 /**
- * Shows the tracking code once, with the reference number for contacting the Ministry. The code
- * alone is used to check the report. Both arrive in router state (memory only), so after a reload
+ * Shows the tracking code once; the code alone is used to check the report. The reference number
+ * is shown on the status page, which the code opens. The result arrives in router state (memory only), so after a reload
  * or on a shared computer the code is gone, by design. Everyone, anonymous or not, gets ways to
  * keep it (copy, save as a file, print) and a reminder before leaving the page.
  */
@@ -85,7 +85,6 @@ export function ComplaintSubmittedPage() {
   const trackUrl = `${window.location.origin}/complaints/track`;
   const summary = [
     `${t('submitted.trackingLabel')}: ${result.trackingCode}`,
-    `${t('submitted.referenceLabel')}: ${result.referenceNumber}`,
     `${t('submitted.checkAt')}: ${trackUrl}`,
     t('submitted.submittedOn', { date: formatDateTime(result.submittedAt, i18n.language) }),
   ].join('\n');
@@ -94,7 +93,7 @@ export function ComplaintSubmittedPage() {
     const url = URL.createObjectURL(new Blob([`${summary}\n`], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${result.referenceNumber}.txt`;
+    link.download = 'tracking-code.txt';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -135,11 +134,6 @@ export function ComplaintSubmittedPage() {
           {copied === 'tracking' ? t('submitted.copied') : t('submitted.copy')}
           <span className="sr-only"> {t('submitted.trackingLabel')}</span>
         </AriaButton>
-        <p className="mt-8 text-base">{t('submitted.referenceLabel')}</p>
-        <p className="text-xl font-bold tracking-wide break-all" data-testid="reference-number">
-          {result.referenceNumber}
-        </p>
-        <p className="mt-1 text-sm text-white/90">{t('submitted.referenceNote')}</p>
       </div>
 
       <div className="border-ink mt-8 border-l-[10px] pl-4">

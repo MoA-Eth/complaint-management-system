@@ -207,7 +207,6 @@
   },
   "submitted": {
     "panelTitle": "Report submitted",
-    "referenceLabel": "Your reference number",
     "trackingLabel": "Your tracking code",
     "keepThese": "Write this code down or take a photo of this page now.",
     "keepTheseDetail": "You need it to check your report. For your security we cannot show it again.",
@@ -229,8 +228,7 @@
     "leaveTitle": "Have you kept your tracking code?",
     "leaveBody": "If you leave this page, the tracking code cannot be shown again. Without it you cannot check your report.",
     "stay": "Stay on this page",
-    "leaveAnyway": "Leave anyway",
-    "referenceNote": "Quote this number if you contact the Ministry about your report."
+    "leaveAnyway": "Leave anyway"
   },
   "track": {
     "title": "Check the status of a report",
