@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { TextField } from '@/components/ui/TextField';
+import { AppealForm } from '@/features/tracking/AppealForm';
 import { FeedbackForm, ratingKey } from '@/features/tracking/FeedbackForm';
 import { InfoRequestReply } from '@/features/tracking/InfoRequestReply';
 import { formatDateTime, formatTime, localized } from '@/lib/format';
@@ -30,6 +31,7 @@ export function TrackComplaintPage() {
   const [verifiedCode, setVerifiedCode] = useState('');
   const [answered, setAnswered] = useState(false);
   const [rated, setRated] = useState(false);
+  const [appealed, setAppealed] = useState(false);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,6 +50,7 @@ export function TrackComplaintPage() {
           setVerifiedCode(trackingCode.trim());
           setAnswered(false);
           setRated(false);
+          setAppealed(false);
           // The code is no longer needed on screen once the complaint is shown.
           setTrackingCode('');
         },
@@ -84,6 +87,7 @@ export function TrackComplaintPage() {
       setVerifiedCode('');
       setAnswered(false);
       setRated(false);
+      setAppealed(false);
     };
     return (
       <div className="max-w-5xl">
@@ -101,6 +105,11 @@ export function TrackComplaintPage() {
         {answered && (
           <p aria-live="polite" className="border-logo-green my-6 border-l-4 pl-5 font-semibold">
             {t('track.replySent')}
+          </p>
+        )}
+        {appealed && (
+          <p aria-live="polite" className="border-logo-green my-6 border-l-4 pl-5 font-semibold">
+            {t('track.appealSent')}
           </p>
         )}
         {rated && (
@@ -125,6 +134,26 @@ export function TrackComplaintPage() {
                   <span className="text-ink-muted">{t('track.noResponseYet')}</span>
                 )}
               </p>
+              {result.appeal && (
+                <>
+                  <h3 className="border-line mt-5 border-t pt-4 font-bold">
+                    {t('track.yourAppeal')}
+                  </h3>
+                  <p className="text-ink-muted mt-1">
+                    {t('track.appealedOn', {
+                      date: formatDateTime(result.appeal.appealedAt, i18n.language),
+                    })}
+                  </p>
+                  {result.appeal.response && (
+                    <>
+                      <h3 className="mt-3 font-bold">{t('track.appealResponse')}</h3>
+                      <p className="mt-1 break-words whitespace-pre-wrap">
+                        {result.appeal.response}
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
             </section>
             {result.infoRequest && (
               <InfoRequestReply
@@ -147,40 +176,52 @@ export function TrackComplaintPage() {
             )}
           </div>
 
-          <aside aria-labelledby="report-details" className={`${card} self-start`}>
-            <h2 id="report-details" className="heading-m mb-3">
-              {t('track.details')}
-            </h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-ink-muted text-sm">{t('track.submittedAt')}</dt>
-                <dd className="font-semibold">
-                  {formatDateTime(result.submittedAt, i18n.language)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted text-sm">{t('track.lastUpdatedAt')}</dt>
-                <dd className="font-semibold">
-                  {formatDateTime(result.lastUpdatedAt, i18n.language)}
-                </dd>
-              </div>
-              {/* A tip may not say where it happened: then the row is left out. */}
-              {result.workUnit && (
+          <div className="space-y-6 self-start">
+            {result.canAppeal && (
+              <AppealForm
+                status={result}
+                trackingCode={verifiedCode}
+                onAppealed={(next) => {
+                  setResult(next);
+                  setAppealed(true);
+                }}
+              />
+            )}
+            <aside aria-labelledby="report-details" className={card}>
+              <h2 id="report-details" className="heading-m mb-3">
+                {t('track.details')}
+              </h2>
+              <dl className="space-y-3">
                 <div>
-                  <dt className="text-ink-muted text-sm">{t('track.workUnit')}</dt>
-                  <dd className="font-semibold">{localized(result.workUnit, i18n.language)}</dd>
-                </div>
-              )}
-              {result.feedback && (
-                <div>
-                  <dt className="text-ink-muted text-sm">{t('feedback.yourRating')}</dt>
+                  <dt className="text-ink-muted text-sm">{t('track.submittedAt')}</dt>
                   <dd className="font-semibold">
-                    {t(`feedback.ratings.${ratingKey(result.feedback.rating)}`)}
+                    {formatDateTime(result.submittedAt, i18n.language)}
                   </dd>
                 </div>
-              )}
-            </dl>
-          </aside>
+                <div>
+                  <dt className="text-ink-muted text-sm">{t('track.lastUpdatedAt')}</dt>
+                  <dd className="font-semibold">
+                    {formatDateTime(result.lastUpdatedAt, i18n.language)}
+                  </dd>
+                </div>
+                {/* A tip may not say where it happened: then the row is left out. */}
+                {result.workUnit && (
+                  <div>
+                    <dt className="text-ink-muted text-sm">{t('track.workUnit')}</dt>
+                    <dd className="font-semibold">{localized(result.workUnit, i18n.language)}</dd>
+                  </div>
+                )}
+                {result.feedback && (
+                  <div>
+                    <dt className="text-ink-muted text-sm">{t('feedback.yourRating')}</dt>
+                    <dd className="font-semibold">
+                      {t(`feedback.ratings.${ratingKey(result.feedback.rating)}`)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </aside>
+          </div>
         </div>
       </div>
     );

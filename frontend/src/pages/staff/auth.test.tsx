@@ -21,6 +21,7 @@ const dashboard = {
     overdue: 0,
     closed: 0,
     escalated: 0,
+    appealed: 0,
   },
   byPriority: [],
   byStatus: [],

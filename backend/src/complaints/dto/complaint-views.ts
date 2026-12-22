@@ -30,4 +30,9 @@ export interface PublicComplaintStatus {
   canGiveFeedback: boolean;
   /** Their rating since the case was last resolved. */
   feedback: { rating: number; comment: string | null; givenAt: string } | null;
+  /** The complainant can still appeal the outcome; appealBy is the last moment to do so. */
+  canAppeal: boolean;
+  appealBy: string | null;
+  /** Their appeal, once made; response is the answer when the outcome was kept. */
+  appeal: { appealedAt: string; response: string | null } | null;
 }

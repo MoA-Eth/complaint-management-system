@@ -148,6 +148,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     resolvedAt: string | null;
     closedAt: string | null;
   };
+  /** The complainant's appeal of the outcome; response is set when the outcome was kept. */
+  appeal: { appealedAt: string; reason: string | null; response: string | null } | null;
   /** The executives' final decision, once made. */
   decision: {
     outcome: DecisionOutcome;

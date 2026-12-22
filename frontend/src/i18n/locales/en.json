@@ -264,7 +264,20 @@
     "helpCodeTitle": "Where is my tracking code?",
     "helpCodeBody": "It was shown on the page you saw after sending your complaint or tip. If you sent it by SMS, it is in the reply message.",
     "helpSmsTitle": "Check by SMS",
-    "helpSmsBody": "Text your tracking code on its own to the SMS number, where available. The reply tells you the current status."
+    "helpSmsBody": "Text your tracking code on its own to the SMS number, where available. The reply tells you the current status.",
+    "appealTitle": "Disagree with the outcome?",
+    "appealLead": "You can ask for it to be looked at again, once, until {{date}}.",
+    "appealStart": "Start an appeal",
+    "appealReason": "Why do you disagree?",
+    "appealHint": "Say what you think was wrong with the outcome. Do not include passwords or bank details.",
+    "appealError": "Say why you disagree with the outcome",
+    "appealSend": "Send appeal",
+    "appealCancel": "Cancel",
+    "appealSent": "Your appeal was sent. The outcome will be looked at again.",
+    "appealClosed": "This outcome can no longer be appealed.",
+    "yourAppeal": "Your appeal",
+    "appealedOn": "Sent on {{date}}",
+    "appealResponse": "Answer to your appeal"
   },
   "status": {
     "SUBMITTED": "Received",
@@ -288,7 +301,8 @@
   },
   "statusDetail": {
     "SUBMITTED": "We have received your complaint. A team lead will review it.",
-    "AWAITING_INFORMATION": "We need more information from you to continue."
+    "AWAITING_INFORMATION": "We need more information from you to continue.",
+    "APPEALED": "We received your appeal. The outcome is being looked at again."
   },
   "notFound": {
     "title": "Page not found",
@@ -667,7 +681,17 @@
       "confirm": "Reopen",
       "done": "Reopened"
     },
-    "nobodyToAssign": "No active officers yet. An administrator adds them in Settings."
+    "nobodyToAssign": "No active officers yet. An administrator adds them in Settings.",
+    "uphold_appeal": {
+      "label": "Keep the outcome",
+      "title": "Keep the original outcome",
+      "body": "The case is closed again. Write why the outcome stands; the complainant sees this answer. To look at the case again instead, reopen it.",
+      "confirm": "Keep the outcome",
+      "done": "Outcome kept and case closed",
+      "responseLabel": "Answer to the appeal",
+      "responseHint": "Shown to the complainant on the tracking page.",
+      "responseError": "Write the answer the complainant will see"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -715,10 +739,15 @@
     "byKind": "Complaints and tips",
     "receivedNote": "{{today}} today · {{week}} in the last 7 days",
     "attentionTitle": "Cases needing attention",
-    "attentionLead": "Open cases past their target date",
+    "attentionLead": "Appeals waiting for an answer, and open cases past their target date",
     "attentionAll_one": "View the overdue case",
     "attentionAll_other": "View all {{count}} overdue cases",
-    "attentionNone": "Nothing is overdue."
+    "attentionNone": "Nothing is overdue or under appeal.",
+    "appealed": "Under appeal",
+    "appealedNote": "Outcomes the complainant disagreed with",
+    "appealsAll_one": "View the appeal",
+    "appealsAll_other": "View all {{count}} appeals",
+    "appealTag": "Appeal"
   },
   "channels": {
     "WEB": "Website",
@@ -832,7 +861,12 @@
     "sections": "Case sections",
     "detailsTab": "Details",
     "notesTab": "Notes ({{count}})",
-    "historyTab": "History ({{count}})"
+    "historyTab": "History ({{count}})",
+    "appeal": "Appeal",
+    "appealedOn": "Appealed on {{date}}",
+    "appealReason": "Why they disagree",
+    "appealResponse": "Answer to the appeal",
+    "appealWaiting": "Keep the outcome, or reopen the case to look at it again."
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -855,7 +889,8 @@
       "due_soon": "Target date close: officer warned",
       "escalated": "Past target date: escalated",
       "feedback_given": "Complainant rated the handling",
-      "tracking_code_reissued": "New tracking code given"
+      "tracking_code_reissued": "New tracking code given",
+      "appealed": "Complainant appealed the outcome"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -1260,7 +1295,8 @@
       "OVERDUE": "{{ref}} is past its target date",
       "INFO_RECEIVED": "The complainant answered on {{ref}}",
       "COMMITTEE_ADDED": "You were added to the committee on {{ref}}",
-      "OPINION_GIVEN": "A committee member gave their opinion on {{ref}}"
+      "OPINION_GIVEN": "A committee member gave their opinion on {{ref}}",
+      "APPEAL_RECEIVED": "The complainant appealed the outcome of {{ref}}"
     },
     "openCase": "Open case",
     "desktopTitle": "Complaints",

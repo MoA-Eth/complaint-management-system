@@ -28,6 +28,8 @@ export interface DashboardSummary {
     closed: number;
     /** Open cases escalated automatically for being overdue. */
     escalated: number;
+    /** Cases whose complainant appealed the outcome, waiting for an answer. */
+    appealed: number;
   };
   /** Open cases by priority; null for those not registered yet. */
   byPriority: { priority: Priority | null; count: number }[];
@@ -68,7 +70,7 @@ export class DashboardService {
     const weekStart = new Date(todayStart.getTime() - 6 * DAY_MS);
     const trendStart = new Date(todayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
 
-    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue, escalated] =
+    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue, escalated, appealed] =
       await Promise.all([
         this.prisma.complaint.count({ where: base }),
         this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
@@ -79,6 +81,7 @@ export class DashboardService {
         this.prisma.complaint.count({
           where: and({ status: { notIn: FINISHED_STATUSES }, escalatedAt: { not: null } }),
         }),
+        this.prisma.complaint.count({ where: and({ status: 'APPEALED' }) }),
       ]);
     const byPriority = await this.prisma.complaint.groupBy({
       by: ['priority'],
@@ -159,6 +162,7 @@ export class DashboardService {
         overdue,
         closed: all - open,
         escalated,
+        appealed,
       },
       byPriority: byPriority
         .map((row) => ({ priority: row.priority, count: row._count._all }))

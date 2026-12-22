@@ -30,6 +30,8 @@ export const CASE_ACTIONS = [
   'resolve',
   'close',
   'reopen',
+  /** An appeal is answered by keeping the outcome; reopen is the other answer. */
+  'uphold_appeal',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
@@ -134,11 +136,13 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
   resolve: { from: ['DECISION_MADE'], to: 'RESOLVED', by: ['manager'], noteRequired: false },
   close: { from: ['RESOLVED', 'REFERRED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
   reopen: {
-    from: ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE'],
+    from: ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE', 'APPEALED'],
     to: 'REOPENED',
     by: ['manager'],
     noteRequired: true,
   },
+  // The answer to the complainant is required instead (see the service).
+  uphold_appeal: { from: ['APPEALED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
 };
 
 export interface CaseState {

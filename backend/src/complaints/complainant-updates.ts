@@ -9,6 +9,7 @@ export const COMPLAINANT_STEPS: ReadonlySet<CaseAction> = new Set<CaseAction>([
   'await_info',
   'resolve',
   'reopen',
+  'uphold_appeal',
 ]);
 
 type Listener = (complaintId: string) => Promise<void>;

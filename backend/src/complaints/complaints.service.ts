@@ -14,13 +14,16 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed, type FieldErrors } from '../common/validation.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
 import { WorkUnitsService } from '../work-units/work-units.service.js';
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import type { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
+import type { AppealDto } from './dto/appeal.dto.js';
 import type { GiveFeedbackDto } from './dto/feedback.dto.js';
 import type { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import type { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import type { EvidenceKind } from './evidence-files.js';
+import { appealDeadline, canAppeal } from './appeal.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { EvidenceStore, type StoredFile } from './evidence-store.js';
 import { formatReferenceNumber, referenceScope } from './reference-number.js';
@@ -65,6 +68,8 @@ const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = [
   'CLOSED',
   'REJECTED',
   'DUPLICATE',
+  // The outcome being appealed stays on the page while it is looked at again.
+  'APPEALED',
 ];
 
 @Injectable()
@@ -79,6 +84,7 @@ export class ComplaintsService {
     private readonly store: EvidenceStore,
     private readonly notifications: NotificationsService,
     private readonly evidencePolicy: EvidencePolicy,
+    private readonly levels: ServiceLevelsService,
   ) {}
 
   /**
@@ -389,7 +395,71 @@ export class ComplaintsService {
         comment: feedback.comment,
         givenAt: feedback.createdAt.toISOString(),
       },
+      canAppeal: canAppeal(complaint),
+      appealBy: canAppeal(complaint) ? (appealDeadline(complaint)?.toISOString() ?? null) : null,
+      appeal: complaint.appealedAt && {
+        appealedAt: complaint.appealedAt.toISOString(),
+        // The answer is shown once the original outcome is kept; a reopened case speaks for itself.
+        response: complaint.status === 'APPEALED' ? null : complaint.appealResponse,
+      },
     };
+  }
+
+  /**
+   * The complainant disagrees with the outcome and asks for it to be looked at again: once per
+   * case, within the appeal window. The case gets a new target date and the officers are told.
+   */
+  async appeal(dto: AppealDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
+    const complaint = await this.verified(dto, meta);
+    if (!canAppeal(complaint)) {
+      throw new ConflictException({
+        code: 'APPEAL_NOT_OPEN',
+        message: complaint.appealedAt
+          ? 'This outcome has already been appealed.'
+          : 'This outcome can no longer be appealed.',
+      });
+    }
+    const now = new Date();
+    const dueAt = await this.levels.dueDate(this.prisma, complaint.priority ?? 'MEDIUM', now);
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.complaint.updateMany({
+        where: { id: complaint.id, status: complaint.status, appealedAt: null },
+        data: {
+          status: 'APPEALED',
+          statusChangedAt: now,
+          appealedAt: now,
+          appealReason: dto.reason,
+          appealResponse: null,
+          dueAt,
+          slaPausedAt: null,
+          slaWarnedAt: null,
+          escalatedAt: null,
+        },
+      });
+      if (moved.count === 0) {
+        throw new ConflictException({
+          code: 'APPEAL_NOT_OPEN',
+          message: 'This outcome can no longer be appealed.',
+        });
+      }
+      // The reason is free text and stays out of the audit log, like a reply.
+      await this.audit.record(tx, {
+        actorType: 'PUBLIC',
+        action: 'complaint.appealed',
+        entityType: 'complaint',
+        entityId: complaint.id,
+        before: { status: complaint.status },
+        after: { status: 'APPEALED', dueAt: dueAt.toISOString() },
+        meta,
+      });
+      await this.notifications.notify(
+        tx,
+        await this.notifications.caseManagers(tx),
+        'APPEAL_RECEIVED',
+        complaint,
+      );
+    });
+    return this.track(dto, meta);
   }
 
   /** The rating given since the case was last resolved; an earlier one belongs to an earlier outcome. */

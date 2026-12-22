@@ -153,6 +153,11 @@ export interface PublicComplaintStatus {
   /** Resolved and not rated yet: the complainant can rate how it was handled. */
   canGiveFeedback: boolean;
   feedback: { rating: number; comment: string | null; givenAt: string } | null;
+  /** The outcome can still be appealed, until appealBy. */
+  canAppeal: boolean;
+  appealBy: string | null;
+  /** Their appeal, once made; response is the answer when the outcome was kept. */
+  appeal: { appealedAt: string; response: string | null } | null;
 }
 
 /** The types a complaint or a tip can name, as administrators set them up. */
@@ -220,6 +225,13 @@ export function useGiveFeedback() {
   return useMutation({
     mutationFn: (body: TrackComplaintRequest & { rating: number; comment?: string }) =>
       api.post<PublicComplaintStatus>('/public/complaints/feedback', body),
+  });
+}
+
+export function useAppeal() {
+  return useMutation({
+    mutationFn: (body: TrackComplaintRequest & { reason: string }) =>
+      api.post<PublicComplaintStatus>('/public/complaints/appeal', body),
   });
 }
 

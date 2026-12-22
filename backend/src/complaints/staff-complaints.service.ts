@@ -384,6 +384,11 @@ export class StaffComplaintsService {
         resolvedAt: complaint.resolvedAt?.toISOString() ?? null,
         closedAt: complaint.closedAt?.toISOString() ?? null,
       },
+      appeal: complaint.appealedAt && {
+        appealedAt: complaint.appealedAt.toISOString(),
+        reason: complaint.appealReason,
+        response: complaint.appealResponse,
+      },
       decision:
         complaint.decisionOutcome && complaint.decidedAt
           ? {
@@ -564,6 +569,11 @@ export class StaffComplaintsService {
       data.publicResponse = dto.response ?? null;
     }
     if (dto.action === 'decide') Object.assign(data, decision(dto, actor, errors));
+    if (dto.action === 'uphold_appeal') {
+      if (!dto.response) errors.response = ['Write the answer the complainant will see'];
+      data.appealResponse = dto.response;
+      data.closedAt = new Date();
+    }
     // The target date (BRD section 11): set at registration, stopped while waiting for
     // information, and started again from today when a case is reopened.
     const now = new Date();

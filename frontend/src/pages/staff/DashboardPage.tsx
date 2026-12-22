@@ -21,8 +21,18 @@ const ATTENTION_SHOWN = 5;
 /** The open cases past their target date, most urgent first, with a way to the full list. */
 function NeedsAttention() {
   const { t, i18n } = useTranslation();
+  const appeals = useStaffComplaints({ status: 'APPEALED' });
   const overdue = useStaffComplaints({ due: 'overdue' });
-  const items = overdue.data?.items.slice(0, ATTENTION_SHOWN) ?? [];
+  const appealItems = appeals.data?.items ?? [];
+  // Appeals first: the complainant is waiting for an answer. A case is listed once.
+  const items = [
+    ...appealItems.map((complaint) => ({ complaint, appeal: true })),
+    ...(overdue.data?.items ?? [])
+      .filter((complaint) => !appealItems.some((item) => item.id === complaint.id))
+      .map((complaint) => ({ complaint, appeal: false })),
+  ].slice(0, ATTENTION_SHOWN);
+  const failed = appeals.isError ? appeals : overdue.isError ? overdue : null;
+  const ready = appeals.data && overdue.data;
   return (
     <section
       aria-labelledby="needs-attention"
@@ -35,22 +45,27 @@ function NeedsAttention() {
           </h2>
           <p className="text-ink-muted text-sm">{t('dashboard.attentionLead')}</p>
         </div>
-        {overdue.data && overdue.data.total > 0 && (
-          <Link to="/app/complaints?due=overdue" className="text-base font-semibold">
-            {t('dashboard.attentionAll', { count: overdue.data.total })}
-          </Link>
-        )}
+        <span className="flex flex-wrap gap-x-4">
+          {appeals.data && appeals.data.total > 0 && (
+            <Link to="/app/complaints?status=APPEALED" className="text-base font-semibold">
+              {t('dashboard.appealsAll', { count: appeals.data.total })}
+            </Link>
+          )}
+          {overdue.data && overdue.data.total > 0 && (
+            <Link to="/app/complaints?due=overdue" className="text-base font-semibold">
+              {t('dashboard.attentionAll', { count: overdue.data.total })}
+            </Link>
+          )}
+        </span>
       </div>
-      {overdue.isPending && <p>{t('common.loading')}</p>}
-      {overdue.isError && (
-        <QueryError error={overdue.error} onRetry={() => void overdue.refetch()} />
-      )}
-      {overdue.data &&
+      {(appeals.isPending || overdue.isPending) && !failed && <p>{t('common.loading')}</p>}
+      {failed && <QueryError error={failed.error} onRetry={() => void failed.refetch()} />}
+      {ready &&
         (items.length === 0 ? (
           <p className="text-ink-muted">{t('dashboard.attentionNone')}</p>
         ) : (
           <ul className="border-line-soft border-t">
-            {items.map((complaint) => (
+            {items.map(({ complaint, appeal }) => (
               <li
                 key={complaint.id}
                 className="border-line-soft flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-2.5"
@@ -70,7 +85,8 @@ function NeedsAttention() {
                   </span>
                 )}
                 <span className="flex gap-1">
-                  <Tag tone="danger">{t('priority.overdue')}</Tag>
+                  {appeal && <Tag tone="warning">{t('dashboard.appealTag')}</Tag>}
+                  {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
                   {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
                 </span>
               </li>
@@ -191,7 +207,7 @@ export function DashboardPage() {
       {dashboard.data && (
         <div className="space-y-6">
           {/* The key figures in one row, the ones needing action in red. */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <StatTile
               label={t('dashboard.all')}
               value={dashboard.data.totals.all}
@@ -215,6 +231,12 @@ export function DashboardPage() {
               label={t('dashboard.escalated')}
               value={dashboard.data.totals.escalated}
               note={t('dashboard.escalatedNote')}
+              tone="danger"
+            />
+            <StatTile
+              label={t('dashboard.appealed')}
+              value={dashboard.data.totals.appealed}
+              note={t('dashboard.appealedNote')}
               tone="danger"
             />
             <StatTile

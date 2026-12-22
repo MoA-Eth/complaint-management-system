@@ -24,6 +24,7 @@ import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
 import { SlaCard } from '@/features/cases/SlaCard';
 import {
+  CaseAppeal,
   CaseHandling,
   CaseNotes,
   CaseFeedback,
@@ -230,6 +231,7 @@ export function ComplaintDetailPage() {
             )}
           </section>
 
+          <CaseAppeal complaint={c} />
           <CaseResolution complaint={c} />
           <CommitteeOpinionForm complaint={c} />
 

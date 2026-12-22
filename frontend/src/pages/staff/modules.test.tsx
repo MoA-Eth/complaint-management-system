@@ -79,6 +79,7 @@ describe('dashboard', () => {
           overdue: 3,
           closed: 33,
           escalated: 1,
+          appealed: 0,
         },
         byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],

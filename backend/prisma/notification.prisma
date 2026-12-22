@@ -28,6 +28,8 @@ enum NotificationKind {
   COMMITTEE_ADDED
   /// A committee member gave their opinion on a case you lead.
   OPINION_GIVEN
+  /// The complainant appealed the outcome (to complaint officers).
+  APPEAL_RECEIVED
 
   @@map("notification_kind")
 }

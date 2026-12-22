@@ -29,6 +29,7 @@ import { ComplaintsService, type UploadedEvidence } from './complaints.service.j
 import type { PublicComplaintStatus, SubmittedComplaint } from './dto/complaint-views.js';
 import { ReplyComplaintDto } from './dto/reply-complaint.dto.js';
 import { SubmitComplaintDto } from './dto/submit-complaint.dto.js';
+import { AppealDto } from './dto/appeal.dto.js';
 import { GiveFeedbackDto } from './dto/feedback.dto.js';
 import { TrackComplaintDto } from './dto/track-complaint.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
@@ -121,6 +122,17 @@ export class PublicComplaintsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<PublicComplaintStatus> {
     return this.complaints.giveFeedback(dto, meta);
+  }
+
+  /** The complainant disagrees with the outcome and asks for it to be looked at again. */
+  @Post('appeal')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 10 * 60_000 } })
+  @ApiOperation({ summary: 'Appeal the outcome, once, within 30 days of it' })
+  @ApiOkResponse({ description: 'The public view of the complaint, now under appeal' })
+  @ApiNotFoundResponse({ description: 'No complaint matches that tracking code' })
+  appeal(@Body() dto: AppealDto, @ReqMeta() meta: RequestMeta): Promise<PublicComplaintStatus> {
+    return this.complaints.appeal(dto, meta);
   }
 
   /** The complainant answers our request for information, from the tracking page. */

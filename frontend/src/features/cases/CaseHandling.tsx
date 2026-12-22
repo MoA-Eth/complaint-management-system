@@ -152,6 +152,9 @@ function ActionForm({
       if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
       if (!values.response.trim()) found.response = t('caseActions.responseError');
     }
+    if (action === 'uphold_appeal' && !values.response.trim()) {
+      found.response = t('caseActions.uphold_appeal.responseError');
+    }
     if (action === 'await_info' && !values.response.trim()) {
       found.response = t('caseActions.await_info.questionError');
     }
@@ -178,7 +181,14 @@ function ActionForm({
           : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
-        ...(['propose', 'reject', 'mark_duplicate', 'decide', 'await_info'].includes(action)
+        ...([
+          'propose',
+          'reject',
+          'mark_duplicate',
+          'decide',
+          'await_info',
+          'uphold_appeal',
+        ].includes(action)
           ? { response: values.response.trim() || undefined }
           : {}),
         ...(action === 'decide' && outcome
@@ -450,6 +460,20 @@ function ActionForm({
         />
       )}
 
+      {action === 'uphold_appeal' && (
+        <TextField
+          id="case-response"
+          label={t('caseActions.uphold_appeal.responseLabel')}
+          hint={t('caseActions.uphold_appeal.responseHint')}
+          value={values.response}
+          onChange={set('response')}
+          multiline
+          rows={4}
+          maxLength={2000}
+          error={errors.response}
+        />
+      )}
+
       {(action === 'reject' || action === 'mark_duplicate') && (
         <TextField
           id="case-response"
@@ -674,6 +698,40 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       >
         {open && <ActionForm complaint={complaint} action={open} onDone={() => setOpen(null)} />}
       </Dialog>
+    </section>
+  );
+}
+
+/** The complainant's appeal: when, why, and the answer once the outcome was kept. */
+export function CaseAppeal({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  const appeal = complaint.appeal;
+  if (!appeal) return null;
+  const waiting = complaint.status === 'APPEALED';
+  return (
+    <section
+      aria-labelledby="case-appeal"
+      className={`mb-8 rounded-[var(--radius-card)] border p-4 ${waiting ? 'border-error' : 'border-line-soft'}`}
+    >
+      <h2 id="case-appeal" className="text-lg font-bold">
+        {t('caseView.appeal')}
+      </h2>
+      <p className="text-ink-muted text-sm">
+        {t('caseView.appealedOn', { date: formatDateTime(appeal.appealedAt, i18n.language) })}
+      </p>
+      {appeal.reason && (
+        <>
+          <h3 className="mt-3 text-sm font-semibold">{t('caseView.appealReason')}</h3>
+          <p className="break-words whitespace-pre-wrap">{appeal.reason}</p>
+        </>
+      )}
+      {appeal.response && (
+        <>
+          <h3 className="mt-3 text-sm font-semibold">{t('caseView.appealResponse')}</h3>
+          <p className="break-words whitespace-pre-wrap">{appeal.response}</p>
+        </>
+      )}
+      {waiting && <p className="text-ink-muted mt-3 text-sm">{t('caseView.appealWaiting')}</p>}
     </section>
   );
 }

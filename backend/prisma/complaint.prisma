@@ -206,6 +206,11 @@ model Complaint {
   referredTo        String?             @map("referred_to") @db.VarChar(300)
   resolvedAt        DateTime?           @map("resolved_at") @db.Timestamptz(3)
   closedAt          DateTime?           @map("closed_at") @db.Timestamptz(3)
+  /// The complainant disagreed with the outcome (one appeal per case, within the appeal window).
+  appealedAt        DateTime?           @map("appealed_at") @db.Timestamptz(3)
+  appealReason      String?             @map("appeal_reason") @db.VarChar(4000)
+  /// The answer when the original outcome is kept; shown to the complainant.
+  appealResponse    String?             @map("appeal_response") @db.VarChar(2000)
   notes             ComplaintNote[]
   /// What the investigator asked the complainant for, shown on the tracking page while waiting.
   infoRequest       String?             @map("info_request") @db.VarChar(2000)

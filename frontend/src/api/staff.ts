@@ -26,6 +26,8 @@ export interface DashboardSummary {
     overdue: number;
     /** Cases no longer open. */
     closed: number;
+    /** Cases whose complainant appealed the outcome, waiting for an answer. */
+    appealed: number;
     /** Open cases escalated for being overdue. */
     escalated: number;
   };
@@ -233,6 +235,7 @@ export const CASE_ACTIONS = [
   'reject',
   'mark_duplicate',
   'reopen',
+  'uphold_appeal',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
@@ -318,6 +321,8 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     resolvedAt: string | null;
     closedAt: string | null;
   };
+  /** The complainant's appeal of the outcome; response is set when the outcome was kept. */
+  appeal: { appealedAt: string; reason: string | null; response: string | null } | null;
   /** The executives' final decision, once made. */
   decision: {
     outcome: DecisionOutcome;
@@ -391,6 +396,9 @@ export const NOTIFICATION_KINDS = [
   'DUE_SOON',
   'OVERDUE',
   'INFO_RECEIVED',
+  'COMMITTEE_ADDED',
+  'OPINION_GIVEN',
+  'APPEAL_RECEIVED',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

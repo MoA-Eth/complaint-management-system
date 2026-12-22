@@ -33,6 +33,7 @@ const SAYS: Record<NotificationKind, (ref: string) => string> = {
   INFO_RECEIVED: (ref) => `The complainant answered on ${ref}`,
   COMMITTEE_ADDED: (ref) => `You were added to the committee on ${ref}`,
   OPINION_GIVEN: (ref) => `A committee member gave their opinion on ${ref}`,
+  APPEAL_RECEIVED: (ref) => `The complainant appealed the outcome of ${ref}`,
 };
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
