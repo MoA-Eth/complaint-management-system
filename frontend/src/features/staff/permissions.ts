@@ -31,4 +31,4 @@ export const hasCommitteeMenu = (user: Pick<StaffUser, 'permissions'>) =>
 
 /** Where someone lands after signing in: the dashboard, or else their cases. */
 export const homeFor = (user: Pick<StaffUser, 'permissions'>) =>
-  can(user, 'VIEW_DASHBOARD') ? '/app' : '/app/complaints';
+  can(user, 'VIEW_DASHBOARD') ? '/dashboard' : '/complaints';

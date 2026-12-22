@@ -142,11 +142,11 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
     const appUrl = this.get('APP_URL')?.replace(/\/+$/, '');
     const lines = person.items.map((item) => ({
       text: SAYS[item.kind](item.referenceNumber),
-      link: appUrl ? `${appUrl}/app/complaints/${item.complaintId}` : null,
+      link: appUrl ? `${appUrl}/complaints/${item.complaintId}` : null,
     }));
     const subject =
       lines.length === 1 ? lines[0].text : `${lines.length} updates in the complaints system`;
-    const signIn = appUrl ? `${appUrl}/app` : null;
+    const signIn = appUrl ? `${appUrl}/login` : null;
 
     const text = [
       `Hello ${person.name},`,

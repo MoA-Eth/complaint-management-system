@@ -304,7 +304,7 @@ export function ComplaintsPage() {
           <ul className="border-line-soft border-t xl:hidden">
             {data.items.map((complaint) => (
               <li key={complaint.id} className="border-line-soft border-b py-3">
-                <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
+                <Link to={`/complaints/${complaint.id}`} className="font-bold">
                   {complaint.referenceNumber}
                 </Link>
                 <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
@@ -345,7 +345,7 @@ export function ComplaintsPage() {
                 {data.items.map((complaint) => (
                   <tr key={complaint.id} className={rowClass}>
                     <td className={`${tdClass} whitespace-nowrap`}>
-                      <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
+                      <Link to={`/complaints/${complaint.id}`} className="font-bold">
                         {complaint.referenceNumber}
                       </Link>
                       <span className="text-ink-muted block text-sm">

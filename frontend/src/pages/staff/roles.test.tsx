@@ -103,10 +103,10 @@ describe('menus and landing page per role', () => {
       'GET /api/public/categories': ok([]),
       'GET /api/staff/work-units': ok(units),
     });
-    const { router } = renderRoute('/app');
+    const { router } = renderRoute('/dashboard');
 
     expect(await screen.findByRole('heading', { name: 'My cases', level: 1 })).toBeVisible();
-    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(router.state.location.pathname).toBe('/complaints');
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
     expect(within(menu).getByRole('link', { name: 'My cases' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('menus and landing page per role', () => {
 
   it('gives executives the figures and the cases awaiting their decision', async () => {
     mockApi({ 'GET /api/auth/me': ok(as('VIEWER')) });
-    renderRoute('/app/settings');
+    renderRoute('/settings');
 
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
@@ -133,7 +133,7 @@ describe('menus and landing page per role', () => {
 
   it('lets auditors open the audit log but not settings', async () => {
     mockApi({ 'GET /api/auth/me': ok(as('AUDITOR')) });
-    renderRoute('/app/settings');
+    renderRoute('/settings');
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
     ).toBeVisible();
@@ -156,7 +156,7 @@ describe('handling a case', () => {
         return { status: 200, body: { status: 'ASSIGNED' } };
       },
     });
-    const { user } = renderRoute(`/app/complaints/${base.id}`);
+    const { user } = renderRoute(`/complaints/${base.id}`);
 
     await user.click(await screen.findByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog', { name: 'Assign the investigation' });
@@ -193,7 +193,7 @@ describe('handling a case', () => {
         return { status: 200, body: { status: 'RESOLUTION_PROPOSED' } };
       },
     });
-    const { user } = renderRoute(`/app/complaints/${base.id}`);
+    const { user } = renderRoute(`/complaints/${base.id}`);
 
     await user.click(await screen.findByRole('button', { name: 'Propose resolution' }));
     const dialog = await screen.findByRole('dialog', { name: 'Propose a resolution' });
@@ -213,7 +213,7 @@ describe('handling a case', () => {
       'GET /api/auth/me': ok(as('AUDITOR')),
       [CASE]: ok({ ...base, complainant: null, identityHidden: true, canAddNote: false }),
     });
-    renderRoute(`/app/complaints/${base.id}`);
+    renderRoute(`/complaints/${base.id}`);
 
     expect(
       await screen.findByText('There is nothing for you to do on this case now.'),

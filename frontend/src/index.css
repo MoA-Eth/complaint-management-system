@@ -65,7 +65,7 @@
 }
 
 /*
- * The staff workspace (everything under /app; set on <html> so dialogs, which render at the end
+ * The staff workspace (every page StaffLanguage wraps; set on <html> so dialogs, which render at the end
  * of <body>, match): denser type and a blue accent for people who work through many records a
  * day. Utilities read these variables, so every staff page picks them up without changes.
  */

@@ -784,6 +784,7 @@ const REWORK_STATUSES = new Set<string>([
   'REOPENED',
   'ASSIGNED',
   'UNDER_INVESTIGATION',
+  'AWAITING_INFORMATION',
 ]);
 
 /** The findings and the response, once proposed. Internal findings are labelled as such. */
@@ -1010,7 +1011,12 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
   const [informationSaved, setInformationSaved] = useState(
     complaint.canGiveOpinion && Boolean(mine?.opinion),
   );
-  const [errors, setErrors] = useState<{ opinion?: string; opinionNote?: string; files?: string; body?: string }>({});
+  const [errors, setErrors] = useState<{
+    opinion?: string;
+    opinionNote?: string;
+    files?: string;
+    body?: string;
+  }>({});
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -1047,7 +1053,8 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
       toast.success(t('caseView.investigatorInformationSaved'));
     } catch (failed) {
       setErrors({
-        files: files.length > 0 ? fieldErrorsFor(failed, { files: 'files' }).byField.files : undefined,
+        files:
+          files.length > 0 ? fieldErrorsFor(failed, { files: 'files' }).byField.files : undefined,
         body: body.trim() ? fieldErrorsFor(failed, { body: 'body' }).byField.body : undefined,
       });
     }
@@ -1055,7 +1062,8 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
 
   if (!complaint.canGiveOpinion && !complaint.canAddFiles && !complaint.canAddNote) return null;
 
-  const isPending = give.isPending || addFiles.isPending || addNote.isPending || submitForDecision.isPending;
+  const isPending =
+    give.isPending || addFiles.isPending || addNote.isPending || submitForDecision.isPending;
   const hasChanges =
     (complaint.canGiveOpinion && opinion !== null) ||
     (complaint.canAddFiles && files.length > 0) ||
@@ -1069,7 +1077,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
       <h2 id="investigator-information" className="mb-4 text-lg font-bold">
         {t('caseView.investigatorInformation')}
       </h2>
-      <form noValidate onSubmit={onSubmit}>
+      <form noValidate onSubmit={(event) => void onSubmit(event)}>
         {complaint.canGiveOpinion && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <h3 className="mb-3 font-bold">{t('committee.yourOpinion')}</h3>

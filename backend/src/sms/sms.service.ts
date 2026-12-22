@@ -150,9 +150,9 @@ export class SmsService {
     const phone = normalizeEthiopianMobile(complaint.complainantPhone);
     if (!phone) return null;
     const detail =
-      complaint.status === 'UNDER_INVESTIGATION' && complaint.infoRequest
+      complaint.status === 'AWAITING_INFORMATION'
         ? complaint.infoRequest
-        : ['REFERRED', 'CLOSED', 'REJECTED'].includes(complaint.status)
+        : ['RESOLVED', 'REFERRED', 'REJECTED', 'DUPLICATE'].includes(complaint.status)
           ? complaint.publicResponse
           : null;
     const lang = complaint.preferredLanguage === 'am' ? 'am' : 'en';

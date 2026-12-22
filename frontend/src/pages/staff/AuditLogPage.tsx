@@ -31,7 +31,7 @@ function Who({ item }: { item: AuditItem }) {
 
 function What({ item }: { item: AuditItem }) {
   if (item.entityType === 'complaint' && item.entityLabel) {
-    return <Link to={`/app/complaints/${item.entityId}`}>{item.entityLabel}</Link>;
+    return <Link to={`/complaints/${item.entityId}`}>{item.entityLabel}</Link>;
   }
   return (
     <span className="break-all">{item.entityLabel ?? `${item.entityType} ${item.entityId}`}</span>

@@ -18,13 +18,24 @@ enum ComplaintChannel {
 enum ComplaintStatus {
   SUBMITTED
   REGISTERED
-  UNDER_INVESTIGATION
+  UNDER_REVIEW
   ASSIGNED
-  CLOSED
+  UNDER_INVESTIGATION
+  AWAITING_INFORMATION
+  RESOLUTION_PROPOSED
+  /// Sent by a complaint officer to the executives for the final decision.
   AWAITING_DECISION
+  /// An executive decided; the complaint officer carries it out.
+  DECISION_MADE
+  RESOLVED
+  CLOSED
+  ESCALATED
   REOPENED
   REJECTED
+  WITHDRAWN
+  DUPLICATE
   REFERRED
+  APPEALED
 
   @@map("complaint_status")
 }

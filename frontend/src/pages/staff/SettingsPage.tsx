@@ -13,10 +13,10 @@ const AVAILABLE: {
   icon: IconName;
   key: 'users' | 'categories' | 'serviceLevels' | 'roles';
 }[] = [
-  { to: '/app/settings/users', icon: 'users', key: 'users' },
-  { to: '/app/settings/categories', icon: 'categories', key: 'categories' },
-  { to: '/app/settings/service-levels', icon: 'report', key: 'serviceLevels' },
-  { to: '/app/settings/roles', icon: 'lock', key: 'roles' },
+  { to: '/settings/users', icon: 'users', key: 'users' },
+  { to: '/settings/categories', icon: 'categories', key: 'categories' },
+  { to: '/settings/service-levels', icon: 'report', key: 'serviceLevels' },
+  { to: '/settings/roles', icon: 'lock', key: 'roles' },
 ];
 const PLANNED = ['organisation', 'escalation', 'templates', 'routing'] as const;
 

@@ -109,18 +109,18 @@ describe('dashboard', () => {
       }),
       'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
     });
-    const { user } = renderRoute('/app');
+    const { user } = renderRoute('/dashboard');
 
     const hero = (await screen.findByText('Open complaints')).parentElement;
     expect(within(hero!).getByText('87')).toBeInTheDocument();
     expect(screen.getByText('25% of all')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Asking for or accepting a bribe' })).toHaveAttribute(
       'href',
-      '/app/complaints?tipTypeId=tip-bribery',
+      '/complaints?tipTypeId=tip-bribery',
     );
     expect(screen.getByRole('link', { name: 'Finance and Procurement' })).toHaveAttribute(
       'href',
-      '/app/complaints?workUnitId=wu-finance',
+      '/complaints?workUnitId=wu-finance',
     );
     expect(screen.getByText('Other (described by the reporter)')).toBeInTheDocument();
 
@@ -138,11 +138,11 @@ describe('complaints inbox', () => {
       'GET /api/staff/work-units': ok(adminWorkUnits),
       'GET /api/staff/complaints': ok({ items: [complaint], total: 1, page: 1, pageSize: 25 }),
     });
-    const { user, router } = renderRoute('/app/complaints');
+    const { user, router } = renderRoute('/complaints');
 
     const table = await screen.findByRole('table');
     const link = within(table).getByRole('link', { name: 'CMP-2026-00000042' });
-    expect(link).toHaveAttribute('href', `/app/complaints/${complaint.id}`);
+    expect(link).toHaveAttribute('href', `/complaints/${complaint.id}`);
     expect(within(table).getByText('Asking for or accepting a bribe')).toBeInTheDocument();
     expect(within(table).getByText('Finance and Procurement')).toBeInTheDocument();
     expect(within(table).getByText('Sensitive')).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('complaints inbox', () => {
         ],
       }),
     });
-    renderRoute(`/app/complaints/${complaint.id}`);
+    renderRoute(`/complaints/${complaint.id}`);
 
     expect(
       await screen.findByRole('heading', { name: 'Asking for or accepting a bribe' }),
@@ -262,7 +262,7 @@ describe('complaints inbox', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Complaints' })).toHaveAttribute(
       'href',
-      '/app/complaints',
+      '/complaints',
     );
     expect(within(crumbs).getByText('Details')).toHaveAttribute('aria-current', 'page');
     // The workspace theme is on <html>, so dialogs rendered outside the layout match it.
@@ -278,7 +278,7 @@ describe('top bar', () => {
       'GET /api/staff/work-units': ok(adminWorkUnits),
       'GET /api/staff/complaints': ok(pageOf([complaint])),
     });
-    const { user, router } = renderRoute('/app/settings');
+    const { user, router } = renderRoute('/settings');
 
     // The public site link is in the account menu, and opens in a new tab.
     await user.click(await screen.findByRole('button', { name: 'Account: Dawit Alemu' }));
@@ -293,7 +293,7 @@ describe('top bar', () => {
       screen.getByRole('searchbox', { name: 'Search complaints' }),
       'CMP-2026-00000042{Enter}',
     );
-    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(router.state.location.pathname).toBe('/complaints');
     expect(router.state.location.search).toBe('?q=CMP-2026-00000042');
 
     // On the inbox, the page's own search takes the top bar's place and shows what was searched.
@@ -303,7 +303,7 @@ describe('top bar', () => {
     expect(topSearch).toHaveValue('CMP-2026-00000042');
 
     // A new search there keeps the filters and goes back to page 1.
-    await router.navigate('/app/complaints?status=SUBMITTED&q=CMP-2026-00000042&page=2');
+    await router.navigate('/complaints?status=SUBMITTED&q=CMP-2026-00000042&page=2');
     await user.clear(topSearch);
     await user.type(topSearch, 'fertilizer{Enter}');
     expect(router.state.location.search).toBe('?status=SUBMITTED&q=fertilizer');
@@ -335,7 +335,7 @@ describe('users and roles', () => {
       'GET /api/auth/me': ok(admin),
       'GET /api/staff/users': ok({ items: users, total: 60, page: 1, pageSize: 25 }),
     });
-    const { user, router } = renderRoute('/app/settings/users?role=ADMIN&status=locked');
+    const { user, router } = renderRoute('/settings/users?role=ADMIN&status=locked');
 
     expect(await screen.findByText('Showing 1 to 25 of 60 users')).toBeInTheDocument();
     await vi.waitFor(() =>
@@ -361,7 +361,7 @@ describe('users and roles', () => {
       'GET /api/auth/me': ok(admin),
       'GET /api/staff/users': ok(pageOf([])),
     });
-    renderRoute('/app/settings/users?q=nobody');
+    renderRoute('/settings/users?q=nobody');
     expect(await screen.findByText('No users match your search.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -385,7 +385,7 @@ describe('users and roles', () => {
         },
       }),
     });
-    const { user } = renderRoute('/app/settings/users');
+    const { user } = renderRoute('/settings/users');
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('(you)')).toBeInTheDocument();
@@ -432,7 +432,7 @@ describe('users and roles', () => {
         body: { code: 'LAST_ADMIN', message: 'x' },
       }),
     });
-    const { user } = renderRoute('/app/settings/users');
+    const { user } = renderRoute('/settings/users');
     await user.click(await screen.findByRole('button', { name: 'Change Other Admin' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change user' });
     await user.click(within(dialog).getByRole('button', { name: /Role/ }));
@@ -447,11 +447,11 @@ describe('users and roles', () => {
 describe('settings and categories', () => {
   it('lists what can be configured now and what is coming', async () => {
     mockApi({ 'GET /api/auth/me': ok(admin) });
-    renderRoute('/app/settings');
+    renderRoute('/settings');
     const main = await screen.findByRole('main');
     expect(await within(main).findByRole('link', { name: 'Users and roles' })).toHaveAttribute(
       'href',
-      '/app/settings/users',
+      '/settings/users',
     );
     expect(within(main).getByText('Escalation')).toBeInTheDocument();
   });
@@ -493,7 +493,7 @@ describe('settings and categories', () => {
         },
       ]),
     });
-    const { user } = renderRoute('/app/settings/categories');
+    const { user } = renderRoute('/settings/categories');
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Rude staff')).toBeInTheDocument();
 
@@ -530,7 +530,7 @@ describe('settings and categories', () => {
       ]),
       'POST /api/staff/categories': () => ({ status: 201, body: { id: 'new', code: 'X' } }),
     });
-    const { user } = renderRoute('/app/settings/categories');
+    const { user } = renderRoute('/settings/categories');
 
     await user.click(
       await screen.findByRole('button', { name: 'Add subcategory Service delivery' }),
@@ -581,7 +581,7 @@ describe('audit log', () => {
         pageSize: 50,
       }),
     });
-    const { user } = renderRoute('/app/audit');
+    const { user } = renderRoute('/audit');
 
     const row = (await screen.findByText('User changed')).closest('tr');
     expect(row).not.toBeNull();
@@ -623,7 +623,7 @@ describe('audit log', () => {
         pageSize: 50,
       }),
     });
-    const { user, router } = renderRoute('/app/audit');
+    const { user, router } = renderRoute('/audit');
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
 
     await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'CMP-2026-00000042{Enter}');

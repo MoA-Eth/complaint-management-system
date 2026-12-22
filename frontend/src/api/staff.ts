@@ -480,12 +480,19 @@ export function useCaseAction(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: CaseActionBody) =>
-      api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
+      api.post<{ status: ComplaintStatus }>(
+        `/staff/complaints/${encodeURIComponent(id)}/actions`,
+        body,
+      ),
     onSuccess: async (result) => {
       const now = new Date().toISOString();
       client.setQueryData(['staff', 'complaint', id], (old: StaffComplaintDetail | undefined) =>
         old
-          ? { ...old, status: result.status as StaffComplaintDetail['status'], statusChangedAt: now }
+          ? {
+              ...old,
+              status: result.status,
+              statusChangedAt: now,
+            }
           : old,
       );
       client.setQueriesData(
@@ -498,7 +505,7 @@ export function useCaseAction(id: string) {
                   complaint.id === id
                     ? {
                         ...complaint,
-                        status: result.status as ComplaintStatus,
+                        status: result.status,
                         statusChangedAt: now,
                       }
                     : complaint,

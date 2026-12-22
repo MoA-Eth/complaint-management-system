@@ -4,13 +4,22 @@ import { api } from './client';
 export const COMPLAINT_STATUSES = [
   'SUBMITTED',
   'REGISTERED',
-  'UNDER_INVESTIGATION',
+  'UNDER_REVIEW',
   'ASSIGNED',
-  'CLOSED',
+  'UNDER_INVESTIGATION',
+  'AWAITING_INFORMATION',
+  'RESOLUTION_PROPOSED',
   'AWAITING_DECISION',
+  'DECISION_MADE',
+  'RESOLVED',
+  'CLOSED',
+  'ESCALATED',
   'REOPENED',
   'REJECTED',
+  'WITHDRAWN',
+  'DUPLICATE',
   'REFERRED',
+  'APPEALED',
 ] as const;
 export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
 

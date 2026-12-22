@@ -400,7 +400,7 @@ function CaseTable({ data }: { data: ReportSummary }) {
               {data.cases.map((item) => (
                 <tr key={item.id}>
                   <th scope="row" className={`${tdClass} text-left font-normal whitespace-nowrap`}>
-                    <Link to={`/app/complaints/${item.id}`}>{item.referenceNumber}</Link>
+                    <Link to={`/complaints/${item.id}`}>{item.referenceNumber}</Link>
                   </th>
                   <td className={`${tdClass} whitespace-nowrap`}>
                     {formatMediumDate(item.receivedAt, language)}

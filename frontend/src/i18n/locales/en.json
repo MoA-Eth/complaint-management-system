@@ -282,13 +282,22 @@
   "status": {
     "SUBMITTED": "Received",
     "REGISTERED": "Registered",
+    "UNDER_REVIEW": "Being reviewed",
     "ASSIGNED": "Assigned to an Officer/Committee",
     "UNDER_INVESTIGATION": "Investigation in progress",
-    "CLOSED": "Closed",
+    "AWAITING_INFORMATION": "Waiting for information from you",
+    "RESOLUTION_PROPOSED": "Being finalised",
     "AWAITING_DECISION": "Awaiting the final decision",
+    "DECISION_MADE": "Decision made",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed",
+    "ESCALATED": "Escalated",
     "REOPENED": "Reopen",
     "REJECTED": "Not Accepted/Rejected",
-    "REFERRED": "Referred to another office"
+    "WITHDRAWN": "Withdrawn",
+    "DUPLICATE": "Joined with another complaint",
+    "REFERRED": "Referred to another office",
+    "APPEALED": "Under appeal"
   },
   "statusDetail": {
     "SUBMITTED": "We have received your complaint. A team lead will review it.",
@@ -530,7 +539,8 @@
     "allAgree": "Every committee member agrees.",
     "waitingFor": "Still waiting for: {{names}}",
     "withConditions": "Agree with conditions: {{names}}",
-    "disagrees": "Disagree: {{names}}"
+    "disagrees": "Disagree: {{names}}",
+    "complaintCommittee": "Complaint committee"
   },
   "caseActions": {
     "submit_for_decision": {

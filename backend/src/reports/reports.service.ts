@@ -22,7 +22,7 @@ export const MAX_REPORT_CASES = 2000;
 /** Longest period one report may cover. */
 export const MAX_REPORT_DAYS = 3 * 366;
 
-const RESOLVED: ComplaintStatus[] = ['REFERRED', 'CLOSED'];
+const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 
 const KIND_NAMES: Record<ReportKind, string> = {
   COMPLAINT: 'Complaints',

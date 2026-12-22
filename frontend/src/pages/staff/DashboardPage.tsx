@@ -47,12 +47,12 @@ function NeedsAttention() {
         </div>
         <span className="flex flex-wrap gap-x-4">
           {appeals.data && appeals.data.total > 0 && (
-            <Link to="/app/complaints?status=APPEALED" className="text-base font-semibold">
+            <Link to="/complaints?status=APPEALED" className="text-base font-semibold">
               {t('dashboard.appealsAll', { count: appeals.data.total })}
             </Link>
           )}
           {overdue.data && overdue.data.total > 0 && (
-            <Link to="/app/complaints?due=overdue" className="text-base font-semibold">
+            <Link to="/complaints?due=overdue" className="text-base font-semibold">
               {t('dashboard.attentionAll', { count: overdue.data.total })}
             </Link>
           )}
@@ -70,10 +70,7 @@ function NeedsAttention() {
                 key={complaint.id}
                 className="border-line-soft flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-2.5"
               >
-                <Link
-                  to={`/app/complaints/${complaint.id}`}
-                  className="font-bold whitespace-nowrap"
-                >
+                <Link to={`/complaints/${complaint.id}`} className="font-bold whitespace-nowrap">
                   {complaint.referenceNumber}
                 </Link>
                 <span className="min-w-0 flex-1 truncate" title={complaint.summary}>
@@ -273,8 +270,8 @@ export function DashboardPage() {
                 count: row.count,
                 to: caseLink(
                   row.priority
-                    ? `/app/complaints?priority=${row.priority}`
-                    : '/app/complaints?status=SUBMITTED',
+                    ? `/complaints?priority=${row.priority}`
+                    : '/complaints?status=SUBMITTED',
                 ),
               }))}
             />
@@ -285,7 +282,7 @@ export function DashboardPage() {
                 key: row.status,
                 label: t(`status.${row.status}`),
                 count: row.count,
-                to: caseLink(`/app/complaints?status=${row.status}`),
+                to: caseLink(`/complaints?status=${row.status}`),
               }))}
             />
             <MeterList
@@ -296,7 +293,7 @@ export function DashboardPage() {
                 label: row.name ? localized(row.name, i18n.language) : t('dashboard.otherOnly'),
                 count: row.count,
                 to: caseLink(
-                  row.categoryId ? `/app/complaints?tipTypeId=${row.categoryId}` : undefined,
+                  row.categoryId ? `/complaints?tipTypeId=${row.categoryId}` : undefined,
                 ),
               }))}
             />
@@ -307,7 +304,7 @@ export function DashboardPage() {
                 key: row.workUnitId,
                 label: localized(row.name, i18n.language),
                 count: row.count,
-                to: caseLink(`/app/complaints?workUnitId=${row.workUnitId}`),
+                to: caseLink(`/complaints?workUnitId=${row.workUnitId}`),
               }))}
             />
             <MeterList
@@ -317,7 +314,7 @@ export function DashboardPage() {
                 key: row.kind,
                 label: t(`kindsPlural.${row.kind}`),
                 count: row.count,
-                to: caseLink(`/app/complaints?kind=${row.kind}`),
+                to: caseLink(`/complaints?kind=${row.kind}`),
               }))}
             />
             <MeterList
@@ -327,7 +324,7 @@ export function DashboardPage() {
                 key: row.channel,
                 label: t(`channels.${row.channel}`),
                 count: row.count,
-                to: caseLink(`/app/complaints?channel=${row.channel}`),
+                to: caseLink(`/complaints?channel=${row.channel}`),
               }))}
             />
             <MeterList

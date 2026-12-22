@@ -60,7 +60,7 @@ export function useLiveNotifications(enabled: boolean) {
         predicate: (query) => query.queryKey[0] === 'staff' && query.queryKey[1] === 'complaints',
       });
       const message = t(`notifications.kind.${item.kind}`, { ref: item.referenceNumber });
-      const to = `/app/complaints/${encodeURIComponent(item.complaintId)}`;
+      const to = `/complaints/${encodeURIComponent(item.complaintId)}`;
       toast.info(message, { label: t('notifications.openCase'), to });
 
       if (document.visibilityState === 'hidden' && desktopAlerts.permission() === 'granted') {

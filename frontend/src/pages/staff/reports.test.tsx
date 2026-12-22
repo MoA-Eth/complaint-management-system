@@ -41,7 +41,7 @@ describe('reports page', () => {
       'GET /api/auth/me': ok(officer),
       'GET /api/staff/reports/summary': ok(summary),
     });
-    renderRoute('/app/reports?from=2026-12-01&to=2026-12-19');
+    renderRoute('/reports?from=2026-12-01&to=2026-12-19');
 
     expect(
       await screen.findByRole('heading', {
@@ -62,7 +62,7 @@ describe('reports page', () => {
 
   it('asks for a "To" date on or after the "From" date', async () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': ok(officer) });
-    renderRoute('/app/reports?from=2026-12-10&to=2026-12-01');
+    renderRoute('/reports?from=2026-12-10&to=2026-12-01');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The “To” date must be on or after the “From” date.',

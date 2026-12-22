@@ -46,14 +46,14 @@ describe('staff sign-in', () => {
       'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
       'GET /api/public/categories': ok([]),
     });
-    const { user, router } = renderRoute('/login?next=%2Fapp%2Fcomplaints');
+    const { user, router } = renderRoute('/login?next=%2Fcomplaints');
 
     await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
     await user.type(screen.getByLabelText('Password'), 'green fields of teff');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByRole('heading', { name: 'Complaints' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/complaints');
+    expect(router.state.location.pathname).toBe('/complaints');
     expect(sentBody(fetchMock, 1)).toEqual({
       email: 'officer@moa.test',
       password: 'green fields of teff',
@@ -104,12 +104,12 @@ describe('staff sign-in', () => {
   });
 
   it('only returns to pages inside the staff workspace', () => {
-    expect(safeNext('/app/complaints?q=1')).toBe('/app/complaints?q=1');
-    expect(safeNext('https://evil.example')).toBe('/app');
-    expect(safeNext('//evil.example/app')).toBe('/app');
-    expect(safeNext('/complaints/new')).toBe('/app');
-    expect(safeNext('/app/login')).toBe('/app');
-    expect(safeNext(null)).toBe('/app');
+    expect(safeNext('/complaints?q=1')).toBe('/complaints?q=1');
+    expect(safeNext('https://evil.example')).toBe('/dashboard');
+    expect(safeNext('//evil.example/app')).toBe('/dashboard');
+    expect(safeNext('/complaints/new')).toBe('/dashboard');
+    expect(safeNext('/login')).toBe('/dashboard');
+    expect(safeNext(null)).toBe('/dashboard');
   });
 });
 
@@ -126,12 +126,12 @@ describe('temporary passwords', () => {
       },
       'GET /api/staff/dashboard': ok(dashboard),
     });
-    const { user, router } = renderRoute('/app');
+    const { user, router } = renderRoute('/dashboard');
 
     expect(
       await screen.findByRole('heading', { name: 'Choose your own password' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/change-password');
+    expect(router.state.location.pathname).toBe('/change-password');
 
     await user.type(screen.getByLabelText('Temporary password'), 'kR7m-X4pQ-2sNa-Hb9c');
     await user.type(screen.getByLabelText('New password'), 'green fields of teff');
@@ -163,7 +163,7 @@ describe('temporary passwords', () => {
         },
       }),
     });
-    const { user } = renderRoute('/app/change-password');
+    const { user } = renderRoute('/change-password');
     await user.type(await screen.findByLabelText('Temporary password'), 'temp-pass-1234');
     await user.type(screen.getByLabelText('New password'), 'officer@moa.test1');
     await user.type(screen.getByLabelText('Type the new password again'), 'officer@moa.test1');
@@ -177,7 +177,7 @@ describe('temporary passwords', () => {
 describe('side menu and roles', () => {
   it('shows officers their work only', async () => {
     mockApi({ 'GET /api/auth/me': ok(officer), 'GET /api/staff/dashboard': ok(dashboard) });
-    renderRoute('/app');
+    renderRoute('/dashboard');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
     expect(menu.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
@@ -189,7 +189,7 @@ describe('side menu and roles', () => {
 
   it('shows administrators the administration section, with Settings folded', async () => {
     mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/dashboard': ok(dashboard) });
-    const { user } = renderRoute('/app');
+    const { user } = renderRoute('/dashboard');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
     expect(menu.getByRole('link', { name: 'Audit log' })).toBeInTheDocument();
@@ -210,7 +210,7 @@ describe('side menu and roles', () => {
 
   it('opens the Settings pages in the menu while on one of them', async () => {
     mockApi({ 'GET /api/auth/me': ok(admin), 'GET /api/staff/categories': ok([]) });
-    renderRoute('/app/settings/categories');
+    renderRoute('/settings/categories');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
     expect(menu.getByRole('button', { name: 'Settings pages' })).toHaveAttribute(
@@ -225,7 +225,7 @@ describe('side menu and roles', () => {
 
   it('explains, rather than fails, when an officer opens an administrator page', async () => {
     mockApi({ 'GET /api/auth/me': ok(officer) });
-    renderRoute('/app/settings/users');
+    renderRoute('/settings/users');
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
     ).toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('side menu and roles', () => {
         return { status: 204, body: null };
       },
     });
-    const { user, router } = renderRoute('/app');
+    const { user, router } = renderRoute('/dashboard');
     // Sign out is in the account menu at the foot of the side menu.
     await user.click(await screen.findByRole('button', { name: 'Account: Hanna Bekele' }));
     const menu = await screen.findByRole('menu', { name: 'Account: Hanna Bekele' });
@@ -256,7 +256,7 @@ describe('side menu and roles', () => {
       'GET /api/auth/me': ok(officer),
       'GET /api/staff/dashboard': signedOut,
     });
-    renderRoute('/app');
+    renderRoute('/dashboard');
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 });

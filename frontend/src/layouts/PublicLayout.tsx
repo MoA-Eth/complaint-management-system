@@ -52,7 +52,7 @@ function SignInLink() {
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return (
     <Link
-      to={me ? '/app' : '/login'}
+      to={me ? '/dashboard' : '/login'}
       className={
         'border-brand !text-brand-darker inline-flex min-h-10 items-center rounded-[var(--radius-control)] ' +
         'border px-2 text-base font-semibold whitespace-nowrap !no-underline transition-colors sm:px-3 ' +

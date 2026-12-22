@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 /**
- * Wraps every staff route (/app).
+ * Wraps every staff route (the workspace and its sign-in pages).
  *
  * The workspace is in English until it is translated. A visitor's Amharic choice is kept for the
  * public pages (PublicLayout restores it); nothing is drawn until English is active, so staff

@@ -123,6 +123,8 @@ export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
 const OPINION_STATUSES: ComplaintStatus[] = [
   'ASSIGNED',
   'UNDER_INVESTIGATION',
+  'AWAITING_INFORMATION',
+  'RESOLUTION_PROPOSED',
   'AWAITING_DECISION',
   'REOPENED',
 ];
@@ -405,8 +407,7 @@ export class StaffComplaintsService {
         author: personRef(note.author),
         createdAt: note.createdAt.toISOString(),
       })),
-      infoRequest:
-        complaint.status === 'UNDER_INVESTIGATION' ? complaint.infoRequest : null,
+      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
       replies: complaint.replies.map((reply) => ({
         id: reply.id,
         question: reply.question,
@@ -751,6 +752,7 @@ export class StaffComplaintsService {
       case 'propose':
         return notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
       case 'forward':
+      case 'submit_for_decision':
         return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
       case 'decide':
         return notify(await this.notifications.caseManagers(tx), 'DECISION_MADE');

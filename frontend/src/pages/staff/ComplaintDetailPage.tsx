@@ -25,6 +25,7 @@ import { SlaCard } from '@/features/cases/SlaCard';
 import {
   CaseAppeal,
   CaseHandling,
+  CaseNotes,
   CaseFeedback,
   CaseReplies,
   InvestigatorInformation,
@@ -141,10 +142,9 @@ export function ComplaintDetailPage() {
   const { t, i18n } = useTranslation();
   const { id = '' } = useParams();
   const complaint = useStaffComplaint(id);
-  const [rightTab, setRightTab] = useState<'form' | 'history'>('form');
 
   const back = (
-    <Link to="/app/complaints" className="mb-4 inline-flex min-h-6 items-center gap-1 text-base">
+    <Link to="/complaints" className="mb-4 inline-flex min-h-6 items-center gap-1 text-base">
       <Icon name="chevronLeft" className="size-4" />
       {t('complaints.backToList')}
     </Link>
@@ -223,11 +223,6 @@ export function ComplaintDetailPage() {
             <p className="break-words whitespace-pre-wrap">{c.description}</p>
             <h3 className="mt-6 mb-2 font-bold">{t('caseView.files')}</h3>
             <Attachments complaint={c} />
-            {c.canAddFiles && (
-              <div className="border-line-soft mt-4 border-t pt-4 [&_form]:mt-0 [&>form>div]:mb-4">
-                <AddFiles complaintId={c.id} />
-              </div>
-            )}
           </section>
 
           <CaseAppeal complaint={c} />
@@ -357,71 +352,11 @@ export function ComplaintDetailPage() {
           </Tabs>
         </div>
 
-<<<<<<< Updated upstream
         <div className="min-w-0 space-y-6">
           <SlaCard complaint={c} />
           <CaseHandling complaint={c} />
+          <InvestigatorInformation complaint={c} />
         </div>
-=======
-        <aside className="min-w-0">
-          <div
-            role="tablist"
-            aria-label={t('caseView.detailTabs')}
-            className="border-line-soft mb-6 grid grid-cols-2 border-b"
-          >
-            <button
-              type="button"
-              role="tab"
-              id="complaint-detail-form-tab"
-              aria-controls="complaint-detail-form-panel"
-              aria-selected={rightTab === 'form'}
-              onClick={() => setRightTab('form')}
-              className={`border-b-2 px-4 py-3 text-sm font-semibold outline-none ${
-                rightTab === 'form'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-ink-muted data-[hovered]:text-ink'
-              }`}
-            >
-              {t('caseView.formTab')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="complaint-detail-history-tab"
-              aria-controls="complaint-detail-history-panel"
-              aria-selected={rightTab === 'history'}
-              onClick={() => setRightTab('history')}
-              className={`border-b-2 px-4 py-3 text-sm font-semibold outline-none ${
-                rightTab === 'history'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-ink-muted data-[hovered]:text-ink'
-              }`}
-            >
-              {t('caseView.history')}
-            </button>
-          </div>
-
-          {rightTab === 'form' ? (
-            <div
-              id="complaint-detail-form-panel"
-              role="tabpanel"
-              aria-labelledby="complaint-detail-form-tab"
-              className="space-y-8"
-            >
-              <CaseHandling complaint={c} />
-              <InvestigatorInformation complaint={c} />
-            </div>
-          ) : (
-            <section
-              id="complaint-detail-history-panel"
-              role="tabpanel"
-              aria-labelledby="complaint-detail-history-tab"
-            >
-              <HistoryList entries={c.history} />
-            </section>
-          )}
-        </aside>
->>>>>>> Stashed changes
       </div>
     </>
   );

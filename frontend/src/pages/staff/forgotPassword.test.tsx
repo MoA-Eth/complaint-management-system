@@ -48,13 +48,13 @@ describe('forgotten password', () => {
       [REQUESTS]: ok({ items: [asked], total: 1, page: 1, pageSize: 1 }),
       'GET /api/staff/users': ok({ items: [asked], total: 1, page: 1, pageSize: 25 }),
     });
-    const { user, router } = renderRoute('/app/settings/users');
+    const { user, router } = renderRoute('/settings/users');
 
     await screen.findByText('1 person asked for a new password.');
     const menuLink = await screen.findByRole('link', {
       name: 'Users and roles (1 person asked for a new password)',
     });
-    expect(menuLink).toHaveAttribute('href', '/app/settings/users');
+    expect(menuLink).toHaveAttribute('href', '/settings/users');
     expect(screen.getByText('1 person asked for a new password.')).toBeVisible();
     const row = screen.getByRole('row', { name: /Sara Bekele/ });
     expect(within(row).getByText('Asked for a new password')).toBeVisible();

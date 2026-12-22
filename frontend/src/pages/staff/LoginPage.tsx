@@ -10,10 +10,16 @@ import { TextField } from '@/components/ui/TextField';
 import { Icon } from '@/components/staff/Icon';
 import { formatTime } from '@/lib/format';
 
-/** Only return to pages inside the staff workspace, never to another site. */
+/** The staff workspace's sections; sign-in only returns to these. */
+const STAFF_SECTIONS = ['dashboard', 'complaints', 'reports', 'audit', 'settings'];
+/** Public pages that share the /complaints address with the staff case list. */
+const PUBLIC_COMPLAINT_PAGES = /^\/complaints\/(new|submitted|track)(?=[/?#]|$)/;
+
+/** Only return to pages inside the staff workspace, never to a public page or another site. */
 export function safeNext(next: string | null): string {
-  if (!next || !next.startsWith('/app') || next.startsWith('//') || next.startsWith('/app/login')) {
-    return '/app';
+  const section = next?.match(/^\/([a-z-]+)(?=[/?#]|$)/)?.[1];
+  if (!next || !section || !STAFF_SECTIONS.includes(section) || PUBLIC_COMPLAINT_PAGES.test(next)) {
+    return '/dashboard';
   }
   return next;
 }
@@ -46,7 +52,7 @@ export function LoginPage() {
       {
         onSuccess: (result) => {
           void navigate(
-            result.user.mustChangePassword ? '/app/change-password' : safeNext(params.get('next')),
+            result.user.mustChangePassword ? '/change-password' : safeNext(params.get('next')),
             { replace: true },
           );
         },

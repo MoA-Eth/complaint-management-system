@@ -26,7 +26,7 @@ export function ChangePasswordPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
 
   if (me.isPending) return <PageLoading />;
-  if (!me.data) return <Navigate to="/login?next=%2Fapp%2Fchange-password" replace />;
+  if (!me.data) return <Navigate to="/login?next=%2Fchange-password" replace />;
   const forced = me.data.user.mustChangePassword;
   const minLength = me.data.passwordMinLength ?? 12;
 
@@ -50,7 +50,7 @@ export function ChangePasswordPage() {
       { currentPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: () =>
-          void navigate('/app', {
+          void navigate('/dashboard', {
             replace: true,
             state: { flash: forced ? 'passwordSet' : 'passwordChanged' },
           }),
@@ -139,7 +139,7 @@ export function ChangePasswordPage() {
               {t('staffNav.signOut')}
             </AriaButton>
           ) : (
-            <Link to="/app" className="text-lg">
+            <Link to="/dashboard" className="text-lg">
               {t('common.cancel')}
             </Link>
           )}

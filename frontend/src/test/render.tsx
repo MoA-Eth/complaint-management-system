@@ -6,7 +6,7 @@ import { createQueryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
 
 /**
- * Renders the real routes at a path ("/app/complaints?q=x" works), with a fresh query cache that
+ * Renders the real routes at a path ("/complaints?q=x" works), with a fresh query cache that
  * behaves like the app's (session-end handling) but never retries.
  */
 /** Renders the app at a path. seed runs before the first render, e.g. to put data in the cache. */

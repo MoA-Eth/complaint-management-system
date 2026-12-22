@@ -6,7 +6,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PageLoading } from '@/pages/PageLoading';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 
-// Public portal at "/", staff workspace under "/app". Pages load on demand: the public start page
+// Public portal and staff workspace side by side: "/" is the public start page, "/dashboard" the
+// staff one. Pages load on demand: the public start page
 // stays small on slow mobile connections, and complainants never download the staff workspace.
 export const routes: RouteObject[] = [
   {
@@ -46,12 +47,13 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    // Staff sign-in sits at the top of the site (/login), outside the workspace, with no menu.
+    // The staff workspace and its sign-in pages, at the top of the site beside the public pages.
     element: <StaffLanguage />,
     errorElement: <RouteErrorPage />,
     HydrateFallback: PageLoading,
     children: [
       {
+        // Sign-in and first password: no menu.
         lazy: async () => ({
           Component: (await import('@/layouts/StaffAuthLayout')).StaffAuthLayout,
         }),
@@ -66,25 +68,6 @@ export const routes: RouteObject[] = [
               Component: (await import('@/pages/staff/ForgotPasswordPage')).ForgotPasswordPage,
             }),
           },
-        ],
-      },
-    ],
-  },
-  {
-    path: '/app',
-    element: <StaffLanguage />,
-    errorElement: <RouteErrorPage />,
-    HydrateFallback: PageLoading,
-    children: [
-      // The old sign-in addresses still work: saved links and bookmarks move to the new ones.
-      { path: 'login', loader: ({ request }) => redirect(`/login${new URL(request.url).search}`) },
-      { path: 'forgot-password', loader: () => redirect('/forgot-password') },
-      {
-        // First password: no menu.
-        lazy: async () => ({
-          Component: (await import('@/layouts/StaffAuthLayout')).StaffAuthLayout,
-        }),
-        children: [
           {
             path: 'change-password',
             lazy: async () => ({
@@ -98,7 +81,7 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).StaffLayout }),
         children: [
           {
-            index: true,
+            path: 'dashboard',
             lazy: async () => ({
               Component: (await import('@/pages/staff/DashboardPage')).DashboardPage,
             }),
@@ -184,14 +167,15 @@ export const routes: RouteObject[] = [
               },
             ],
           },
-          {
-            path: '*',
-            lazy: async () => ({
-              Component: (await import('@/pages/staff/StaffNotFoundPage')).StaffNotFoundPage,
-            }),
-          },
         ],
       },
     ],
+  },
+  // The workspace used to live under /app: old links and bookmarks move to the new addresses.
+  { path: '/app', loader: () => redirect('/dashboard') },
+  {
+    path: '/app/*',
+    loader: ({ request, params }) =>
+      redirect(`/${params['*'] ?? ''}${new URL(request.url).search}`),
   },
 ];

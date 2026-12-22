@@ -81,12 +81,19 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   return {
     work: [
       ...(can(user, 'VIEW_DASHBOARD')
-        ? [{ to: '/app', label: t('staffNav.dashboard'), icon: 'dashboard' as const, end: true }]
+        ? [
+            {
+              to: '/dashboard',
+              label: t('staffNav.dashboard'),
+              icon: 'dashboard' as const,
+              end: true,
+            },
+          ]
         : []),
       ...(executive
         ? [
             {
-              to: '/app/complaints',
+              to: '/complaints',
               search: 'status=AWAITING_DECISION',
               label: t('staffNav.awaitingDecision'),
               icon: 'check' as const,
@@ -100,7 +107,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
       ...(CASE_READERS.includes(user.role)
         ? [
             {
-              to: '/app/complaints',
+              to: '/complaints',
               label: t(ownCasesOnly(user) ? 'staffNav.myCases' : 'staffNav.complaints'),
               icon: 'inbox' as const,
             },
@@ -109,7 +116,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
       ...(hasCommitteeMenu(user)
         ? [
             {
-              to: '/app/complaints',
+              to: '/complaints',
               search: 'assignee=me',
               label: t('staffNav.myCommitteeCases'),
               icon: 'check' as const,
@@ -117,25 +124,25 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
           ]
         : []),
       ...(can(user, 'VIEW_REPORTS')
-        ? [{ to: '/app/reports', label: t('staffNav.reports'), icon: 'report' as const }]
+        ? [{ to: '/reports', label: t('staffNav.reports'), icon: 'report' as const }]
         : []),
     ],
     admin: [
       ...(can(user, 'VIEW_AUDIT_LOG')
-        ? [{ to: '/app/audit', label: t('staffNav.audit'), icon: 'audit' as const }]
+        ? [{ to: '/audit', label: t('staffNav.audit'), icon: 'audit' as const }]
         : []),
       ...(user.role === 'ADMIN'
         ? [
             {
-              to: '/app/settings',
+              to: '/settings',
               label: t('staffNav.settings'),
               icon: 'settings' as const,
               badge: requestsBadge,
               children: [
-                { to: '/app/settings/users', label: t('staffNav.users'), badge: requestsBadge },
-                { to: '/app/settings/categories', label: t('staffNav.categories') },
-                { to: '/app/settings/service-levels', label: t('staffNav.serviceLevels') },
-                { to: '/app/settings/roles', label: t('staffNav.roles') },
+                { to: '/settings/users', label: t('staffNav.users'), badge: requestsBadge },
+                { to: '/settings/categories', label: t('staffNav.categories') },
+                { to: '/settings/service-levels', label: t('staffNav.serviceLevels') },
+                { to: '/settings/roles', label: t('staffNav.roles') },
               ],
             },
           ]
@@ -280,7 +287,7 @@ function Brand({ role, onDark = false }: { role: StaffRole; onDark?: boolean }) 
   const { t } = useTranslation();
   return (
     <Link
-      to="/app"
+      to="/dashboard"
       className={`${onDark ? `!text-nav-strong ${navFocus}` : '!text-ink'} flex items-center gap-3 rounded-[3px] !no-underline`}
     >
       <img src="/moa-logo.png" alt="" width={36} height={36} className="size-9" />
@@ -317,7 +324,7 @@ function useCrumbs(user: StaffUser): Crumb[] {
   const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const path = pathname.replace(/\/+$/, '') || '/';
 
-  if (path === '/app/change-password') return [{ label: t('staffNav.changePassword') }];
+  if (path === '/change-password') return [{ label: t('staffNav.changePassword') }];
   for (const item of [...work, ...admin]) {
     const child = item.children?.find((c) => under(c.to));
     const crumbs: Crumb[] = [{ label: item.label, to: item.to }];
@@ -376,7 +383,7 @@ function QuickSearch() {
         const query = typed.trim();
         if (!query) return;
         setValue('');
-        void navigate(`/app/complaints?q=${encodeURIComponent(query)}`);
+        void navigate(`/complaints?q=${encodeURIComponent(query)}`);
       }}
       className="max-w-3xl min-w-0 flex-1"
     >
@@ -443,7 +450,7 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
           onAction={(key) => {
             if (key === 'password') {
               onNavigate?.();
-              void navigate('/app/change-password');
+              void navigate('/change-password');
             } else if (key === 'signOut') {
               logout.mutate(undefined, {
                 onSettled: () => void navigate('/login', { replace: true }),
@@ -553,7 +560,7 @@ export function StaffLayout() {
     const next = location.pathname + location.search;
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
   }
-  if (me.data.user.mustChangePassword) return <Navigate to="/app/change-password" replace />;
+  if (me.data.user.mustChangePassword) return <Navigate to="/change-password" replace />;
 
   const { user } = me.data;
   return (
@@ -657,7 +664,7 @@ function AccessGate({ allowed }: { allowed: (user: StaffUser) => boolean }) {
         <h1 className="text-2xl font-bold sm:text-3xl">{t('staffErrors.forbiddenTitle')}</h1>
         <p className="mt-3">{t('staffErrors.forbiddenBody')}</p>
         <p className="mt-3">
-          <Link to="/app">{t('staffErrors.backToDashboard')}</Link>
+          <Link to="/dashboard">{t('staffErrors.backToDashboard')}</Link>
         </p>
       </section>
     );

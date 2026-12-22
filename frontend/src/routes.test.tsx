@@ -41,16 +41,19 @@ describe('routes', () => {
 
   it('links signed-in staff straight to their workspace', () => {
     renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, officer));
-    expect(screen.getByRole('link', { name: 'Staff workspace' })).toHaveAttribute('href', '/app');
+    expect(screen.getByRole('link', { name: 'Staff workspace' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
   });
 
-  it('asks for sign-in at /app when nobody is signed in', async () => {
+  it('asks for sign-in on a staff page when nobody is signed in', async () => {
     mockApi({ 'GET /api/auth/me': signedOut });
-    const { router } = renderRoute('/app/complaints?status=SUBMITTED');
+    const { router } = renderRoute('/complaints?status=SUBMITTED');
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.search).toBe(
-      `?next=${encodeURIComponent('/app/complaints?status=SUBMITTED')}`,
+      `?next=${encodeURIComponent('/complaints?status=SUBMITTED')}`,
     );
   });
 

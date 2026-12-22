@@ -21,6 +21,8 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
+  /** The investigator sends the finished investigation straight to the final decision. */
+  'submit_for_decision',
   /** No longer offered: executives decide (see decide). Kept so older history still reads. */
   'approve',
   'return',
@@ -104,6 +106,12 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
   propose: {
     from: ['UNDER_INVESTIGATION'],
     to: 'RESOLUTION_PROPOSED',
+    by: ['assignee'],
+    noteRequired: false,
+  },
+  submit_for_decision: {
+    from: ['ASSIGNED', 'UNDER_INVESTIGATION', 'REOPENED'],
+    to: 'AWAITING_DECISION',
     by: ['assignee'],
     noteRequired: false,
   },

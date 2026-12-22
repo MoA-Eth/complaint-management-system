@@ -49,24 +49,42 @@ const STATUS: Record<SmsLanguage, Partial<Record<ComplaintStatus, string>>> = {
   en: {
     SUBMITTED: 'Received',
     REGISTERED: 'Registered',
+    UNDER_REVIEW: 'Being reviewed',
     ASSIGNED: 'Assigned to an Officer/Committee',
     UNDER_INVESTIGATION: 'Investigation in progress',
+    AWAITING_INFORMATION: 'Waiting for information from you',
+    RESOLUTION_PROPOSED: 'Being finalised',
     AWAITING_DECISION: 'Awaiting the final decision',
+    DECISION_MADE: 'Decision made',
+    RESOLVED: 'Resolved',
     CLOSED: 'Closed',
+    ESCALATED: 'Escalated',
     REOPENED: 'Reopen',
     REJECTED: 'Not Accepted/Rejected',
+    WITHDRAWN: 'Withdrawn',
+    DUPLICATE: 'Joined with another complaint',
     REFERRED: 'Referred to another office',
+    APPEALED: 'Under appeal',
   },
   am: {
     SUBMITTED: 'ደርሷል',
     REGISTERED: 'ተመዝግቧል',
+    UNDER_REVIEW: 'በመገምገም ላይ',
     ASSIGNED: 'ለሰራተኛ/ኮሚቴ ተመድቧል',
     UNDER_INVESTIGATION: 'ምርመራ በሂደት ላይ',
+    AWAITING_INFORMATION: 'ከእርስዎ መረጃ በመጠበቅ ላይ',
+    RESOLUTION_PROPOSED: 'በመጠናቀቅ ላይ',
     AWAITING_DECISION: 'የመጨረሻ ውሳኔ በመጠበቅ ላይ',
+    DECISION_MADE: 'ውሳኔ ተሰጥቷል',
+    RESOLVED: 'ተፈትቷል',
     CLOSED: 'ተዘግቷል',
+    ESCALATED: 'ለበላይ አካል ተላልፏል',
     REOPENED: 'እንደገና ተከፈተ',
     REJECTED: 'አልተቀበለም / ተቀባይነት አላገኘም',
+    WITHDRAWN: 'ተነስቷል',
+    DUPLICATE: 'ከሌላ ቅሬታ ጋር ተቀላቅሏል',
     REFERRED: 'ለሌላ መሥሪያ ቤት ተመርቷል',
+    APPEALED: 'በይግባኝ ላይ',
   },
 };
 
@@ -91,12 +109,12 @@ export function caseUpdate(
   const label = STATUS[lang][status] ?? status;
   const text = detail ? clip(detail) : '';
   if (lang === 'am') {
-    if (status === 'UNDER_INVESTIGATION' && text) {
+    if (status === 'AWAITING_INFORMATION') {
       return `${reference}: ተጨማሪ መረጃ ያስፈልገናል፦ ${text} በድረ-ገጹ በመከታተያ ኮድዎ ይመልሱ።`;
     }
     return text ? `${reference}: ${label}። ${text}` : `${reference}: ${label}።`;
   }
-  if (status === 'UNDER_INVESTIGATION' && text) {
+  if (status === 'AWAITING_INFORMATION') {
     return `${reference}: We need more information: ${text} Answer on the website with your tracking code.`;
   }
   return text ? `${reference}: ${label}. ${text}` : `${reference}: ${label}.`;

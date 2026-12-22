@@ -26,7 +26,7 @@ export function NotificationBell() {
   const open = (item: StaffNotification, close: () => void) => {
     if (!item.read) markRead.mutate([item.id]);
     close();
-    void navigate(`/app/complaints/${encodeURIComponent(item.complaintId)}`);
+    void navigate(`/complaints/${encodeURIComponent(item.complaintId)}`);
   };
 
   return (
