@@ -22,11 +22,11 @@ describe('forgotten password', () => {
       'GET /api/auth/me': signedOut,
       'POST /api/auth/forgot-password': () => ({ status: 202, body: undefined }),
     });
-    const { user, router } = renderRoute('/app/login');
+    const { user, router } = renderRoute('/login');
 
     await user.click(await screen.findByRole('link', { name: 'Ask for a new one' }));
     await screen.findByRole('heading', { name: 'Forgotten your password?' });
-    expect(router.state.location.pathname).toBe('/app/forgot-password');
+    expect(router.state.location.pathname).toBe('/forgot-password');
     await user.click(await screen.findByRole('button', { name: 'Ask for a new password' }));
     expect(screen.getAllByText('Enter your email address, like name@moa.gov.et')[0]).toBeVisible();
 
@@ -39,10 +39,7 @@ describe('forgotten password', () => {
     const post = fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST');
     expect(sentBody(fetchMock, post)).toEqual({ email: 'sara@moa.test' });
     expect(sentHeaders(fetchMock, '/api/auth/forgot-password').get('X-CMS-CSRF')).toBe('1');
-    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute(
-      'href',
-      '/app/login',
-    );
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/login');
   });
 
   it('shows administrators who is waiting and asks them to check it is really them', async () => {

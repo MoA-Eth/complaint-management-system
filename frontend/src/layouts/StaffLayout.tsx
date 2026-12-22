@@ -446,7 +446,7 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
               void navigate('/app/change-password');
             } else if (key === 'signOut') {
               logout.mutate(undefined, {
-                onSettled: () => void navigate('/app/login', { replace: true }),
+                onSettled: () => void navigate('/login', { replace: true }),
               });
             }
           }}
@@ -551,7 +551,7 @@ export function StaffLayout() {
   if (me.isError) return <RouteErrorPage />;
   if (!me.data) {
     const next = location.pathname + location.search;
-    return <Navigate to={`/app/login?next=${encodeURIComponent(next)}`} replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
   }
   if (me.data.user.mustChangePassword) return <Navigate to="/app/change-password" replace />;
 

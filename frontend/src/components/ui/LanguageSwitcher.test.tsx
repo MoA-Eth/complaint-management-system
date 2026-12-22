@@ -40,7 +40,7 @@ describe('language switcher', () => {
     localStorage.setItem('cms.language', 'am');
     await i18n.changeLanguage('am');
     mockApi({ 'GET /api/auth/me': () => ({ status: 401, body: { code: 'UNAUTHENTICATED' } }) });
-    renderRoute('/app/login');
+    renderRoute('/login');
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });

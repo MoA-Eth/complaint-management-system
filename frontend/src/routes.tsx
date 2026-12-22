@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { redirect, type RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { StaffLanguage } from '@/layouts/StaffLanguage';
 import { HomePage } from '@/pages/HomePage';
@@ -46,13 +46,12 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    path: '/app',
+    // Staff sign-in sits at the top of the site (/login), outside the workspace, with no menu.
     element: <StaffLanguage />,
     errorElement: <RouteErrorPage />,
     HydrateFallback: PageLoading,
     children: [
       {
-        // Sign-in and first password: no menu.
         lazy: async () => ({
           Component: (await import('@/layouts/StaffAuthLayout')).StaffAuthLayout,
         }),
@@ -67,6 +66,25 @@ export const routes: RouteObject[] = [
               Component: (await import('@/pages/staff/ForgotPasswordPage')).ForgotPasswordPage,
             }),
           },
+        ],
+      },
+    ],
+  },
+  {
+    path: '/app',
+    element: <StaffLanguage />,
+    errorElement: <RouteErrorPage />,
+    HydrateFallback: PageLoading,
+    children: [
+      // The old sign-in addresses still work: saved links and bookmarks move to the new ones.
+      { path: 'login', loader: ({ request }) => redirect(`/login${new URL(request.url).search}`) },
+      { path: 'forgot-password', loader: () => redirect('/forgot-password') },
+      {
+        // First password: no menu.
+        lazy: async () => ({
+          Component: (await import('@/layouts/StaffAuthLayout')).StaffAuthLayout,
+        }),
+        children: [
           {
             path: 'change-password',
             lazy: async () => ({

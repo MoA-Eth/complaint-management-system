@@ -26,7 +26,7 @@ export function ChangePasswordPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
 
   if (me.isPending) return <PageLoading />;
-  if (!me.data) return <Navigate to="/app/login?next=%2Fapp%2Fchange-password" replace />;
+  if (!me.data) return <Navigate to="/login?next=%2Fapp%2Fchange-password" replace />;
   const forced = me.data.user.mustChangePassword;
   const minLength = me.data.passwordMinLength ?? 12;
 
@@ -131,7 +131,7 @@ export function ChangePasswordPage() {
             <AriaButton
               onPress={() =>
                 logout.mutate(undefined, {
-                  onSettled: () => void navigate('/app/login', { replace: true }),
+                  onSettled: () => void navigate('/login', { replace: true }),
                 })
               }
               className="text-link data-[focus-visible]:outline-focus-ring cursor-default rounded-[2px] text-lg font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"

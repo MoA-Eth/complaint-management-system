@@ -46,7 +46,7 @@ describe('staff sign-in', () => {
       'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
       'GET /api/public/categories': ok([]),
     });
-    const { user, router } = renderRoute('/app/login?next=%2Fapp%2Fcomplaints');
+    const { user, router } = renderRoute('/login?next=%2Fapp%2Fcomplaints');
 
     await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
     await user.type(screen.getByLabelText('Password'), 'green fields of teff');
@@ -69,7 +69,7 @@ describe('staff sign-in', () => {
         body: { code: 'INVALID_CREDENTIALS', message: 'x' },
       }),
     });
-    const { user } = renderRoute('/app/login');
+    const { user } = renderRoute('/login');
     await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
     await user.type(screen.getByLabelText('Password'), 'wrong password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -81,7 +81,7 @@ describe('staff sign-in', () => {
 
   it('can show the password while typing it', async () => {
     mockApi({ 'GET /api/auth/me': signedOut });
-    const { user } = renderRoute('/app/login');
+    const { user } = renderRoute('/login');
     const password = await screen.findByLabelText('Password');
     await user.type(password, 'green fields');
     expect(password).toHaveAttribute('type', 'password');
@@ -95,7 +95,7 @@ describe('staff sign-in', () => {
 
   it('checks the fields before sending anything', async () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': signedOut });
-    const { user } = renderRoute('/app/login');
+    const { user } = renderRoute('/login');
     await user.click(await screen.findByRole('button', { name: 'Sign in' }));
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByRole('link', { name: /Enter your email address/ })).toBeVisible();
@@ -248,7 +248,7 @@ describe('side menu and roles', () => {
     expect(screen.getByText('officer@moa.test')).toBeInTheDocument();
     await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/login');
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('goes to sign-in when the session ends while working', async () => {

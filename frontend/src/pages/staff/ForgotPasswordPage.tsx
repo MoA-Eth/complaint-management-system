@@ -48,7 +48,7 @@ export function ForgotPasswordPage() {
 
   const back = (
     <p className="border-rule mt-8 border-t pt-6 text-sm">
-      <Link to="/app/login" className="inline-flex items-center gap-1">
+      <Link to="/login" className="inline-flex items-center gap-1">
         <Icon name="chevronLeft" className="size-4" />
         {t('forgotPassword.backToSignIn')}
       </Link>

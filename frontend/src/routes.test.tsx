@@ -35,7 +35,7 @@ describe('routes', () => {
     renderRoute('/');
     const staffLinks = screen.getAllByRole('link', { name: 'Sign in' });
     expect(staffLinks).toHaveLength(1);
-    for (const link of staffLinks) expect(link).toHaveAttribute('href', '/app/login');
+    for (const link of staffLinks) expect(link).toHaveAttribute('href', '/login');
     expect(requestedUrls(api).filter((url) => url.startsWith('/api/auth'))).toEqual([]);
   });
 
@@ -48,7 +48,7 @@ describe('routes', () => {
     mockApi({ 'GET /api/auth/me': signedOut });
     const { router } = renderRoute('/app/complaints?status=SUBMITTED');
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/login');
+    expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.search).toBe(
       `?next=${encodeURIComponent('/app/complaints?status=SUBMITTED')}`,
     );

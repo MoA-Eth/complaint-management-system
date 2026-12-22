@@ -123,7 +123,7 @@ export function LoginPage() {
       <div className="bg-brand/5 border-brand/20 text-ink mt-6 flex justify-center gap-3 rounded-[var(--radius-control)] border p-3 text-sm">
         <Icon name="key" className="text-brand mt-0.5 size-4" />
         <p>
-          {t('login.forgot')} <Link to="/app/forgot-password">{t('login.forgotLink')}</Link>
+          {t('login.forgot')} <Link to="/forgot-password">{t('login.forgotLink')}</Link>
         </p>
       </div>
       <p className="mt-6 text-center text-sm">
