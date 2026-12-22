@@ -89,9 +89,9 @@ describe('SubmitComplaintDto', () => {
   });
 
   it('reports every missing answer with a plain-language message', async () => {
-    const { errors } = await errorsFor({ description: 'Too short' });
+    const { errors } = await errorsFor({ description: '   ' });
     // A tip needs only the description and the declaration; the other questions are optional.
     expect(Object.keys(errors).sort()).toEqual(['declaredTruthful', 'description']);
-    expect(errors.description).toEqual(['The description must be between 20 and 5,000 characters']);
+    expect(errors.description).toContain('Describe what happened');
   });
 });

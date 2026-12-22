@@ -66,7 +66,8 @@ describe('Give a tip', () => {
     const fetchMock = api(() => ({ status: 201, body: submitted }));
     const { user, router } = renderRoute('/complaints/new/tip');
     expect(await screen.findByText('Step 1 of 2')).toBeInTheDocument();
-    expect(screen.getByText('You have 5,000 characters left')).toBeInTheDocument();
+    // The description has no length limit, so no counter is shown.
+    expect(screen.queryByText(/characters left/)).not.toBeInTheDocument();
 
     // Nothing typed: the one required question is named at the top, focused, linked to the field.
     await next(user);

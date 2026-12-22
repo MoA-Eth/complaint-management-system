@@ -7,9 +7,6 @@ import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { TextField } from '@/components/ui/TextField';
 
-const MIN = 20;
-const MAX = 5000;
-
 /**
  * The start page's quick report: an anonymous tip with only what happened. Anyone who can say
  * more goes on to the full tip form with their description already filled in.
@@ -28,8 +25,6 @@ export function QuickTip() {
     const text = description.trim();
     const found: typeof errors = {};
     if (!text) found.description = t('errors.descriptionRequired');
-    else if (text.length < MIN || text.length > MAX)
-      found.description = t('errors.descriptionLength');
     if (!declared) found.declaredTruthful = t('errors.declaredTruthful');
     setErrors(found);
     setMessage(undefined);

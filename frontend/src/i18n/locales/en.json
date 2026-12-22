@@ -177,7 +177,6 @@
     "occurredOnFuture": "The date it happened cannot be in the future",
     "incidentStatus": "Say whether it has stopped or is still going on",
     "descriptionRequired": "Describe what happened",
-    "descriptionLength": "The description must be between 20 and 5,000 characters",
     "suspectNames": "The names must be 500 characters or fewer",
     "estimatedLoss": "Enter the amount in birr, like 50000",
     "otherHarm": "The other harm must be 300 characters or fewer",

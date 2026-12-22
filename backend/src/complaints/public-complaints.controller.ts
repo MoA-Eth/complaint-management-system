@@ -59,7 +59,8 @@ export class PublicComplaintsController {
         fileSize: MAX_EVIDENCE_FILE_BYTES,
         files: MAX_EVIDENCE_FILES,
         fields: 1,
-        fieldSize: 64 * 1024,
+        // The answers as JSON. Room for a very long description (an Amharic letter is 3 bytes).
+        fieldSize: 1024 * 1024,
       },
       defParamCharset: 'utf8',
     }),
@@ -132,7 +133,8 @@ export class PublicComplaintsController {
         fileSize: MAX_EVIDENCE_FILE_BYTES,
         files: MAX_EVIDENCE_FILES,
         fields: 1,
-        fieldSize: 64 * 1024,
+        // The answers as JSON. Room for a very long description (an Amharic letter is 3 bytes).
+        fieldSize: 1024 * 1024,
       },
       defParamCharset: 'utf8',
     }),

@@ -122,10 +122,10 @@ export class SubmitComplaintDto {
 
   // 1.2 Details
 
-  @ApiProperty({ minLength: 20, maxLength: 5000, description: 'Q4' })
+  // No minimum or maximum: any description is enough. The upload's field size caps it in practice.
+  @ApiProperty({ minLength: 1, description: 'Q4' })
   @Trim()
   @IsString({ message: 'Describe what happened' })
-  @Length(20, 5000, { message: 'The description must be between 20 and 5,000 characters' })
   description!: string;
 
   @ApiPropertyOptional({ maxLength: 500, description: 'Q5: names of the people involved' })

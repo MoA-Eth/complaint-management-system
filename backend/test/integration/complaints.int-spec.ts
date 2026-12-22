@@ -231,7 +231,7 @@ describe('Web complaint intake and tracking (real database)', () => {
 
     it('returns every invalid field with a message, and rejects unknown fields', async () => {
       const res = await postReport(app.getHttpServer(), {
-        description: 'Too short',
+        description: '',
         isAnonymous: false,
         priority: 'CRITICAL',
       }).expect(400);

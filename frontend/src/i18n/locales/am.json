@@ -187,7 +187,6 @@
     "occurredOnFuture": "የተፈጸመበት ቀን ወደፊት ሊሆን አይችልም",
     "incidentStatus": "ድርጊቱ ቆሟል ወይስ አሁንም እየተፈጸመ እንደሆነ ይግለጹ",
     "descriptionRequired": "የተፈጸመውን ይግለጹ",
-    "descriptionLength": "መግለጫው ከ20 እስከ 5,000 ፊደላት መሆን አለበት",
     "suspectNames": "ስሞቹ ከ500 ፊደላት መብለጥ የለባቸውም",
     "estimatedLoss": "መጠኑን በብር ያስገቡ፣ ለምሳሌ 50000",
     "otherHarm": "ሌላው ጉዳት ከ300 ፊደላት መብለጥ የለበትም",

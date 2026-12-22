@@ -173,7 +173,6 @@ export function firstStepWithErrors(steps: StepId[], errors: FormErrors): StepId
 
 export const LIMITS = {
   otherTipType: 200,
-  description: 5000,
   suspectNames: 500,
   otherHarm: 300,
   evidenceNote: 1000,
@@ -242,8 +241,6 @@ export function validate(
 
   const description = form.description.trim();
   if (!description) errors.description = t('errors.descriptionRequired');
-  else if (description.length < 20 || description.length > LIMITS.description)
-    errors.description = t('errors.descriptionLength');
 
   if (complaint || more) {
     if (complaint && form.tipTypeIds.length === 0 && !form.otherSelected)

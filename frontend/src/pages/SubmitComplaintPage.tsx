@@ -28,7 +28,6 @@ import {
   FIELD_ORDER,
   firstStepWithErrors,
   fromServerErrors,
-  LIMITS,
   stepsFor,
   toRequest,
   validate,
@@ -249,7 +248,6 @@ function ReportForm({ kind }: { kind: ReportKind }) {
       error={errors.description}
       multiline
       rows={8}
-      maxLength={LIMITS.description}
     />
   );
 

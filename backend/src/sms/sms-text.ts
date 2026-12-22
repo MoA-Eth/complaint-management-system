@@ -4,7 +4,8 @@ import { normalizeTrackingCode, TRACKING_CODE_LENGTH } from '../complaints/track
 export type SmsLanguage = 'en' | 'am';
 
 /** Shortest description accepted by SMS, as on the web form. */
-export const MIN_DESCRIPTION = 20;
+/** Any text after the keyword is enough; a keyword alone gets the "write what happened" reply. */
+export const MIN_DESCRIPTION = 1;
 /** Longest description kept from one SMS conversation (about 30 parts). */
 export const MAX_DESCRIPTION = 2000;
 
@@ -127,8 +128,8 @@ export const replies = {
       : `Received. Ref ${reference}. Tracking code ${code} - keep it. Text the code alone to check progress.`,
   tooShort: (lang: SmsLanguage) =>
     lang === 'am'
-      ? `እባክዎ የሆነውን በዝርዝር ይጻፉ (ቢያንስ ${MIN_DESCRIPTION} ፊደላት)። ምሳሌ፦ ጥቆማ <የሆነው>`
-      : `Please describe what happened (at least ${MIN_DESCRIPTION} characters). Example: TIP <what happened>`,
+      ? 'እባክዎ ከቃሉ በኋላ የሆነውን ይጻፉ። ምሳሌ፦ ጥቆማ <የሆነው>'
+      : 'Please write what happened after the word. Example: TIP <what happened>',
   status: (lang: SmsLanguage, reference: string, status: ComplaintStatus) =>
     lang === 'am'
       ? `${reference}: ${STATUS.am[status] ?? status}`
