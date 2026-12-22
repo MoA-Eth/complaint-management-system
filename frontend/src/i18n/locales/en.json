@@ -926,7 +926,27 @@
     "appealWaiting": "Keep the outcome, or reopen the case to look at it again.",
     "notesAndFiles": "Notes and files",
     "notesAndFilesSaved": "Saved",
-    "saveNotesAndFiles": "Save"
+    "saveNotesAndFiles": "Save",
+    "waiting": {
+      "SUBMITTED": "Waiting for a team lead to register it.",
+      "REGISTERED": "Waiting for a team lead to assign it.",
+      "UNDER_REVIEW": "A team lead is reviewing it.",
+      "ASSIGNED": "Waiting for the officer to start the investigation.",
+      "REOPENED": "Reopened: waiting for the officer to take it up again.",
+      "UNDER_INVESTIGATION": "The officer is investigating.",
+      "AWAITING_INFORMATION": "Waiting for the complainant to answer.",
+      "RESOLUTION_PROPOSED": "Waiting for a team lead to review the proposed resolution.",
+      "AWAITING_DECISION": "Waiting for the senior managers' decision.",
+      "DECISION_MADE": "Decided: waiting for a team lead to carry out the decision.",
+      "ESCALATED": "Escalated: waiting for a team lead.",
+      "APPEALED": "The complainant appealed: waiting for a team lead to answer.",
+      "RESOLVED": "This case is finished.",
+      "CLOSED": "This case is finished.",
+      "REFERRED": "This case was referred to another body.",
+      "REJECTED": "This case was rejected.",
+      "DUPLICATE": "This case was marked as a duplicate.",
+      "WITHDRAWN": "The complainant withdrew this case."
+    }
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",

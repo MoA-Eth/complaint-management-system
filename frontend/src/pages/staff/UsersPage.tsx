@@ -419,6 +419,18 @@ function ResetConfirm({
   );
 }
 
+/** An email address that wraps only after the "@", never in the middle of a word. */
+function EmailText({ email }: { email: string }) {
+  const at = email.indexOf('@');
+  if (at < 0) return <>{email}</>;
+  return (
+    <>
+      {email.slice(0, at)}@<wbr />
+      {email.slice(at + 1)}
+    </>
+  );
+}
+
 export function UsersPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
@@ -547,7 +559,9 @@ export function UsersPage() {
                           {user.fullName}{' '}
                           {isSelf && <span className="font-normal">({t('users.you')})</span>}
                         </span>
-                        <span className="text-ink-muted block text-sm break-all">{user.email}</span>
+                        <span className="text-ink-muted block text-sm break-words">
+                          <EmailText email={user.email} />
+                        </span>
                       </td>
                       <td className={tdClass}>
                         {t(`roles.${user.role}`)}

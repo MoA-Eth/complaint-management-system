@@ -407,7 +407,7 @@ export function ComplaintsPage() {
                         <td className={cell}>
                           {/* One line keeps rows short; the full text is on the case page. */}
                           <span
-                            className="line-clamp-2 max-w-[20rem] min-w-44 font-semibold break-words 2xl:line-clamp-1 2xl:max-w-[28rem]"
+                            className="line-clamp-2 max-w-[15rem] min-w-40 font-semibold break-words min-[1340px]:max-w-[20rem] 2xl:line-clamp-1 2xl:max-w-[28rem]"
                             title={complaint.summary}
                           >
                             {complaint.summary}

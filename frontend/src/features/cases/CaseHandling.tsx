@@ -24,6 +24,7 @@ import {
   type StaffComplaintDetail,
 } from '@/api/staff';
 import { Dialog } from '@/components/staff/Dialog';
+import { Icon } from '@/components/staff/Icon';
 import { SmallButton, Tag } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
@@ -609,7 +610,11 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           </SmallButton>
         </div>
       ) : (
-        <p className="text-ink-muted mb-4 text-sm">{t('caseView.noSteps')}</p>
+        // Nothing to do here: say what the case is waiting for, so the page never looks stuck.
+        <p className="border-line-soft bg-surface-muted text-ink mb-4 flex items-start gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-sm">
+          <Icon name="info" className="text-ink-muted mt-0.5 size-4 shrink-0" />
+          {t(`caseView.waiting.${complaint.status}`, { defaultValue: t('caseView.noSteps') })}
+        </p>
       )}
 
       <h2 id="case-handling" className="mb-3 text-lg font-bold">
