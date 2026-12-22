@@ -34,22 +34,13 @@ const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Complaint', TIP: 'Ti
 const STATUS_NAMES: Record<ComplaintStatus, string> = {
   SUBMITTED: 'Received',
   REGISTERED: 'Registered',
-  UNDER_REVIEW: 'Being reviewed',
   ASSIGNED: 'Assigned',
   UNDER_INVESTIGATION: 'Being investigated',
-  AWAITING_INFORMATION: 'Awaiting information',
-  RESOLUTION_PROPOSED: 'Being finalised',
   AWAITING_DECISION: 'Awaiting decision',
-  DECISION_MADE: 'Decision made',
-  RESOLVED: 'Resolved',
   CLOSED: 'Closed',
-  ESCALATED: 'Escalated',
   REOPENED: 'Reopened',
   REJECTED: 'Not accepted',
-  WITHDRAWN: 'Withdrawn',
-  DUPLICATE: 'Duplicate',
   REFERRED: 'Referred',
-  APPEALED: 'Under appeal',
 };
 
 const PRIORITY_NAMES: Record<Priority, string> = {

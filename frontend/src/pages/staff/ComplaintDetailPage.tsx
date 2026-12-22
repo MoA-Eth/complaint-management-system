@@ -19,6 +19,7 @@ import { SmallButton, Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
+import { AddFiles } from '@/features/cases/AddFiles';
 import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
 import { SlaCard } from '@/features/cases/SlaCard';

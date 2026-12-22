@@ -1,0 +1,58 @@
+import type { StaffPrincipal } from '../auth/auth.decorators.js';
+import { ACTION_RULES, canTake, type CaseState } from './workflow.js';
+
+const actor = (role: StaffPrincipal['role'], id = 'staff') => ({ id, role }) as StaffPrincipal;
+
+const state = (overrides: Partial<CaseState> = {}): CaseState => ({
+  status: 'UNDER_INVESTIGATION',
+  assigneeId: 'investigator',
+  responsibleUnitId: null,
+  infoRequest: null,
+  decidedAt: null,
+  appealedAt: null,
+  appealResponse: null,
+  ...overrides,
+});
+
+describe('nine-status case workflow', () => {
+  it('tracks information requests without changing the investigation status', () => {
+    const investigator = actor('INVESTIGATOR', 'investigator');
+
+    expect(ACTION_RULES.await_info.to).toBe('UNDER_INVESTIGATION');
+    expect(canTake(investigator, state(), 'await_info')).toBe(true);
+    expect(canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'await_info')).toBe(
+      false,
+    );
+    expect(canTake(investigator, state(), 'resume')).toBe(false);
+    expect(
+      canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'resume'),
+    ).toBe(true);
+  });
+
+  it('sends proposals directly to executives and requires a recorded decision to resolve', () => {
+    const executive = actor('VIEWER');
+    const manager = actor('OFFICER');
+
+    expect(ACTION_RULES.propose.to).toBe('AWAITING_DECISION');
+    expect(canTake(manager, state({ status: 'AWAITING_DECISION' }), 'forward')).toBe(false);
+    expect(canTake(executive, state({ status: 'AWAITING_DECISION' }), 'decide')).toBe(true);
+    expect(
+      canTake(executive, state({ status: 'AWAITING_DECISION', decidedAt: new Date() }), 'decide'),
+    ).toBe(false);
+    expect(canTake(manager, state({ status: 'AWAITING_DECISION' }), 'resolve')).toBe(false);
+    expect(
+      canTake(manager, state({ status: 'AWAITING_DECISION', decidedAt: new Date() }), 'resolve'),
+    ).toBe(true);
+  });
+
+  it('allows an appeal response only while an appeal is pending', () => {
+    const manager = actor('OFFICER');
+    const pendingAppeal = state({ status: 'CLOSED', appealedAt: new Date() });
+
+    expect(canTake(manager, pendingAppeal, 'uphold_appeal')).toBe(true);
+    expect(
+      canTake(manager, state({ ...pendingAppeal, appealResponse: 'Outcome upheld' }), 'uphold_appeal'),
+    ).toBe(false);
+    expect(canTake(manager, state({ status: 'CLOSED' }), 'uphold_appeal')).toBe(false);
+  });
+});

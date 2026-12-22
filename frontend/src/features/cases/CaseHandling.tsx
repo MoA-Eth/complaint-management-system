@@ -626,9 +626,7 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
             {complaint.committee.length > 0 ? t('committee.lead') : t('caseView.assignee')}
           </dt>
           <dd>
-            {complaint.committee.length > 0
-              ? t('committee.complaintCommittee')
-              : (complaint.assignee?.name ?? t('caseView.notAssigned'))}
+            {complaint.assignee?.name ?? t('caseView.notAssigned')}
           </dd>
         </div>
         {complaint.committee.length > 0 && (
@@ -714,7 +712,7 @@ export function CaseAppeal({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t, i18n } = useTranslation();
   const appeal = complaint.appeal;
   if (!appeal) return null;
-  const waiting = complaint.status === 'APPEALED';
+  const waiting = appeal.response === null;
   return (
     <section
       aria-labelledby="case-appeal"

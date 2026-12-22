@@ -5,7 +5,6 @@ export const APPEAL_WINDOW_DAYS = 30;
 
 /** Outcomes a complainant can appeal: decided, referred, closed or rejected. */
 export const APPEALABLE_STATUSES: ComplaintStatus[] = [
-  'RESOLVED',
   'REFERRED',
   'CLOSED',
   'REJECTED',

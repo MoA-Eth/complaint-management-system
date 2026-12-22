@@ -59,17 +59,14 @@ const NOT_FOUND_MESSAGE =
   'We could not find a complaint with that tracking code. Check it and try again.';
 
 /** Finished with an outcome: the complainant can rate how it was handled (US-045). */
-const FEEDBACK_STATUSES: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
+const FEEDBACK_STATUSES: ComplaintStatus[] = ['REFERRED', 'CLOSED'];
 
 /** Statuses where the organization's response is shown to the complainant. */
 const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = [
-  'RESOLVED',
   'REFERRED',
   'CLOSED',
   'REJECTED',
-  'DUPLICATE',
-  // The outcome being appealed stays on the page while it is looked at again.
-  'APPEALED',
+  'REOPENED',
 ];
 
 @Injectable()
@@ -388,7 +385,7 @@ export class ComplaintsService {
       response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
         ? complaint.publicResponse
         : null,
-      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+      infoRequest: complaint.status === 'UNDER_INVESTIGATION' ? complaint.infoRequest : null,
       canGiveFeedback: FEEDBACK_STATUSES.includes(complaint.status) && !feedback,
       feedback: feedback && {
         rating: feedback.rating,
@@ -400,7 +397,7 @@ export class ComplaintsService {
       appeal: complaint.appealedAt && {
         appealedAt: complaint.appealedAt.toISOString(),
         // The answer is shown once the original outcome is kept; a reopened case speaks for itself.
-        response: complaint.status === 'APPEALED' ? null : complaint.appealResponse,
+        response: complaint.appealResponse,
       },
     };
   }
@@ -425,7 +422,6 @@ export class ComplaintsService {
       const moved = await tx.complaint.updateMany({
         where: { id: complaint.id, status: complaint.status, appealedAt: null },
         data: {
-          status: 'APPEALED',
           statusChangedAt: now,
           appealedAt: now,
           appealReason: dto.reason,
@@ -449,7 +445,7 @@ export class ComplaintsService {
         entityType: 'complaint',
         entityId: complaint.id,
         before: { status: complaint.status },
-        after: { status: 'APPEALED', dueAt: dueAt.toISOString() },
+        after: { status: complaint.status, dueAt: dueAt.toISOString() },
         meta,
       });
       await this.notifications.notify(
@@ -520,7 +516,7 @@ export class ComplaintsService {
     meta: RequestMeta,
   ): Promise<PublicComplaintStatus> {
     const complaint = await this.verified(dto, meta);
-    if (complaint.status !== 'AWAITING_INFORMATION' || !complaint.infoRequest) {
+    if (complaint.status !== 'UNDER_INVESTIGATION' || !complaint.infoRequest) {
       throw new ConflictException({
         code: 'NOT_AWAITING_INFORMATION',
         message: 'We are not waiting for information on this report.',
@@ -536,7 +532,11 @@ export class ComplaintsService {
       for (const file of evidence) stored.push(await this.store.save(file.bytes));
       await this.prisma.$transaction(async (tx) => {
         const resumed = await tx.complaint.updateMany({
-          where: { id: complaint.id, status: 'AWAITING_INFORMATION' },
+          where: {
+            id: complaint.id,
+            status: 'UNDER_INVESTIGATION',
+            infoRequest: complaint.infoRequest,
+          },
           data: {
             status: 'UNDER_INVESTIGATION',
             statusChangedAt: now,
@@ -581,7 +581,7 @@ export class ComplaintsService {
           action: 'complaint.reply_received',
           entityType: 'complaint',
           entityId: complaint.id,
-          before: { status: 'AWAITING_INFORMATION' },
+          before: { status: 'UNDER_INVESTIGATION' },
           after: { status: 'UNDER_INVESTIGATION', replyId: reply.id, files: evidence.length },
           meta,
         });

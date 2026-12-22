@@ -517,6 +517,11 @@ export class StaffComplaintsService {
       select: {
         id: true,
         status: true,
+        infoRequest: true,
+        decidedAt: true,
+        appealedAt: true,
+        appealResponse: true,
+        publicResponse: true,
         assigneeId: true,
         responsibleUnitId: true,
         priority: true,
@@ -609,7 +614,13 @@ export class StaffComplaintsService {
       Object.assign(data, NEW_TARGET_DATE);
       data.dueAt = await this.levels.dueDate(this.prisma, complaint.priority ?? 'MEDIUM', now);
     }
-    if (dto.action === 'resolve') data.resolvedAt = now;
+    if (dto.action === 'resolve') {
+      data.resolvedAt = now;
+      if (to === 'CLOSED') data.closedAt = now;
+      if (complaint.appealedAt && complaint.appealResponse === null) {
+        data.appealResponse = complaint.publicResponse;
+      }
+    }
     if (dto.action === 'close') data.closedAt = now;
     if (dto.action === 'reopen') {
       data.resolvedAt = null;
@@ -619,9 +630,24 @@ export class StaffComplaintsService {
     }
     if (Object.keys(errors).length > 0) throw validationFailed(errors);
 
+    const where: Prisma.ComplaintWhereInput = { id, status: complaint.status };
+    if (dto.action === 'await_info') where.infoRequest = null;
+    if (dto.action === 'resume') where.infoRequest = complaint.infoRequest;
+    if (
+      dto.action === 'decide' ||
+      dto.action === 'return' ||
+      dto.action === 'more_investigation'
+    ) {
+      where.decidedAt = null;
+    }
+    if (dto.action === 'uphold_appeal') {
+      where.appealedAt = { not: null };
+      where.appealResponse = null;
+    }
+
     await this.prisma.$transaction(async (tx) => {
       const moved = await tx.complaint.updateMany({
-        where: { id, status: complaint.status },
+        where,
         data,
       });
       if (moved.count === 0) {
@@ -751,7 +777,8 @@ export class StaffComplaintsService {
       case 'assign':
         return notify([dto.assigneeId], 'ASSIGNED');
       case 'propose':
-        return notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
+        await notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
+        return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
       case 'forward':
       case 'submit_for_decision':
         return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
