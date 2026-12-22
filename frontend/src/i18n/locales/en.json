@@ -258,7 +258,13 @@
     "sendReply": "Send answer",
     "sending": "Sending…",
     "replySent": "Thank you. Your answer was sent and the investigation continues.",
-    "notWaiting": "We are no longer waiting for information on this report. Check its status again."
+    "notWaiting": "We are no longer waiting for information on this report. Check its status again.",
+    "currentStatus": "Current status",
+    "details": "Details",
+    "helpCodeTitle": "Where is my tracking code?",
+    "helpCodeBody": "It was shown on the page you saw after sending your complaint or tip. If you sent it by SMS, it is in the reply message.",
+    "helpSmsTitle": "Check by SMS",
+    "helpSmsBody": "Text your tracking code on its own to the SMS number, where available. The reply tells you the current status."
   },
   "status": {
     "SUBMITTED": "Received",
@@ -706,7 +712,13 @@
     "satisfactionAverage_one": "Complainant satisfaction: {{average}} out of 5 ({{count}} rating)",
     "satisfactionAverage_other": "Complainant satisfaction: {{average}} out of 5 ({{count}} ratings)",
     "noRatings": "No ratings yet",
-    "byKind": "Complaints and tips"
+    "byKind": "Complaints and tips",
+    "receivedNote": "{{today}} today · {{week}} in the last 7 days",
+    "attentionTitle": "Cases needing attention",
+    "attentionLead": "Open cases past their target date",
+    "attentionAll_one": "View the overdue case",
+    "attentionAll_other": "View all {{count}} overdue cases",
+    "attentionNone": "Nothing is overdue."
   },
   "channels": {
     "WEB": "Website",
@@ -739,7 +751,14 @@
     "receivedFrom": "Received from",
     "receivedTo": "Received to",
     "escalated": "Escalated",
-    "kind": "Kind"
+    "kind": "Kind",
+    "views": {
+      "label": "Quick views",
+      "all": "All cases",
+      "mine": "My cases",
+      "overdue": "Overdue",
+      "waiting": "Waiting for the complainant"
+    }
   },
   "caseView": {
     "handling": "Handling",
@@ -808,7 +827,12 @@
     "escalated": "Escalated {{date}}: past its target date",
     "feedback": "Complainant’s rating",
     "feedbackRating": "{{rating}} out of 5: {{label}}",
-    "notAnswered": "Not answered"
+    "notAnswered": "Not answered",
+    "receivedLine": "Received {{date}} · {{channel}}",
+    "sections": "Case sections",
+    "detailsTab": "Details",
+    "notesTab": "Notes ({{count}})",
+    "historyTab": "History ({{count}})"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",
@@ -1385,5 +1409,15 @@
   "kindsPlural": {
     "COMPLAINT": "Complaints",
     "TIP": "Whistleblower tips"
+  },
+  "sla": {
+    "onTrack": "On track",
+    "met": "Met",
+    "missed": "Missed",
+    "notSet": "Set when the case is registered.",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "overdueBy_one": "Overdue by {{count}} day",
+    "overdueBy_other": "Overdue by {{count}} days"
   }
 }

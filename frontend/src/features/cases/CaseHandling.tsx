@@ -32,7 +32,7 @@ import { TextField } from '@/components/ui/TextField';
 import { ratingKey } from '@/features/tracking/FeedbackForm';
 import { formatDateTime, localized } from '@/lib/format';
 import { errorMessage, fieldErrorsFor } from '@/lib/errors';
-import { DueDate, PriorityField, PriorityTag, suggestedPriority } from './Priority';
+import { PriorityField, suggestedPriority } from './Priority';
 
 /** Steps that need a reason; the API refuses them without one too. */
 const NOTE_REQUIRED = [
@@ -540,7 +540,7 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       className="border-line-soft rounded-[var(--radius-card)] border p-4"
     >
       {actions.length > 0 ? (
-        <div className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1">
+        <div className="mb-4 flex flex-wrap gap-2">
           {main.map((action, index) => (
             <SmallButton
               key={action}
@@ -584,23 +584,8 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       <h2 id="case-handling" className="mb-3 text-lg font-bold">
         {t('caseView.handling')}
       </h2>
+      {/* Priority and target date are in the card above (SlaCard). */}
       <dl className="space-y-2">
-        <div>
-          <dt className="text-ink-muted text-sm">{t('priority.label')}</dt>
-          <dd>
-            {complaint.priority ? (
-              <PriorityTag priority={complaint.priority} />
-            ) : (
-              <span className="text-ink-muted">{t('priority.notSet')}</span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted text-sm">{t('priority.due')}</dt>
-          <dd>
-            <DueDate complaint={complaint} />
-          </dd>
-        </div>
         <div>
           <dt className="text-ink-muted text-sm">{t('caseView.responsibleUnit')}</dt>
           <dd>

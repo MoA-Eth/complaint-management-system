@@ -13,10 +13,13 @@ export function StatTile({
   value,
   note,
   display,
+  tone,
 }: {
   label: string;
   value: number;
   note?: string;
+  /** Red figure, for counts that need action (overdue). */
+  tone?: 'danger';
   /** Shown instead of the formatted value, e.g. a unit or "Not yet". */
   display?: string;
 }) {
@@ -24,7 +27,9 @@ export function StatTile({
   return (
     <div className="border-line-soft bg-surface rounded-[var(--radius-card)] border px-4 py-3">
       <p className="text-ink-muted text-sm font-semibold">{label}</p>
-      <p className="mt-1 text-3xl leading-tight font-semibold">
+      <p
+        className={`mt-1 text-3xl leading-tight font-semibold ${tone === 'danger' && value > 0 ? 'text-error' : ''}`}
+      >
         {display ?? formatCompact(value, i18n.language)}
       </p>
       {note && <p className="text-ink-muted mt-1 text-sm">{note}</p>}

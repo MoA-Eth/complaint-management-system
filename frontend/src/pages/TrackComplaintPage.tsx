@@ -6,7 +6,6 @@ import { useTrackComplaint, type PublicComplaintStatus } from '@/api/complaints'
 import { Button } from '@/components/ui/Button';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { StatusTag } from '@/components/ui/StatusTag';
-import { SummaryList } from '@/components/ui/SummaryList';
 import { TextField } from '@/components/ui/TextField';
 import { FeedbackForm, ratingKey } from '@/features/tracking/FeedbackForm';
 import { InfoRequestReply } from '@/features/tracking/InfoRequestReply';
@@ -15,6 +14,10 @@ import { formatDateTime, formatTime, localized } from '@/lib/format';
 type Field = 'trackingCode';
 
 const CODE = /^[0-9A-Za-z]{12}$/;
+
+/** A white box on the grey page, and a pale green one for help beside it. */
+const card = 'border-line rounded-[var(--radius-card)] border bg-white p-5';
+const helpBox = 'rounded-[var(--radius-card)] bg-[#e6f2ea] p-4';
 
 export function TrackComplaintPage() {
   const { t, i18n } = useTranslation();
@@ -76,94 +79,109 @@ export function TrackComplaintPage() {
     const detail = (t('statusDetail', { returnObjects: true }) as Record<string, string>)[
       result.status
     ];
+    const reset = () => {
+      setResult(undefined);
+      setVerifiedCode('');
+      setAnswered(false);
+      setRated(false);
+    };
     return (
-      <div className="max-w-2xl">
-        <h1 className="heading-l mb-6">
+      <div className="max-w-5xl">
+        <button
+          type="button"
+          onClick={reset}
+          className="text-link hover:text-link-hover mb-6 cursor-pointer text-base underline underline-offset-4"
+        >
+          ‹ {t('track.checkAnother')}
+        </button>
+        <h1 className="heading-l">
           {t('track.resultTitle', { reference: result.referenceNumber })}
         </h1>
-        <div className="mb-8">
-          <StatusTag status={result.status} />
-          {detail && <p className="mt-3">{detail}</p>}
-        </div>
+        {tipTypes && <p className="text-ink-muted mt-2 mb-6">{tipTypes}</p>}
         {answered && (
-          <p aria-live="polite" className="border-logo-green mb-8 border-l-4 pl-5 font-semibold">
+          <p aria-live="polite" className="border-logo-green my-6 border-l-4 pl-5 font-semibold">
             {t('track.replySent')}
           </p>
         )}
         {rated && (
-          <p aria-live="polite" className="border-logo-green mb-8 border-l-4 pl-5 font-semibold">
+          <p aria-live="polite" className="border-logo-green my-6 border-l-4 pl-5 font-semibold">
             {t('feedback.thanks')}
           </p>
         )}
-        {result.canGiveFeedback && (
-          <FeedbackForm
-            trackingCode={verifiedCode}
-            onGiven={(next) => {
-              setResult(next);
-              setRated(true);
-            }}
-          />
-        )}
-        {result.infoRequest && (
-          <InfoRequestReply
-            status={result}
-            trackingCode={verifiedCode}
-            onAnswered={(next) => {
-              setResult(next);
-              setAnswered(true);
-            }}
-          />
-        )}
-        <SummaryList
-          rows={[
-            // A tip may give only its description: rows it did not answer are left out.
-            ...(tipTypes ? [{ key: 'tipTypes', label: t('track.tipTypes'), value: tipTypes }] : []),
-            ...(result.workUnit
-              ? [
-                  {
-                    key: 'workUnit',
-                    label: t('track.workUnit'),
-                    value: localized(result.workUnit, i18n.language),
-                  },
-                ]
-              : []),
-            {
-              key: 'submitted',
-              label: t('track.submittedAt'),
-              value: formatDateTime(result.submittedAt, i18n.language),
-            },
-            {
-              key: 'updated',
-              label: t('track.lastUpdatedAt'),
-              value: formatDateTime(result.lastUpdatedAt, i18n.language),
-            },
-            {
-              key: 'response',
-              label: t('track.response'),
-              value: result.response ?? t('track.noResponseYet'),
-            },
-            ...(result.feedback
-              ? [
-                  {
-                    key: 'feedback',
-                    label: t('feedback.yourRating'),
-                    value: t(`feedback.ratings.${ratingKey(result.feedback.rating)}`),
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <Button
-          variant="secondary"
-          onPress={() => {
-            setResult(undefined);
-            setVerifiedCode('');
-            setAnswered(false);
-            setRated(false);
-          }}
-        >
-          {t('track.checkAnother')}
-        </Button>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <section aria-labelledby="current-status" className={`${card} mb-8`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="current-status" className="heading-m">
+                  {t('track.currentStatus')}
+                </h2>
+                <StatusTag status={result.status} />
+              </div>
+              {detail && <p className="mt-3">{detail}</p>}
+              <h3 className="border-line mt-5 border-t pt-4 font-bold">{t('track.response')}</h3>
+              <p className="mt-1 break-words whitespace-pre-wrap">
+                {result.response ?? (
+                  <span className="text-ink-muted">{t('track.noResponseYet')}</span>
+                )}
+              </p>
+            </section>
+            {result.infoRequest && (
+              <InfoRequestReply
+                status={result}
+                trackingCode={verifiedCode}
+                onAnswered={(next) => {
+                  setResult(next);
+                  setAnswered(true);
+                }}
+              />
+            )}
+            {result.canGiveFeedback && (
+              <FeedbackForm
+                trackingCode={verifiedCode}
+                onGiven={(next) => {
+                  setResult(next);
+                  setRated(true);
+                }}
+              />
+            )}
+          </div>
+
+          <aside aria-labelledby="report-details" className={`${card} self-start`}>
+            <h2 id="report-details" className="heading-m mb-3">
+              {t('track.details')}
+            </h2>
+            <dl className="space-y-3">
+              <div>
+                <dt className="text-ink-muted text-sm">{t('track.submittedAt')}</dt>
+                <dd className="font-semibold">
+                  {formatDateTime(result.submittedAt, i18n.language)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted text-sm">{t('track.lastUpdatedAt')}</dt>
+                <dd className="font-semibold">
+                  {formatDateTime(result.lastUpdatedAt, i18n.language)}
+                </dd>
+              </div>
+              {/* A tip may not say where it happened: then the row is left out. */}
+              {result.workUnit && (
+                <div>
+                  <dt className="text-ink-muted text-sm">{t('track.workUnit')}</dt>
+                  <dd className="font-semibold">{localized(result.workUnit, i18n.language)}</dd>
+                </div>
+              )}
+              {result.feedback && (
+                <div>
+                  <dt className="text-ink-muted text-sm">{t('feedback.yourRating')}</dt>
+                  <dd className="font-semibold">
+                    {t(`feedback.ratings.${ratingKey(result.feedback.rating)}`)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </aside>
+        </div>
       </div>
     );
   }
@@ -173,30 +191,42 @@ export function TrackComplaintPage() {
   );
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-5xl">
       <Link to="/" className="mb-6 inline-block text-base">
         ‹ {t('common.back')}
       </Link>
       <ErrorSummary errors={summary} message={message} />
       <h1 className="heading-xl">{t('track.title')}</h1>
       <p className="lead mt-5 mb-8">{t('track.lead')}</p>
-      <form noValidate onSubmit={onSubmit}>
-        <TextField
-          id="trackingCode"
-          label={t('track.trackingCode')}
-          hint={t('track.trackingHint')}
-          value={trackingCode}
-          onChange={setTrackingCode}
-          error={errors.trackingCode}
-          spellCheck={false}
-          autoComplete="off"
-          width="medium"
-        />
-        <Button type="submit" isDisabled={track.isPending}>
-          {track.isPending ? t('track.checking') : t('track.submit')}
-        </Button>
-      </form>
-      <p className="text-ink-muted mt-8">{t('track.lost')}</p>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form noValidate onSubmit={onSubmit} className={`${card} self-start`}>
+          <TextField
+            id="trackingCode"
+            label={t('track.trackingCode')}
+            hint={t('track.trackingHint')}
+            value={trackingCode}
+            onChange={setTrackingCode}
+            error={errors.trackingCode}
+            spellCheck={false}
+            autoComplete="off"
+            width="medium"
+          />
+          <Button type="submit" isDisabled={track.isPending}>
+            {track.isPending ? t('track.checking') : t('track.submit')}
+          </Button>
+        </form>
+        <aside className="space-y-4 self-start">
+          <div className={helpBox}>
+            <h2 className="font-bold">{t('track.helpCodeTitle')}</h2>
+            <p className="mt-1">{t('track.helpCodeBody')}</p>
+            <p className="mt-2">{t('track.lost')}</p>
+          </div>
+          <div className={helpBox}>
+            <h2 className="font-bold">{t('track.helpSmsTitle')}</h2>
+            <p className="mt-1">{t('track.helpSmsBody')}</p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

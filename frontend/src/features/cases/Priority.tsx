@@ -28,7 +28,7 @@ export function suggestedPriority(complaint: StaffComplaintListItem): Priority {
 }
 
 /** Statuses where the case is finished and its target date no longer applies. */
-const FINISHED = ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE', 'WITHDRAWN'];
+export const FINISHED = ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE', 'WITHDRAWN'];
 
 /** "21 Dec 2026", in Addis Ababa time, for tight table cells. */
 /** The target date, and whether it has passed or the clock is stopped. */

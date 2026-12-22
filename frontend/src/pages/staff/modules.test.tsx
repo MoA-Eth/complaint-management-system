@@ -106,6 +106,7 @@ describe('dashboard', () => {
         satisfaction: { average: null, count: 0, byRating: [] },
         generatedAt: '2026-12-19T06:00:00.000Z',
       }),
+      'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
     });
     const { user } = renderRoute('/app');
 

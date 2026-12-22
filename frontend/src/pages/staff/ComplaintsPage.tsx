@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button as AriaButton } from 'react-aria-components';
 import { Link } from 'react-router';
 import { useMe } from '@/api/auth';
 import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
@@ -57,7 +58,6 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       <KindTag kind={complaint.kind} />
-      {complaint.channel === 'SMS' && <Tag tone="info">{t('channels.SMS')}</Tag>}
       {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
       {complaint.isCommitteeMember ? (
         <Tag tone="info">{t('committee.memberTag')}</Tag>
@@ -67,6 +67,49 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
       {sensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
       {complaint.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
     </span>
+  );
+}
+
+/** Quick views above the list: each sets the "assigned to", "target date" and "status" filters. */
+const VIEW_KEYS = ['assignee', 'due', 'status'] as const;
+type View = 'all' | 'mine' | 'overdue' | 'waiting';
+const VIEWS: Record<View, Partial<Record<(typeof VIEW_KEYS)[number], string>>> = {
+  all: {},
+  mine: { assignee: 'me' },
+  overdue: { due: 'overdue' },
+  waiting: { status: 'AWAITING_INFORMATION' },
+};
+
+function QuickViews({
+  current,
+  views,
+  onChange,
+}: {
+  current: View | undefined;
+  views: View[];
+  onChange: (view: View) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="border-line-soft mb-4 flex min-w-0 flex-wrap gap-x-1 border-b">
+      <legend className="sr-only">{t('complaints.views.label')}</legend>
+      {views.map((view) => (
+        <AriaButton
+          key={view}
+          aria-pressed={current === view}
+          onPress={() => onChange(view)}
+          className={
+            '-mb-px shrink-0 cursor-default border-b-2 px-3 py-2 text-base font-semibold whitespace-nowrap outline-none ' +
+            'data-[focus-visible]:outline-focus-ring data-[focus-visible]:outline-2 ' +
+            (current === view
+              ? 'border-brand text-brand'
+              : 'text-ink-muted data-[hovered]:text-ink border-transparent')
+          }
+        >
+          {t(`complaints.views.${view}`)}
+        </AriaButton>
+      ))}
+    </fieldset>
   );
 }
 
@@ -194,6 +237,12 @@ export function ComplaintsPage() {
   const data = complaints.data;
   // An auditor's own committee cases, from the menu.
   const committeeView = user !== undefined && hasCommitteeMenu(user) && filter('assignee') === 'me';
+  const views: View[] = isInvestigator
+    ? ['all', 'overdue', 'waiting']
+    : ['all', 'mine', 'overdue', 'waiting'];
+  const currentView = views.find((view) =>
+    VIEW_KEYS.every((key) => filter(key) === (VIEWS[view][key] ?? '')),
+  );
 
   return (
     <>
@@ -212,6 +261,12 @@ export function ComplaintsPage() {
               ? t('complaints.leadCommittee')
               : t('complaints.lead')
         }
+      />
+
+      <QuickViews
+        current={currentView}
+        views={views}
+        onChange={(view) => update({ assignee: '', due: '', status: '', ...VIEWS[view] })}
       />
 
       <PageToolbar
@@ -262,6 +317,7 @@ export function ComplaintsPage() {
                     <span>{localized(complaint.workUnit.name, i18n.language)}</span>
                   )}
                   {complaint.assignee && <span>· {complaint.assignee.name}</span>}
+                  <span>· {t(`channels.${complaint.channel}`)}</span>
                   <span className="text-ink-muted">
                     {formatDateTime(complaint.receivedAt, i18n.language)}
                   </span>
@@ -271,66 +327,75 @@ export function ComplaintsPage() {
             ))}
           </ul>
 
-          {/* Wide screens (sidebar plus seven columns): a table */}
-          <table className={`${tableClass} hidden xl:table`}>
-            <thead>
-              <tr>
-                <th className={thClass}>{t('complaints.reference')}</th>
-                <th className={thClass}>{t('complaints.subject')}</th>
-                <th className={thClass}>{t('complaints.status')}</th>
-                <th className={thClass}>{t('priority.due')}</th>
-                <th className={thClass}>{t('complaints.workUnit')}</th>
-                <th className={thClass}>{t('complaints.assignedTo')}</th>
-                <th className={thClass}>{t('complaints.received')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((complaint) => (
-                <tr key={complaint.id} className={rowClass}>
-                  <td className={`${tdClass} whitespace-nowrap`}>
-                    <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
-                      {complaint.referenceNumber}
-                    </Link>
-                  </td>
-                  <td className={tdClass}>
-                    {/* Two lines keep rows short; the full text is on the case page. */}
-                    <span className="line-clamp-2 break-words" title={complaint.summary}>
-                      {complaint.summary}
-                    </span>
-                    <TypeLine complaint={complaint} />
-                    <Flags complaint={complaint} />
-                  </td>
-                  <td className={tdClass}>
-                    <span className="flex flex-col items-start gap-1">
-                      <StatusTag status={complaint.status} />
-                      <PriorityTag priority={complaint.priority} />
-                    </span>
-                  </td>
-                  <td className={`${tdClass} text-sm`}>
-                    <DueDate complaint={complaint} compact />
-                  </td>
-                  <td className={tdClass}>
-                    {complaint.workUnit ? (
-                      localized(complaint.workUnit.name, i18n.language)
-                    ) : (
-                      <span className="text-ink-muted">{t('caseView.notAnswered')}</span>
-                    )}
-                  </td>
-                  <td className={tdClass}>
-                    {complaint.assignee?.name ?? (
-                      <span className="text-ink-muted">{t('complaints.notAssigned')}</span>
-                    )}
-                  </td>
-                  <td className={`${tdClass} text-sm whitespace-nowrap`}>
-                    {formatMediumDate(complaint.receivedAt, i18n.language)}
-                    <span className="text-ink-muted block">
-                      {formatTime(complaint.receivedAt, i18n.language)}
-                    </span>
-                  </td>
+          {/* Wide screens (sidebar plus seven columns): a table, one short row per case */}
+          <div className="hidden overflow-x-auto xl:block">
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{t('complaints.reference')}</th>
+                  <th className={thClass}>{t('complaints.subject')}</th>
+                  <th className={thClass}>{t('complaints.workUnit')}</th>
+                  <th className={thClass}>{t('complaints.assignedTo')}</th>
+                  <th className={thClass}>{t('priority.label')}</th>
+                  <th className={thClass}>{t('complaints.status')}</th>
+                  <th className={thClass}>{t('priority.due')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((complaint) => (
+                  <tr key={complaint.id} className={rowClass}>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      <Link to={`/app/complaints/${complaint.id}`} className="font-bold">
+                        {complaint.referenceNumber}
+                      </Link>
+                      <span className="text-ink-muted block text-sm">
+                        {formatMediumDate(complaint.receivedAt, i18n.language)},{' '}
+                        {formatTime(complaint.receivedAt, i18n.language)} ·{' '}
+                        {t(`channels.${complaint.channel}`)}
+                      </span>
+                    </td>
+                    <td className={tdClass}>
+                      {/* One line keeps rows short; the full text is on the case page. */}
+                      <div className="min-w-56">
+                        <span className="line-clamp-1 break-words" title={complaint.summary}>
+                          {complaint.summary}
+                        </span>
+                        <TypeLine complaint={complaint} />
+                        <Flags complaint={complaint} />
+                      </div>
+                    </td>
+                    <td className={tdClass}>
+                      {complaint.workUnit ? (
+                        localized(complaint.workUnit.name, i18n.language)
+                      ) : (
+                        <span className="text-ink-muted">—</span>
+                      )}
+                    </td>
+                    <td className={tdClass}>
+                      {complaint.assignee?.name ?? (
+                        <span className="text-ink-muted" title={t('complaints.notAssigned')}>
+                          —
+                        </span>
+                      )}
+                    </td>
+                    <td className={tdClass}>
+                      {complaint.priority ? (
+                        <PriorityTag priority={complaint.priority} />
+                      ) : (
+                        <span className="text-ink-muted">—</span>
+                      )}
+                    </td>
+                    <td className={tdClass}>
+                      <StatusTag status={complaint.status} />
+                    </td>
+                    <td className={`${tdClass} text-sm`}>
+                      <DueDate complaint={complaint} compact />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <Pagination info={data} onPage={list.setPage} />
         </div>

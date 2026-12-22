@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { api } from '@/api/client';
 import {
   attachmentUrl,
@@ -20,6 +21,8 @@ import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { AddFiles } from '@/features/cases/AddFiles';
 import { KindTag } from '@/features/cases/KindTag';
+import { PriorityTag } from '@/features/cases/Priority';
+import { SlaCard } from '@/features/cases/SlaCard';
 import {
   CaseHandling,
   CaseNotes,
@@ -44,6 +47,15 @@ function historyLabel(t: TFunction, entry: HistoryEntry): string {
   }
   return actionLabel(t, entry.action);
 }
+
+/** A bordered box, like the cards in the side column. */
+const card = 'border-line-soft rounded-[var(--radius-card)] border p-4';
+
+/** A tab: slate text, a brand-coloured underline when chosen. */
+const tabClass =
+  '-mb-px shrink-0 cursor-default border-b-2 border-transparent px-3 py-2 text-base font-semibold whitespace-nowrap ' +
+  'text-ink-muted outline-none data-[hovered]:text-ink data-[selected]:border-brand data-[selected]:text-brand ' +
+  'data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus-ring';
 
 /** How many of the latest steps show before "Show all". */
 const HISTORY_SHOWN = 6;
@@ -179,134 +191,175 @@ export function ComplaintDetailPage() {
       <div className="mb-6">
         <p className="text-ink-muted text-base font-semibold">{c.referenceNumber}</p>
         <h1 className="mt-1 text-2xl leading-tight font-bold break-words sm:text-3xl">
-          {tipTypes.join(', ')}
+          {tipTypes.length > 0 ? tipTypes.join(', ') : t(`kinds.${c.kind}`)}
         </h1>
+        <p className="text-ink-muted mt-1">
+          {t('caseView.receivedLine', {
+            date: formatDateTime(c.receivedAt, lang),
+            channel: t(`channels.${c.channel}`),
+          })}
+          {c.workUnit && ` · ${localized(c.workUnit.name, lang)}`}
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusTag status={c.status} />
+          <PriorityTag priority={c.priority} />
           <KindTag kind={c.kind} />
           {c.tipTypes.some((type) => type.isSensitive) && (
             <Tag tone="danger">{t('complaints.sensitive')}</Tag>
           )}
           {c.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
           {c.incidentStatus === 'ONGOING' && <Tag tone="danger">{t('caseView.ongoing')}</Tag>}
+          {c.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div className="min-w-0">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
           {/* What was reported comes first; the work on it follows. */}
-          <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
-          <p className="mb-8 break-words whitespace-pre-wrap">{c.description}</p>
+          <section aria-labelledby="case-summary" className={card}>
+            <h2 id="case-summary" className="mb-2 text-lg font-bold">
+              {t('caseView.description')}
+            </h2>
+            <p className="break-words whitespace-pre-wrap">{c.description}</p>
+            <h3 className="mt-6 mb-2 font-bold">{t('caseView.files')}</h3>
+            <Attachments complaint={c} />
+            {c.canAddFiles && (
+              <div className="border-line-soft mt-4 border-t pt-4 [&_form]:mt-0 [&>form>div]:mb-4">
+                <AddFiles complaintId={c.id} />
+              </div>
+            )}
+          </section>
+
           <CaseResolution complaint={c} />
           <CommitteeOpinionForm complaint={c} />
 
-          <h2 className="mb-2 text-lg font-bold">{t('caseView.wrongdoing')}</h2>
-          <SummaryList
-            rows={[
-              {
-                key: 'workUnit',
-                label: t('caseView.workUnit'),
-                value: c.workUnit ? localized(c.workUnit.name, lang) : notAnswered,
-              },
-              {
-                key: 'occurredOn',
-                label: t('caseView.occurredOn'),
-                value: c.occurredOn ? formatCalendarDate(c.occurredOn, lang) : notGiven,
-              },
-              {
-                key: 'incidentStatus',
-                label: t('caseView.incidentStatus'),
-                value: c.incidentStatus ? t(`submit.incident.${c.incidentStatus}`) : notAnswered,
-              },
-              { key: 'suspects', label: t('caseView.suspects'), value: c.suspectNames ?? notGiven },
-              {
-                key: 'suspectWorkUnit',
-                label: t('caseView.suspectWorkUnit'),
-                value: c.suspectWorkUnit ? localized(c.suspectWorkUnit.name, lang) : notGiven,
-              },
-              {
-                key: 'loss',
-                label: t('caseView.estimatedLoss'),
-                value: c.estimatedLossBirr
-                  ? t('caseView.birr', { amount: formatNumber(Number(c.estimatedLossBirr), lang) })
-                  : notGiven,
-              },
-              {
-                key: 'harm',
-                label: t('caseView.harm'),
-                value: harms.length > 0 ? harms.join('; ') : notGiven,
-              },
-            ]}
-          />
+          <Tabs>
+            <TabList
+              aria-label={t('caseView.sections')}
+              className="border-line-soft mb-4 flex flex-wrap gap-x-1 border-b"
+            >
+              <Tab id="details" className={tabClass}>
+                {t('caseView.detailsTab')}
+              </Tab>
+              <Tab id="notes" className={tabClass}>
+                {t('caseView.notesTab', { count: c.notes.length })}
+              </Tab>
+              <Tab id="history" className={tabClass}>
+                {t('caseView.historyTab', { count: c.history.length })}
+              </Tab>
+            </TabList>
 
-          <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.evidenceTitle')}</h2>
-          <SummaryList
-            rows={[
-              {
-                key: 'evidence',
-                label: t('caseView.evidence'),
-                value: c.evidence ? t(`submit.evidenceOption.${c.evidence}`) : notAnswered,
-              },
-              ...(c.evidenceNote
-                ? [
-                    {
-                      key: 'evidenceNote',
-                      label: t('caseView.evidenceNote'),
-                      value: c.evidenceNote,
-                    },
-                  ]
-                : []),
-              { key: 'files', label: t('caseView.files'), value: <Attachments complaint={c} /> },
-              { key: 'witnesses', label: t('caseView.witnesses'), value: yesNo(c.hasWitnesses) },
-            ]}
-          />
-          <div className="mt-8">
-            <CaseReplies complaint={c} />
-            <CaseFeedback complaint={c} />
-          </div>
+            {/* Kept mounted, so a half-written note survives a look at the history. */}
+            <TabPanel id="details" shouldForceMount className="data-[inert]:hidden">
+              <CaseReplies complaint={c} />
+              <CaseFeedback complaint={c} />
+              <h2 className="mb-2 text-lg font-bold">{t('caseView.wrongdoing')}</h2>
+              <SummaryList
+                rows={[
+                  {
+                    key: 'workUnit',
+                    label: t('caseView.workUnit'),
+                    value: c.workUnit ? localized(c.workUnit.name, lang) : notAnswered,
+                  },
+                  {
+                    key: 'occurredOn',
+                    label: t('caseView.occurredOn'),
+                    value: c.occurredOn ? formatCalendarDate(c.occurredOn, lang) : notGiven,
+                  },
+                  {
+                    key: 'incidentStatus',
+                    label: t('caseView.incidentStatus'),
+                    value: c.incidentStatus
+                      ? t(`submit.incident.${c.incidentStatus}`)
+                      : notAnswered,
+                  },
+                  {
+                    key: 'suspects',
+                    label: t('caseView.suspects'),
+                    value: c.suspectNames ?? notGiven,
+                  },
+                  {
+                    key: 'suspectWorkUnit',
+                    label: t('caseView.suspectWorkUnit'),
+                    value: c.suspectWorkUnit ? localized(c.suspectWorkUnit.name, lang) : notGiven,
+                  },
+                  {
+                    key: 'loss',
+                    label: t('caseView.estimatedLoss'),
+                    value: c.estimatedLossBirr
+                      ? t('caseView.birr', {
+                          amount: formatNumber(Number(c.estimatedLossBirr), lang),
+                        })
+                      : notGiven,
+                  },
+                  {
+                    key: 'harm',
+                    label: t('caseView.harm'),
+                    value: harms.length > 0 ? harms.join('; ') : notGiven,
+                  },
+                ]}
+              />
 
-          <h2 className="mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
-          <SummaryList
-            rows={[
-              {
-                key: 'reportedElsewhere',
-                label: t('caseView.reportedElsewhere'),
-                value: c.reportedElsewhere
-                  ? (c.reportedElsewhereTo ?? t('submit.yes'))
-                  : yesNo(c.reportedElsewhere),
-              },
-              {
-                key: 'conflict',
-                label: t('caseView.conflictOfInterest'),
-                value: yesNo(c.hasConflictOfInterest),
-              },
-              { key: 'channel', label: t('complaints.channel'), value: t(`channels.${c.channel}`) },
-              {
-                key: 'received',
-                label: t('complaints.received'),
-                value: formatDateTime(c.receivedAt, lang),
-              },
-              {
-                key: 'statusChanged',
-                label: t('caseView.statusChanged'),
-                value: formatDateTime(c.statusChangedAt, lang),
-              },
-            ]}
-          />
+              <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.evidenceTitle')}</h2>
+              <SummaryList
+                rows={[
+                  {
+                    key: 'evidence',
+                    label: t('caseView.evidence'),
+                    value: c.evidence ? t(`submit.evidenceOption.${c.evidence}`) : notAnswered,
+                  },
+                  ...(c.evidenceNote
+                    ? [
+                        {
+                          key: 'evidenceNote',
+                          label: t('caseView.evidenceNote'),
+                          value: c.evidenceNote,
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'witnesses',
+                    label: t('caseView.witnesses'),
+                    value: yesNo(c.hasWitnesses),
+                  },
+                ]}
+              />
+
+              <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
+              <SummaryList
+                rows={[
+                  {
+                    key: 'reportedElsewhere',
+                    label: t('caseView.reportedElsewhere'),
+                    value: c.reportedElsewhere
+                      ? (c.reportedElsewhereTo ?? t('submit.yes'))
+                      : yesNo(c.reportedElsewhere),
+                  },
+                  {
+                    key: 'conflict',
+                    label: t('caseView.conflictOfInterest'),
+                    value: yesNo(c.hasConflictOfInterest),
+                  },
+                  {
+                    key: 'statusChanged',
+                    label: t('caseView.statusChanged'),
+                    value: formatDateTime(c.statusChangedAt, lang),
+                  },
+                ]}
+              />
+            </TabPanel>
+            <TabPanel id="notes" shouldForceMount className="data-[inert]:hidden">
+              <CaseNotes complaint={c} />
+            </TabPanel>
+            <TabPanel id="history" shouldForceMount className="data-[inert]:hidden">
+              <HistoryList entries={c.history} />
+            </TabPanel>
+          </Tabs>
         </div>
 
-        <div className="min-w-0 space-y-8">
+        <div className="min-w-0 space-y-6">
+          <SlaCard complaint={c} />
           <CaseHandling complaint={c} />
-          {c.canAddFiles && (
-            <section className="border-line-soft rounded-[var(--radius-card)] border p-4 [&_form]:mt-0 [&>form>div]:mb-4">
-              <AddFiles complaintId={c.id} />
-            </section>
-          )}
-          <CaseNotes complaint={c} />
-          <section>
-            <h2 className="mb-3 text-lg font-bold">{t('caseView.history')}</h2>
-            <HistoryList entries={c.history} />
-          </section>
         </div>
       </div>
     </>

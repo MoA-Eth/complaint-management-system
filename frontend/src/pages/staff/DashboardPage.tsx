@@ -3,17 +3,83 @@ import { Link, Navigate } from 'react-router';
 import { can, CASE_READERS, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
 import { REPORT_KINDS, useAllCategories } from '@/api/complaints';
-import { CHANNELS, useAdminWorkUnits, useDashboard } from '@/api/staff';
+import { CHANNELS, useAdminWorkUnits, useDashboard, useStaffComplaints } from '@/api/staff';
 import { ResultBar } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { useListParams } from '@/features/lists/useListParams';
-import { DailyColumns, HeroFigure, MeterList, StatTile } from '@/components/staff/charts';
-import { PageHeader } from '@/components/staff/controls';
+import { DailyColumns, MeterList, StatTile } from '@/components/staff/charts';
+import { PageHeader, Tag } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { ratingKey } from '@/features/tracking/FeedbackForm';
 import { formatNumber, formatTime, localized } from '@/lib/format';
 
 const FILTERS = ['from', 'to', 'kind', 'workUnitId', 'tipTypeId', 'channel'] as const;
+
+/** How many overdue cases the dashboard lists before "View all". */
+const ATTENTION_SHOWN = 5;
+
+/** The open cases past their target date, most urgent first, with a way to the full list. */
+function NeedsAttention() {
+  const { t, i18n } = useTranslation();
+  const overdue = useStaffComplaints({ due: 'overdue' });
+  const items = overdue.data?.items.slice(0, ATTENTION_SHOWN) ?? [];
+  return (
+    <section
+      aria-labelledby="needs-attention"
+      className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4 sm:p-5"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="needs-attention" className="text-lg font-bold">
+            {t('dashboard.attentionTitle')}
+          </h2>
+          <p className="text-ink-muted text-sm">{t('dashboard.attentionLead')}</p>
+        </div>
+        {overdue.data && overdue.data.total > 0 && (
+          <Link to="/app/complaints?due=overdue" className="text-base font-semibold">
+            {t('dashboard.attentionAll', { count: overdue.data.total })}
+          </Link>
+        )}
+      </div>
+      {overdue.isPending && <p>{t('common.loading')}</p>}
+      {overdue.isError && (
+        <QueryError error={overdue.error} onRetry={() => void overdue.refetch()} />
+      )}
+      {overdue.data &&
+        (items.length === 0 ? (
+          <p className="text-ink-muted">{t('dashboard.attentionNone')}</p>
+        ) : (
+          <ul className="border-line-soft border-t">
+            {items.map((complaint) => (
+              <li
+                key={complaint.id}
+                className="border-line-soft flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-2.5"
+              >
+                <Link
+                  to={`/app/complaints/${complaint.id}`}
+                  className="font-bold whitespace-nowrap"
+                >
+                  {complaint.referenceNumber}
+                </Link>
+                <span className="min-w-0 flex-1 truncate" title={complaint.summary}>
+                  {complaint.summary}
+                </span>
+                {complaint.workUnit && (
+                  <span className="text-ink-muted text-sm">
+                    {localized(complaint.workUnit.name, i18n.language)}
+                  </span>
+                )}
+                <span className="flex gap-1">
+                  <Tag tone="danger">{t('priority.overdue')}</Tag>
+                  {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
+  );
+}
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -124,53 +190,54 @@ export function DashboardPage() {
 
       {dashboard.data && (
         <div className="space-y-6">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
-            <HeroFigure label={t('dashboard.open')} value={dashboard.data.totals.open}>
-              <p className="text-ink-muted mt-2 text-sm">
-                {t('dashboard.ofTotal', { count: dashboard.data.totals.all })}
-              </p>
-              {canOpenCases && (
-                <Link to="/app/complaints" className="inline-flex min-h-6 items-center">
-                  {t('dashboard.openLink')}
-                </Link>
-              )}
-            </HeroFigure>
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
-              <StatTile label={t('dashboard.today')} value={dashboard.data.totals.receivedToday} />
-              <StatTile
-                label={t('dashboard.last7')}
-                value={dashboard.data.totals.receivedLast7Days}
-              />
-              <StatTile
-                label={t('dashboard.overdue')}
-                value={dashboard.data.totals.overdue}
-                note={t('dashboard.overdueNote')}
-              />
-              <StatTile
-                label={t('dashboard.escalated')}
-                value={dashboard.data.totals.escalated}
-                note={t('dashboard.escalatedNote')}
-              />
-              <StatTile
-                label={t('dashboard.closed')}
-                value={dashboard.data.totals.closed}
-                note={t('dashboard.closedNote')}
-              />
-              <StatTile
-                label={t('dashboard.anonymous')}
-                value={dashboard.data.totals.anonymous}
-                note={
-                  dashboard.data.totals.all > 0
-                    ? t('dashboard.percentOfAll', {
-                        percent: Math.round(
-                          (dashboard.data.totals.anonymous / dashboard.data.totals.all) * 100,
-                        ),
-                      })
-                    : undefined
-                }
-              />
-            </div>
+          {/* The key figures in one row, the ones needing action in red. */}
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+            <StatTile
+              label={t('dashboard.all')}
+              value={dashboard.data.totals.all}
+              note={t('dashboard.receivedNote', {
+                today: formatNumber(dashboard.data.totals.receivedToday, i18n.language),
+                week: formatNumber(dashboard.data.totals.receivedLast7Days, i18n.language),
+              })}
+            />
+            <StatTile
+              label={t('dashboard.open')}
+              value={dashboard.data.totals.open}
+              note={t('dashboard.ofTotal', { count: dashboard.data.totals.all })}
+            />
+            <StatTile
+              label={t('dashboard.overdue')}
+              value={dashboard.data.totals.overdue}
+              note={t('dashboard.overdueNote')}
+              tone="danger"
+            />
+            <StatTile
+              label={t('dashboard.escalated')}
+              value={dashboard.data.totals.escalated}
+              note={t('dashboard.escalatedNote')}
+              tone="danger"
+            />
+            <StatTile
+              label={t('dashboard.closed')}
+              value={dashboard.data.totals.closed}
+              note={t('dashboard.closedNote')}
+            />
+            <StatTile
+              label={t('dashboard.anonymous')}
+              value={dashboard.data.totals.anonymous}
+              note={
+                dashboard.data.totals.all > 0
+                  ? t('dashboard.percentOfAll', {
+                      percent: Math.round(
+                        (dashboard.data.totals.anonymous / dashboard.data.totals.all) * 100,
+                      ),
+                    })
+                  : undefined
+              }
+            />
           </div>
+
+          {canOpenCases && <NeedsAttention />}
 
           <DailyColumns title={t('dashboard.trendTitle')} data={dashboard.data.receivedPerDay} />
 

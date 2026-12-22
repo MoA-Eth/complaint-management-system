@@ -36,11 +36,11 @@ function useCopy() {
   return { copied, copy };
 }
 
-/** A small white-on-green button inside the panel. */
-const panelButton =
-  'mt-2 inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-white/70 ' +
-  'px-3 py-1 text-sm font-semibold text-white outline-none data-[hovered]:bg-white/15 ' +
-  'data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-white';
+/** A small outlined button beside the code. */
+const copyButton =
+  'inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-white ' +
+  'px-4 py-1 text-base font-semibold text-brand-darker outline-none data-[hovered]:border-brand ' +
+  'data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus';
 
 /**
  * Shows the tracking code once; the code alone is used to check the report. The reference number
@@ -118,31 +118,51 @@ export function ComplaintSubmittedPage() {
         </div>
       )}
 
-      <div className="bg-brand p-6 text-center text-white sm:p-9">
-        <h1 className="heading-xl">{t('submitted.panelTitle')}</h1>
-        <p className="mt-6 text-lg sm:text-2xl">{t('submitted.trackingLabel')}</p>
-        <p
-          className="mt-1 font-mono text-2xl font-bold tracking-[0.15em] break-all sm:text-4xl"
-          data-testid="tracking-code"
+      <span
+        aria-hidden
+        className="text-brand-darker flex size-12 items-center justify-center rounded-[var(--radius-card)] bg-[#e6f2ea]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
         >
-          {result.trackingCode}
-        </p>
-        <AriaButton
-          className={`${panelButton} print:hidden`}
-          onPress={() => void copy('tracking', result.trackingCode)}
-        >
-          {copied === 'tracking' ? t('submitted.copied') : t('submitted.copy')}
-          <span className="sr-only"> {t('submitted.trackingLabel')}</span>
-        </AriaButton>
-      </div>
-
-      <div className="border-ink mt-8 border-l-[10px] pl-4">
-        <p className="font-bold">{t('submitted.keepThese')}</p>
-        <p className="mt-2">{t('submitted.keepTheseDetail')}</p>
-      </div>
-      <p className="text-ink-muted mt-6">
+          <path d="M5 12.5l4.5 4.5L19 7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <h1 className="heading-xl mt-5">{t('submitted.panelTitle')}</h1>
+      <p className="text-ink-muted mt-2">
         {t('submitted.submittedOn', { date: formatDateTime(result.submittedAt, i18n.language) })}
       </p>
+
+      <div className="border-line mt-6 rounded-[var(--radius-card)] border bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-ink-muted text-sm font-bold tracking-wide uppercase">
+              {t('submitted.trackingLabel')}
+            </p>
+            <p
+              className="text-brand-darker mt-1 font-mono text-2xl font-bold tracking-[0.15em] break-all sm:text-3xl"
+              data-testid="tracking-code"
+            >
+              {result.trackingCode}
+            </p>
+          </div>
+          <AriaButton
+            className={`${copyButton} print:hidden`}
+            onPress={() => void copy('tracking', result.trackingCode)}
+          >
+            {copied === 'tracking' ? t('submitted.copied') : t('submitted.copy')}
+            <span className="sr-only"> {t('submitted.trackingLabel')}</span>
+          </AriaButton>
+        </div>
+        <div className="border-line mt-4 border-t pt-4">
+          <p className="font-bold">{t('submitted.keepThese')}</p>
+          <p className="mt-1">{t('submitted.keepTheseDetail')}</p>
+        </div>
+      </div>
 
       <div className="mt-6 flex flex-wrap gap-3 print:hidden">
         <Button variant="secondary" onPress={saveFile}>
