@@ -22,6 +22,8 @@ import { SmsService } from './sms.service.js';
 
 /** Keep-alive interval: operators usually drop links that are silent for a minute or more. */
 const ENQUIRE_LINK_MS = 30_000;
+/** Requests from the SMS centre the link answers itself; anything else is logged. */
+const HANDLED = new Set(['deliver_sm', 'enquire_link', 'unbind', 'generic_nack']);
 const FIRST_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 5 * 60_000;
 
@@ -152,6 +154,12 @@ export class SmppLink implements OnModuleInit, OnApplicationBootstrap, OnModuleD
       );
     });
 
+    // Any other request from the SMS centre, by name only, so what arrives can be traced.
+    session.on('pdu', (pdu: Pdu) => {
+      if (pdu.command.endsWith('_resp') || HANDLED.has(pdu.command)) return;
+      this.logger.warn({ command: pdu.command }, 'Unexpected request from the SMS centre');
+    });
+
     session.on('deliver_sm', (pdu: Pdu) => {
       // Acknowledge at once, so the SMS centre does not send it again.
       session.send(pdu.response());
@@ -183,6 +191,19 @@ export class SmppLink implements OnModuleInit, OnApplicationBootstrap, OnModuleD
   }
 
   private async onDeliver(pdu: Pdu): Promise<void> {
+    // One line per arrival, never the number or the text: what kind it is and how it is coded.
+    const { part: arrived } = readIncoming(pdu);
+    this.logger.log(
+      {
+        receipt: isDeliveryReceipt(pdu),
+        esmClass: pdu.esm_class,
+        dataCoding: pdu.data_coding,
+        hasSender: Boolean(str(pdu.source_addr)),
+        to: str(pdu.destination_addr),
+        part: arrived ? `${arrived.number}/${arrived.total}` : null,
+      },
+      'Message from the SMS centre',
+    );
     if (isDeliveryReceipt(pdu)) {
       const { messageId, status } = readReceipt(pdu);
       if (messageId && status) await this.sms.recordDelivery(messageId, status);
