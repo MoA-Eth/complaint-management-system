@@ -21,7 +21,6 @@ import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
-import { SlaCard } from '@/features/cases/SlaCard';
 import {
   CaseAppeal,
   CaseHandling,
@@ -213,7 +212,7 @@ export function ComplaintDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
           {/* What was reported comes first; the work on it follows. */}
           <section aria-labelledby="case-summary" className={card}>
@@ -353,7 +352,6 @@ export function ComplaintDetailPage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          <SlaCard complaint={c} />
           <CaseHandling complaint={c} />
           <InvestigatorInformation complaint={c} />
         </div>
