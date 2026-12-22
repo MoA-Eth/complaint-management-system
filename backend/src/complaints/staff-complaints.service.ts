@@ -107,14 +107,14 @@ const personRef = (user: { id: string; fullName: string }): StaffPersonRef => ({
   name: user.fullName,
 });
 
-/** Cases this person leads or sits on the committee of. */
+/** Cases this person leads as chairman. Committee members do not get direct case access. */
 const mine = (actor: StaffPrincipal): Prisma.ComplaintWhereInput => ({
-  OR: [{ assigneeId: actor.id }, { members: { some: { staffId: actor.id } } }],
+  assigneeId: actor.id,
 });
 
 /**
  * The cases a staff member may see: every case with the READ_ALL_CASES permission, otherwise
- * (investigators, by default) only those they lead or are a committee member of.
+ * only cases they lead as chairman.
  */
 export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   return can(actor, 'READ_ALL_CASES') ? {} : mine(actor);

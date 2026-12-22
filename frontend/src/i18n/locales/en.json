@@ -488,6 +488,8 @@
     "committee": "Committee",
     "committeeHint": "Choose a chairman and members; the chairman leads the investigation and has full case handling privileges.",
     "chairman": "Committee chairman",
+    "chooseChairman": "Choose a selected committee member",
+    "chairmanError": "Choose the committee chairman from the selected members",
     "members": "Committee members",
     "membersHint": "Investigators, legal officers or auditors. Up to 9 besides the lead.",
     "membersError": "Choose at least one committee member, or choose “One investigator”",

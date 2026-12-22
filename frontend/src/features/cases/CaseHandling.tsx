@@ -110,7 +110,15 @@ function ActionForm({
       ? 'committee'
       : 'individual',
   );
-  const [memberIds, setMemberIds] = useState<string[]>(complaint.committee.map((m) => m.id));
+  const [memberIds, setMemberIds] = useState<string[]>(
+    Array.from(
+      new Set([
+        ...(complaint.assignee ? [complaint.assignee.id] : []),
+        ...complaint.committee.map((member) => member.id),
+      ]),
+    ),
+  );
+  const [chairmanId, setChairmanId] = useState<string>(complaint.assignee?.id ?? '');
   const [priority, setPriority] = useState<Priority>(
     complaint.priority ?? suggestedPriority(complaint),
   );
@@ -126,14 +134,18 @@ function ActionForm({
     if (noteNeeded && !values.note.trim()) found.note = t('caseActions.noteError');
     const members =
       action === 'assign' && handledBy === 'committee'
-        ? memberIds.filter((id) => id !== values.assigneeId)
+        ? memberIds.filter((id) => id !== chairmanId)
         : [];
     if (action === 'assign') {
-      if (!values.assigneeId) found.assigneeId = t('caseActions.assigneeError');
-      if (handledBy === 'committee' && members.length === 0) {
-        found.memberIds = t('committee.membersError');
+      if (handledBy === 'committee') {
+        if (memberIds.length === 0) found.memberIds = t('committee.membersError');
+        if (!chairmanId || !memberIds.includes(chairmanId)) {
+          found.assigneeId = t('committee.chairmanError');
+        }
+      } else if (!values.assigneeId) {
+        found.assigneeId = t('caseActions.assigneeError');
       }
-      if (members.length > 9) found.memberIds = t('committee.tooMany');
+      if (memberIds.length > 10) found.memberIds = t('committee.tooMany');
     }
     if (action === 'register' && !priority) found.priority = t('priority.error');
     if (action === 'propose') {
@@ -158,7 +170,9 @@ function ActionForm({
       {
         action,
         note: values.note.trim() || undefined,
-        ...(action === 'assign' ? { assigneeId: values.assigneeId, memberIds: members } : {}),
+        ...(action === 'assign'
+          ? { assigneeId: handledBy === 'committee' ? chairmanId : values.assigneeId, memberIds: members }
+          : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
         ...(['propose', 'reject', 'mark_duplicate', 'decide', 'await_info'].includes(action)
@@ -254,39 +268,35 @@ function ActionForm({
                 hint: t('committee.committeeHint'),
                 reveal: (
                   <div className="space-y-4">
-                    <Select
-                      id="case-assigneeId"
-                      label={t('committee.chairman')}
-                      placeholder={
-                        assignees.data && assignees.data.length === 0
-                          ? t('caseActions.nobodyToAssign')
-                          : t('caseActions.choose')
-                      }
-                      options={(assignees.data ?? []).map((person) => ({
-                        value: person.id,
-                        label: person.name,
-                      }))}
-                      value={values.assigneeId || null}
-                      onChange={(value) => {
-                        set('assigneeId')(value);
-                        setMemberIds((ids) => ids.filter((id) => id !== value));
-                      }}
-                      error={errors.assigneeId}
-                    />
                     <CheckboxGroup
                       id="case-memberIds"
                       label={t('committee.members')}
                       hint={t('committee.membersHint')}
                       labelSize="normal"
-                      options={(candidates.data ?? [])
-                        .filter((person) => person.id !== values.assigneeId)
+                      options={(candidates.data ?? []).map((person) => ({
+                        value: person.id,
+                        label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
+                      }))}
+                      value={memberIds}
+                      onChange={(ids) => {
+                        setMemberIds(ids);
+                        if (!ids.includes(chairmanId)) setChairmanId('');
+                      }}
+                      error={errors.memberIds}
+                    />
+                    <Select
+                      id="case-chairmanId"
+                      label={t('committee.chairman')}
+                      placeholder={t('committee.chooseChairman')}
+                      options={(assignees.data ?? [])
+                        .filter((person) => memberIds.includes(person.id))
                         .map((person) => ({
                           value: person.id,
-                          label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
+                          label: person.name,
                         }))}
-                      value={memberIds}
-                      onChange={setMemberIds}
-                      error={errors.memberIds}
+                      value={chairmanId || null}
+                      onChange={setChairmanId}
+                      error={errors.assigneeId}
                     />
                   </div>
                 ),
