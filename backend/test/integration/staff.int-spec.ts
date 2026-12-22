@@ -258,7 +258,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         .expect(201);
       const body: UserWithTemporaryPassword = created.body;
       expect(body.user).toMatchObject({
-        email: `new.teamLead.${run}@moa.test`,
+        email: `new.teamlead.${run}@moa.test`,
         mustChangePassword: true,
       });
 
