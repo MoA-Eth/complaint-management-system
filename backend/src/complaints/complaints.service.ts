@@ -399,7 +399,7 @@ export class ComplaintsService {
 
   /**
    * The complainant disagrees with the outcome and asks for it to be looked at again: once per
-   * case, within the appeal window. The case gets a new target date and the officers are told.
+   * case, within the appeal window. The case gets a new target date and the team leads are told.
    */
   async appeal(dto: AppealDto, meta: RequestMeta): Promise<PublicComplaintStatus> {
     const complaint = await this.verified(dto, meta);

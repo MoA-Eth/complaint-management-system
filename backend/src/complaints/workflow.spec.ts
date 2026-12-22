@@ -15,7 +15,7 @@ const actor = (role: StaffPrincipal['role'], id = 'staff'): StaffPrincipal => ({
 
 const state = (overrides: Partial<CaseState> = {}): CaseState => ({
   status: 'UNDER_INVESTIGATION',
-  assigneeId: 'investigator',
+  assigneeId: 'caseOfficer',
   responsibleUnitId: null,
   infoRequest: null,
   decidedAt: null,
@@ -26,26 +26,30 @@ const state = (overrides: Partial<CaseState> = {}): CaseState => ({
 
 describe('nine-status case workflow', () => {
   it('tracks information requests without changing the investigation status', () => {
-    const investigator = actor('INVESTIGATOR', 'investigator');
+    const caseOfficer = actor('CASE_OFFICER', 'caseOfficer');
 
     expect(ACTION_RULES.await_info.to).toBe('UNDER_INVESTIGATION');
-    expect(canTake(investigator, state(), 'await_info')).toBe(true);
-    expect(canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'await_info')).toBe(
+    expect(canTake(caseOfficer, state(), 'await_info')).toBe(true);
+    expect(canTake(caseOfficer, state({ infoRequest: 'Send the receipt' }), 'await_info')).toBe(
       false,
     );
-    expect(canTake(investigator, state(), 'resume')).toBe(false);
-    expect(canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'resume')).toBe(true);
+    expect(canTake(caseOfficer, state(), 'resume')).toBe(false);
+    expect(canTake(caseOfficer, state({ infoRequest: 'Send the receipt' }), 'resume')).toBe(true);
   });
 
-  it('sends proposals directly to executives and requires a recorded decision to resolve', () => {
-    const executive = actor('VIEWER');
-    const manager = actor('OFFICER');
+  it('sends proposals directly to senior managers and requires a recorded decision to resolve', () => {
+    const seniorManager = actor('SENIOR_MANAGER');
+    const manager = actor('TEAM_LEAD');
 
     expect(ACTION_RULES.propose.to).toBe('AWAITING_DECISION');
     expect(canTake(manager, state({ status: 'AWAITING_DECISION' }), 'forward')).toBe(false);
-    expect(canTake(executive, state({ status: 'AWAITING_DECISION' }), 'decide')).toBe(true);
+    expect(canTake(seniorManager, state({ status: 'AWAITING_DECISION' }), 'decide')).toBe(true);
     expect(
-      canTake(executive, state({ status: 'AWAITING_DECISION', decidedAt: new Date() }), 'decide'),
+      canTake(
+        seniorManager,
+        state({ status: 'AWAITING_DECISION', decidedAt: new Date() }),
+        'decide',
+      ),
     ).toBe(false);
     expect(canTake(manager, state({ status: 'AWAITING_DECISION' }), 'resolve')).toBe(false);
     expect(
@@ -54,7 +58,7 @@ describe('nine-status case workflow', () => {
   });
 
   it('allows an appeal response only while an appeal is pending', () => {
-    const manager = actor('OFFICER');
+    const manager = actor('TEAM_LEAD');
     const pendingAppeal = state({ status: 'CLOSED', appealedAt: new Date() });
 
     expect(canTake(manager, pendingAppeal, 'uphold_appeal')).toBe(true);

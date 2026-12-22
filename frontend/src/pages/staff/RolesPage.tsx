@@ -28,10 +28,10 @@ type Grid = Record<StaffRole, StaffPermission[]>;
 function toGrid(data: RolePermissions): Grid {
   const grid: Grid = {
     ADMIN: [],
-    OFFICER: [],
-    INVESTIGATOR: [],
+    TEAM_LEAD: [],
+    CASE_OFFICER: [],
     AUDITOR: [],
-    VIEWER: [],
+    SENIOR_MANAGER: [],
     LAWYER: [],
   };
   for (const row of data.roles) grid[row.role] = row.granted;
@@ -99,10 +99,10 @@ function PermissionsForm({ data }: { data: RolePermissions }) {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const input: RolePermissionsInput = {
-      OFFICER: grid.OFFICER,
-      INVESTIGATOR: grid.INVESTIGATOR,
+      TEAM_LEAD: grid.TEAM_LEAD,
+      CASE_OFFICER: grid.CASE_OFFICER,
       AUDITOR: grid.AUDITOR,
-      VIEWER: grid.VIEWER,
+      SENIOR_MANAGER: grid.SENIOR_MANAGER,
       LAWYER: grid.LAWYER,
     };
     save.mutate(input, {
@@ -205,9 +205,9 @@ export function RolesPage() {
           {t('rolePermissions.fixedTitle')}
         </h2>
         <ul className="list-disc space-y-1 pl-6">
-          <li>{t('rolePermissions.fixed.officer')}</li>
-          <li>{t('rolePermissions.fixed.investigator')}</li>
-          <li>{t('rolePermissions.fixed.executive')}</li>
+          <li>{t('rolePermissions.fixed.teamLead')}</li>
+          <li>{t('rolePermissions.fixed.caseOfficer')}</li>
+          <li>{t('rolePermissions.fixed.seniorManager')}</li>
           <li>{t('rolePermissions.fixed.admin')}</li>
         </ul>
       </section>

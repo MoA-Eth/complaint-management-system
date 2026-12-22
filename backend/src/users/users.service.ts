@@ -18,7 +18,7 @@ export interface UserListItem {
   role: StaffUser['role'];
   /** Position, e.g. "Legal officer". */
   jobTitle: string | null;
-  /** Investigators' work unit. */
+  /** Case officers' work unit. */
   workUnitId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
@@ -291,7 +291,7 @@ export class UsersService {
     return { user: toItem(user), temporaryPassword };
   }
 
-  /** Investigators need an active work unit; other roles have none. */
+  /** Case officers need an active work unit; other roles have none. */
   private async unitFor(
     role: StaffUser['role'],
     workUnitId: string | null | undefined,

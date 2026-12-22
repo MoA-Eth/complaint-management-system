@@ -7,7 +7,7 @@ const asked = {
   id: 'u-sara',
   email: 'sara@moa.test',
   fullName: 'Sara Bekele',
-  role: 'OFFICER',
+  role: 'TEAM_LEAD',
   isActive: true,
   mustChangePassword: false,
   lockedUntil: null,

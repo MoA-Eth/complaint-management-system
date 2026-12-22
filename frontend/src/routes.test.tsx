@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 import { ME_KEY } from '@/api/keys';
-import { mockApi, ok, officer, renderRoute, requestedUrls, signedOut } from '@/test/render';
+import { mockApi, ok, teamLead, renderRoute, requestedUrls, signedOut } from '@/test/render';
 
 describe('routes', () => {
   it('shows the public start page at /', () => {
@@ -40,7 +40,7 @@ describe('routes', () => {
   });
 
   it('links signed-in staff straight to their workspace', () => {
-    renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, officer));
+    renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, teamLead));
     expect(screen.getByRole('link', { name: 'Staff workspace' })).toHaveAttribute(
       'href',
       '/dashboard',

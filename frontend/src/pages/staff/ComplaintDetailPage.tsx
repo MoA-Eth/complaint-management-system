@@ -27,7 +27,7 @@ import {
   CaseNotes,
   CaseFeedback,
   CaseReplies,
-  InvestigatorInformation,
+  CaseOfficerInformation,
   CaseResolution,
 } from '@/features/cases/CaseHandling';
 import { isOneOf, isRecord } from '@/lib/guards';
@@ -353,7 +353,7 @@ export function ComplaintDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <CaseHandling complaint={c} />
-          <InvestigatorInformation complaint={c} />
+          <CaseOfficerInformation complaint={c} />
         </div>
       </div>
     </>

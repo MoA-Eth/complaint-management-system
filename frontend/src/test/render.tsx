@@ -85,16 +85,16 @@ export function sentHeaders(fetchMock: ReturnType<typeof mockApi>, url: string) 
 
 /** What each role may do before an administrator changes anything (as the API seeds it). */
 export const DEFAULT_PERMISSIONS: Record<string, string[]> = {
-  OFFICER: [
+  TEAM_LEAD: [
     'VIEW_DASHBOARD',
     'VIEW_REPORTS',
     'READ_ALL_CASES',
     'SEE_REPORTER_IDENTITY',
     'ADD_NOTES',
   ],
-  INVESTIGATOR: ['SEE_REPORTER_IDENTITY', 'ADD_NOTES', 'JOIN_COMMITTEE'],
+  CASE_OFFICER: ['SEE_REPORTER_IDENTITY', 'ADD_NOTES', 'JOIN_COMMITTEE'],
   AUDITOR: ['VIEW_DASHBOARD', 'VIEW_REPORTS', 'VIEW_AUDIT_LOG', 'READ_ALL_CASES', 'JOIN_COMMITTEE'],
-  VIEWER: [
+  SENIOR_MANAGER: [
     'VIEW_DASHBOARD',
     'VIEW_REPORTS',
     'READ_ALL_CASES',
@@ -112,13 +112,13 @@ export const DEFAULT_PERMISSIONS: Record<string, string[]> = {
   ],
 };
 
-export const officer = {
+export const teamLead = {
   user: {
-    id: 'u-officer',
-    email: 'officer@moa.test',
+    id: 'u-team-lead',
+    email: 'teamlead@moa.test',
     fullName: 'Hanna Bekele',
-    role: 'OFFICER',
-    permissions: DEFAULT_PERMISSIONS.OFFICER,
+    role: 'TEAM_LEAD',
+    permissions: DEFAULT_PERMISSIONS.TEAM_LEAD,
     workUnitId: null,
     mustChangePassword: false,
   },
@@ -127,14 +127,14 @@ export const officer = {
 
 export const admin = {
   user: {
-    ...officer.user,
+    ...teamLead.user,
     id: 'u-admin',
     email: 'admin@moa.test',
     fullName: 'Dawit Alemu',
     role: 'ADMIN',
     permissions: DEFAULT_PERMISSIONS.ADMIN,
   },
-  sessionExpiresAt: officer.sessionExpiresAt,
+  sessionExpiresAt: teamLead.sessionExpiresAt,
 };
 
 export const ok = (body: unknown) => () => ({ status: 200, body });

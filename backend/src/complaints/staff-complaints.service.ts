@@ -120,7 +120,7 @@ export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   return can(actor, 'READ_ALL_CASES') ? {} : mine(actor);
 }
 
-/** Members can give or change their opinion until the executive decides. */
+/** Members can give or change their opinion until a senior manager decides. */
 const OPINION_STATUSES: ComplaintStatus[] = [
   'ASSIGNED',
   'UNDER_INVESTIGATION',
@@ -155,8 +155,8 @@ const NO_DECISION = {
 } satisfies Prisma.ComplaintUncheckedUpdateInput;
 
 /**
- * The executive decision: upheld with the actions to take, or not upheld, always with the reason.
- * The executive may also reword the response the complainant will see.
+ * The senior managers' decision: upheld with the actions to take, or not upheld, always with the reason.
+ * The senior manager may also reword the response the complainant will see.
  */
 function decision(
   dto: CaseActionDto,
@@ -562,7 +562,7 @@ export class StaffComplaintsService {
     }
     const data: Prisma.ComplaintUncheckedUpdateInput = { status: to, statusChangedAt: new Date() };
 
-    // The case is handled where the investigator works.
+    // The case is handled where the case officer works.
     let handlingUnitId = complaint.responsibleUnitId;
     const previousMembers = complaint.members.map((member) => member.staffId);
     let memberIds = previousMembers;
@@ -717,7 +717,7 @@ export class StaffComplaintsService {
   }
 
   /**
-   * The case goes to an active investigator. Returns the investigator's department, which becomes
+   * The case goes to an active case officer. Returns the case officer's department, which becomes
    * the case's handling unit.
    */
   private async checkAssignment(
@@ -746,7 +746,7 @@ export class StaffComplaintsService {
   }
 
   /**
-   * The committee (US-016): active staff whose role may join committees (investigators and
+   * The committee (US-016): active staff whose role may join committees (case officers and
    * auditors by default), not the lead, each once. None means one person handles the case.
    */
   private async checkCommittee(
@@ -783,10 +783,10 @@ export class StaffComplaintsService {
         );
       case 'propose':
         await notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
-        return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
+        return notify(await this.notifications.seniorManagers(tx), 'AWAITING_DECISION');
       case 'forward':
       case 'submit_for_decision':
-        return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');
+        return notify(await this.notifications.seniorManagers(tx), 'AWAITING_DECISION');
       case 'decide':
         return notify(await this.notifications.caseManagers(tx), 'DECISION_MADE');
       case 'more_investigation':
@@ -901,7 +901,7 @@ export class StaffComplaintsService {
   }
 
   /**
-   * Files the investigator (or a complaint officer) adds while working the case: interview
+   * Files the case officer (or a team lead) adds while working the case: interview
    * records, photos, documents. Checked like the reporter's files and kept beside them; each one
    * is audited.
    */
@@ -1106,7 +1106,7 @@ export class StaffComplaintsService {
 }
 
 /**
- * The investigator on their own case, a committee member, or a complaint officer, while the case
+ * The case officer on their own case, a committee member, or a team lead, while the case
  * is registered and not yet finished.
  */
 function canAddFiles(

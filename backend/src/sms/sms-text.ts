@@ -88,7 +88,7 @@ const STATUS: Record<SmsLanguage, Partial<Record<ComplaintStatus, string>>> = {
   },
 };
 
-/** The longest officer's text put in an update; the full text is on the status page. */
+/** The longest staff text put in an update; the full text is on the status page. */
 const UPDATE_DETAIL = 300;
 
 const clip = (text: string) => {
@@ -98,7 +98,7 @@ const clip = (text: string) => {
 
 /**
  * An update sent to a complainant who texted in, when their case moves. `detail` is what the
- * officer wrote for them: the information needed, or the response.
+ * staff wrote for them: the information needed, or the response.
  */
 export function caseUpdate(
   lang: SmsLanguage,

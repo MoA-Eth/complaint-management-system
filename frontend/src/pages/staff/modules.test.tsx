@@ -3,7 +3,7 @@ import {
   admin,
   categoriesFixture,
   mockApi,
-  officer,
+  teamLead,
   ok,
   renderRoute,
   requestedUrls,
@@ -68,7 +68,7 @@ const adminWorkUnits = [
 describe('dashboard', () => {
   it('shows the key figures and offers the monthly trend as a table', async () => {
     mockApi({
-      'GET /api/auth/me': ok(officer),
+      'GET /api/auth/me': ok(teamLead),
       'GET /api/staff/dashboard': ok({
         totals: {
           all: 120,
@@ -132,7 +132,7 @@ describe('dashboard', () => {
 describe('complaints inbox', () => {
   it('lists complaints and searches through the URL', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': ok(officer),
+      'GET /api/auth/me': ok(teamLead),
       'GET /api/public/categories': ok(categoriesFixture),
       'GET /api/staff/work-units': ok(adminWorkUnits),
       'GET /api/staff/complaints': ok({ items: [complaint], total: 1, page: 1, pageSize: 25 }),
@@ -177,7 +177,7 @@ describe('complaints inbox', () => {
 
   it('shows a case and its history', async () => {
     mockApi({
-      'GET /api/auth/me': ok(officer),
+      'GET /api/auth/me': ok(teamLead),
       [`GET /api/staff/complaints/${complaint.id}`]: ok({
         ...complaint,
         description: 'The store keeper asks farmers for money before releasing fertilizer.',
@@ -353,7 +353,7 @@ describe('users and roles', () => {
             id: 'u-new',
             email: 'sara@moa.test',
             fullName: 'Sara Haile',
-            role: 'OFFICER',
+            role: 'TEAM_LEAD',
             mustChangePassword: true,
           },
           temporaryPassword: 'kR7m-X4pQ-2sNa-Hb9c',
@@ -385,7 +385,7 @@ describe('users and roles', () => {
     expect(sentBody(fetchMock, firstPost(fetchMock))).toEqual({
       email: 'sara@moa.test',
       fullName: 'Sara Haile',
-      role: 'OFFICER',
+      role: 'TEAM_LEAD',
       workUnitId: null,
       jobTitle: null,
     });
@@ -543,7 +543,7 @@ describe('audit log', () => {
             entityType: 'staff_user',
             entityId: 'u-x',
             entityLabel: 'sara@moa.test',
-            before: { role: 'OFFICER' },
+            before: { role: 'TEAM_LEAD' },
             after: { role: 'ADMIN' },
             names: {},
             ipAddress: '10.0.0.5',

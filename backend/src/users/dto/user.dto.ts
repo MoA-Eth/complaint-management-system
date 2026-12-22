@@ -46,7 +46,7 @@ export class CreateUserDto {
   jobTitle?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Required for investigators; ignored for other roles',
+    description: 'Required for case officers; ignored for other roles',
     nullable: true,
   })
   @IsOptional()
@@ -76,7 +76,7 @@ export class UpdateUserDto {
   jobTitle?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Required for investigators; ignored for other roles',
+    description: 'Required for case officers; ignored for other roles',
     nullable: true,
   })
   @IsOptional()

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Notification, NotificationKind, Prisma } from '../../generated/prisma/index.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { EXECUTIVES } from '../auth/permissions.js';
+import { SENIOR_MANAGERS } from '../auth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface StaffNotification {
@@ -62,13 +62,13 @@ export class NotificationsService {
     });
   }
 
-  /** Active complaint officers, who register, assign and resolve; administrators if there are none. */
+  /** Active team leads, who register, assign and resolve; administrators if there are none. */
   async caseManagers(tx: Tx): Promise<string[]> {
-    const officers = await tx.staffUser.findMany({
-      where: { role: 'OFFICER', isActive: true },
+    const teamLeads = await tx.staffUser.findMany({
+      where: { role: 'TEAM_LEAD', isActive: true },
       select: { id: true },
     });
-    if (officers.length > 0) return officers.map((user) => user.id);
+    if (teamLeads.length > 0) return teamLeads.map((user) => user.id);
     const admins = await tx.staffUser.findMany({
       where: { role: 'ADMIN', isActive: true },
       select: { id: true },
@@ -76,10 +76,10 @@ export class NotificationsService {
     return admins.map((user) => user.id);
   }
 
-  /** Active executives, who make the final decision. */
-  async executives(tx: Tx): Promise<string[]> {
+  /** Active senior managers, who make the final decision. */
+  async seniorManagers(tx: Tx): Promise<string[]> {
     const users = await tx.staffUser.findMany({
-      where: { role: { in: EXECUTIVES }, isActive: true },
+      where: { role: { in: SENIOR_MANAGERS }, isActive: true },
       select: { id: true },
     });
     return users.map((user) => user.id);
@@ -87,7 +87,7 @@ export class NotificationsService {
 
   /** Team leads and senior managers, who follow every case from submission and assignment. */
   async leaders(tx: Tx): Promise<string[]> {
-    return [...(await this.caseManagers(tx)), ...(await this.executives(tx))];
+    return [...(await this.caseManagers(tx)), ...(await this.seniorManagers(tx))];
   }
 
   /** This person's notifications newer than the given one (or time), oldest first. */

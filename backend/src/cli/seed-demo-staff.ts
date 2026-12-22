@@ -1,12 +1,15 @@
 /**
  * LOCAL DEMOS ONLY. Creates (or refreshes) one staff account per role, all with the password in
- * DEMO_STAFF_PASSWORD, ready to use without the first-sign-in password change. The investigator
+ * DEMO_STAFF_PASSWORD, ready to use without the first-sign-in password change. The case officer
  * joins the first active work unit. Refuses to run unless APP_ENV is "dev".
  *
  *   docker exec -e DEMO_STAFF_PASSWORD="..." cms-backend node dist/cli/seed-demo-staff.js
  *
- * Accounts: admin@demo.local, officer@demo.local, investigator@demo.local,
- * auditor@demo.local, executive@demo.local (senior manager), lawyer@demo.local.
+ * Accounts: admin@demo.local, teamlead@demo.local, caseofficer@demo.local, auditor@demo.local,
+ * seniormanager@demo.local and lawyer@demo.local.
+ *
+ * Older demo accounts (officer@, investigator@, executive@) are renamed in place, keeping their
+ * case history, before the accounts below are refreshed.
  */
 import { NestFactory } from '@nestjs/core';
 import type { StaffRole } from '../../generated/prisma/index.js';
@@ -17,11 +20,19 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 const ACCOUNTS: { role: StaffRole; email: string; fullName: string }[] = [
   { role: 'ADMIN', email: 'admin@demo.local', fullName: 'Demo Administrator' },
-  { role: 'OFFICER', email: 'officer@demo.local', fullName: 'Demo Officer' },
-  { role: 'INVESTIGATOR', email: 'investigator@demo.local', fullName: 'Demo Investigator' },
+  { role: 'TEAM_LEAD', email: 'teamlead@demo.local', fullName: 'Demo Team Lead' },
+  { role: 'CASE_OFFICER', email: 'caseofficer@demo.local', fullName: 'Demo Case Officer' },
   { role: 'AUDITOR', email: 'auditor@demo.local', fullName: 'Demo Auditor' },
-  { role: 'VIEWER', email: 'executive@demo.local', fullName: 'Demo Senior Manager' },
+  { role: 'SENIOR_MANAGER', email: 'seniormanager@demo.local', fullName: 'Demo Senior Manager' },
   { role: 'LAWYER', email: 'lawyer@demo.local', fullName: 'Demo Legal Officer' },
+];
+
+/** Earlier demo emails, renamed only when the account still has that role. */
+const LEGACY_RENAMES: [from: string, to: string, role: StaffRole][] = [
+  ['officer@demo.local', 'teamlead@demo.local', 'TEAM_LEAD'],
+  ['officer@demo.local', 'caseofficer@demo.local', 'CASE_OFFICER'],
+  ['investigator@demo.local', 'caseofficer@demo.local', 'CASE_OFFICER'],
+  ['executive@demo.local', 'seniormanager@demo.local', 'SENIOR_MANAGER'],
 ];
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
@@ -43,8 +54,18 @@ try {
     where: { isActive: true, code: { not: 'NOT_RECORDED' } },
     orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }],
   });
-  if (!unit) throw new Error('No active work unit to put the investigator in.');
+  if (!unit) throw new Error('No active work unit to put the case officer in.');
   const passwordHash = await hashPassword(password);
+
+  for (const [from, to, role] of LEGACY_RENAMES) {
+    const [old, taken] = await Promise.all([
+      prisma.staffUser.findUnique({ where: { email: from }, select: { role: true } }),
+      prisma.staffUser.findUnique({ where: { email: to }, select: { id: true } }),
+    ]);
+    if (old?.role !== role || taken) continue;
+    await prisma.staffUser.update({ where: { email: from }, data: { email: to } });
+    say(`Renamed ${from} -> ${to}`);
+  }
 
   for (const account of ACCOUNTS) {
     const data = {
@@ -65,7 +86,7 @@ try {
     });
     say(`${account.role.padEnd(12)} ${account.email}`);
   }
-  say(`Investigator work unit: ${unit.nameEn}`);
+  say(`Case officer work unit: ${unit.nameEn}`);
 } finally {
   await app.close();
 }

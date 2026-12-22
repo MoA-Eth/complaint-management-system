@@ -13,7 +13,7 @@ import { FileUpload } from '@/components/ui/FileUpload';
 import { TextField } from '@/components/ui/TextField';
 
 /**
- * The question the investigator asked, and a form to answer it. Anonymous reporters can be reached
+ * The question the case officer asked, and a form to answer it. Anonymous reporters can be reached
  * only this way, so it works with just the reference number and tracking code.
  */
 export function InfoRequestReply({

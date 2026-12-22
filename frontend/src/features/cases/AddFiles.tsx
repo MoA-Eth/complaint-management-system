@@ -7,7 +7,7 @@ import { toast } from '@/components/staff/Toasts';
 import { FileUpload } from '@/components/ui/FileUpload';
 import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 
-/** Files the investigator (or an officer) adds while working the case. Only staff see them. */
+/** Files the case officer (or a team lead) adds while working the case. Only staff see them. */
 export function AddFiles({ complaintId, label }: { complaintId: string; label?: string }) {
   const { t } = useTranslation();
   const add = useAddFiles(complaintId);

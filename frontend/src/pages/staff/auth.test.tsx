@@ -3,7 +3,7 @@ import { safeNext } from '@/pages/staff/LoginPage';
 import {
   admin,
   mockApi,
-  officer,
+  teamLead,
   ok,
   renderRoute,
   sentBody,
@@ -41,24 +41,24 @@ describe('staff sign-in', () => {
   it('signs in, proves the request came from the app, and returns to the page asked for', async () => {
     let signedIn = false;
     const fetchMock = mockApi({
-      'GET /api/auth/me': () => (signedIn ? ok(officer)() : signedOut()),
+      'GET /api/auth/me': () => (signedIn ? ok(teamLead)() : signedOut()),
       'POST /api/auth/login': () => {
         signedIn = true;
-        return ok(officer)();
+        return ok(teamLead)();
       },
       'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
       'GET /api/public/categories': ok([]),
     });
     const { user, router } = renderRoute('/login?next=%2Fcomplaints');
 
-    await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
+    await user.type(await screen.findByLabelText('Email address'), 'teamlead@moa.test');
     await user.type(screen.getByLabelText('Password'), 'green fields of teff');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByRole('heading', { name: 'Case queue' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/complaints');
     expect(sentBody(fetchMock, 1)).toEqual({
-      email: 'officer@moa.test',
+      email: 'teamlead@moa.test',
       password: 'green fields of teff',
     });
     expect(sentHeaders(fetchMock, '/api/auth/login').get('X-CMS-CSRF')).toBe('1');
@@ -73,7 +73,7 @@ describe('staff sign-in', () => {
       }),
     });
     const { user } = renderRoute('/login');
-    await user.type(await screen.findByLabelText('Email address'), 'officer@moa.test');
+    await user.type(await screen.findByLabelText('Email address'), 'teamlead@moa.test');
     await user.type(screen.getByLabelText('Password'), 'wrong password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -117,15 +117,15 @@ describe('staff sign-in', () => {
 });
 
 describe('temporary passwords', () => {
-  const pending = { ...officer, user: { ...officer.user, mustChangePassword: true } };
+  const pending = { ...teamLead, user: { ...teamLead.user, mustChangePassword: true } };
 
   it('sends a user with a temporary password to choose their own first', async () => {
     let me = pending;
     const fetchMock = mockApi({
       'GET /api/auth/me': () => ok(me)(),
       'POST /api/auth/change-password': () => {
-        me = officer;
-        return ok(officer)();
+        me = teamLead;
+        return ok(teamLead)();
       },
       'GET /api/staff/dashboard': ok(dashboard),
     });
@@ -168,8 +168,8 @@ describe('temporary passwords', () => {
     });
     const { user } = renderRoute('/change-password');
     await user.type(await screen.findByLabelText('Temporary password'), 'temp-pass-1234');
-    await user.type(screen.getByLabelText('New password'), 'officer@moa.test1');
-    await user.type(screen.getByLabelText('Type the new password again'), 'officer@moa.test1');
+    await user.type(screen.getByLabelText('New password'), 'teamlead@moa.test1');
+    await user.type(screen.getByLabelText('Type the new password again'), 'teamlead@moa.test1');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Do not use your email address in your password',
@@ -178,8 +178,8 @@ describe('temporary passwords', () => {
 });
 
 describe('side menu and roles', () => {
-  it('shows officers their work only', async () => {
-    mockApi({ 'GET /api/auth/me': ok(officer), 'GET /api/staff/dashboard': ok(dashboard) });
+  it('shows team leads their work only', async () => {
+    mockApi({ 'GET /api/auth/me': ok(teamLead), 'GET /api/staff/dashboard': ok(dashboard) });
     renderRoute('/dashboard');
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
@@ -226,8 +226,8 @@ describe('side menu and roles', () => {
     );
   });
 
-  it('explains, rather than fails, when an officer opens an administrator page', async () => {
-    mockApi({ 'GET /api/auth/me': ok(officer) });
+  it('explains, rather than fails, when a team lead opens an administrator page', async () => {
+    mockApi({ 'GET /api/auth/me': ok(teamLead) });
     renderRoute('/settings/users');
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
@@ -237,7 +237,7 @@ describe('side menu and roles', () => {
   it('signs out and returns to the sign-in page', async () => {
     let signedIn = true;
     mockApi({
-      'GET /api/auth/me': () => (signedIn ? ok(officer)() : signedOut()),
+      'GET /api/auth/me': () => (signedIn ? ok(teamLead)() : signedOut()),
       'GET /api/staff/dashboard': ok(dashboard),
       'POST /api/auth/logout': () => {
         signedIn = false;
@@ -248,7 +248,7 @@ describe('side menu and roles', () => {
     // Sign out is in the account menu at the foot of the side menu.
     await user.click(await screen.findByRole('button', { name: 'Account: Hanna Bekele' }));
     const menu = await screen.findByRole('menu', { name: 'Account: Hanna Bekele' });
-    expect(screen.getByText('officer@moa.test')).toBeInTheDocument();
+    expect(screen.getByText('teamlead@moa.test')).toBeInTheDocument();
     await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
@@ -256,7 +256,7 @@ describe('side menu and roles', () => {
 
   it('goes to sign-in when the session ends while working', async () => {
     mockApi({
-      'GET /api/auth/me': ok(officer),
+      'GET /api/auth/me': ok(teamLead),
       'GET /api/staff/dashboard': signedOut,
     });
     renderRoute('/dashboard');

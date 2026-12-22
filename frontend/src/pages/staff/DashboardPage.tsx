@@ -132,7 +132,7 @@ export function DashboardPage() {
   const me = useMe();
   const user = me.data?.user;
   const role = user?.role;
-  // Executives see figures only: the cases needing attention would lead them to "no access".
+  // Senior managers see figures only: the cases needing attention would lead them to "no access".
   const canOpenCases = role !== undefined && CASE_READERS.includes(role);
   const list = useListParams(FILTERS);
   const dashboard = useDashboard(
@@ -215,7 +215,7 @@ export function DashboardPage() {
           : t('dashboard.periodAll');
   const totals = dashboard.data?.totals;
   const sla = dashboard.data?.sla;
-  // Without the dashboard (investigators, by default), home is the complaints list.
+  // Without the dashboard (case officers, by default), home is the complaints list.
   if (user && !can(user, 'VIEW_DASHBOARD')) return <Navigate to={homeFor(user)} replace />;
 
   return (

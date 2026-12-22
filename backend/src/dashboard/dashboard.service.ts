@@ -67,7 +67,7 @@ export interface DashboardSummary {
   generatedAt: string;
 }
 
-/** Management and operational overview (FR-017). Officers and administrators see all complaints. */
+/** Management and operational overview (FR-017). Team leads and administrators see all complaints. */
 @Injectable()
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}

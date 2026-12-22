@@ -97,7 +97,7 @@ function ActionForm({
     note: '',
     assigneeId: complaint.assignee?.id ?? '',
     summary: '',
-    // Executives start from the investigator's draft response.
+    // Senior managers start from the case officer's draft response.
     response: action === 'decide' ? (complaint.resolution.response ?? '') : '',
     referredTo: '',
   });
@@ -739,7 +739,7 @@ export function CaseAppeal({ complaint }: { complaint: StaffComplaintDetail }) {
   );
 }
 
-/** The executives' decision: outcome, actions, where it was referred, and why. */
+/** The senior managers' decision: outcome, actions, where it was referred, and why. */
 function DecisionDetails({
   decision,
 }: {
@@ -775,7 +775,7 @@ function DecisionDetails({
   );
 }
 
-/** Back with the investigator: a proposal kept from before is not the current outcome. */
+/** Back with the case officer: a proposal kept from before is not the current outcome. */
 const REWORK_STATUSES = new Set<string>([
   'REOPENED',
   'ASSIGNED',
@@ -991,7 +991,7 @@ export function CommitteeOpinionForm({ complaint }: { complaint: StaffComplaintD
   );
 }
 
-export function InvestigatorInformation({ complaint }: { complaint: StaffComplaintDetail }) {
+export function CaseOfficerInformation({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
   const meId = useMe().data?.user.id;
   const mine = complaint.committee.find((member) => member.id === meId);
@@ -1036,9 +1036,9 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
       if (complaint.canAddNote && body.trim()) {
         await addNote.mutateAsync(body.trim());
       }
-      const isAssignedInvestigator = complaint.assignee?.id === meId;
+      const isAssignedCaseOfficer = complaint.assignee?.id === meId;
       if (
-        isAssignedInvestigator &&
+        isAssignedCaseOfficer &&
         ['ASSIGNED', 'UNDER_INVESTIGATION', 'REOPENED'].includes(complaint.status)
       ) {
         await submitForDecision.mutateAsync({ action: 'submit_for_decision' });
@@ -1046,7 +1046,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
       setFiles([]);
       setBody('');
       setInformationSaved(true);
-      toast.success(t('caseView.investigatorInformationSaved'));
+      toast.success(t('caseView.caseOfficerInformationSaved'));
     } catch (failed) {
       setErrors({
         files:
@@ -1067,18 +1067,18 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
 
   return (
     <section
-      aria-labelledby="investigator-information"
+      aria-labelledby="case-officer-information"
       className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
-      <h2 id="investigator-information" className="mb-4 text-lg font-bold">
-        {t('caseView.investigatorInformation')}
+      <h2 id="case-officer-information" className="mb-4 text-lg font-bold">
+        {t('caseView.caseOfficerInformation')}
       </h2>
       <form noValidate onSubmit={(event) => void onSubmit(event)}>
         {complaint.canGiveOpinion && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <h3 className="mb-3 font-bold">{t('committee.yourOpinion')}</h3>
             <RadioGroup
-              id="investigator-opinion"
+              id="case-officer-opinion"
               label={t('committee.opinionLabel')}
               labelSize="normal"
               options={OPINIONS.map((value) => ({ value, label: t(`committee.opinion.${value}`) }))}
@@ -1087,7 +1087,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
               error={errors.opinion}
             />
             <TextField
-              id="investigator-opinion-note"
+              id="case-officer-opinion-note"
               label={t('committee.reason')}
               hint={t('committee.reasonHint')}
               optional={opinion === 'AGREE'}
@@ -1104,7 +1104,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
         {complaint.canAddFiles && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <FileUpload
-              id="investigator-files"
+              id="case-officer-files"
               label={
                 complaint.committee.length > 0 && complaint.assignee?.id === meId
                   ? t('caseView.addCommitteeFiles')
@@ -1124,7 +1124,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <h3 className="mb-3 font-bold">{t('caseView.notes')}</h3>
             <TextField
-              id="investigator-note"
+              id="case-officer-note"
               label={t('caseView.addNote')}
               value={body}
               onChange={setBody}
@@ -1138,8 +1138,8 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
 
         <SmallButton type="submit" variant="primary" isDisabled={isPending || !hasChanges}>
           {informationSaved
-            ? t('caseView.updateInvestigatorInformation')
-            : t('caseView.saveInvestigatorInformation')}
+            ? t('caseView.updateCaseOfficerInformation')
+            : t('caseView.saveCaseOfficerInformation')}
         </SmallButton>
       </form>
     </section>

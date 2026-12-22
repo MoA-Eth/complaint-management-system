@@ -15,16 +15,16 @@ const permissionList = () => (target: object, key: string) => {
 /** The full set of permissions for each role that can be changed. */
 export class UpdateRolePermissionsDto {
   @permissionList()
-  OFFICER: StaffPermission[];
+  TEAM_LEAD: StaffPermission[];
 
   @permissionList()
-  INVESTIGATOR: StaffPermission[];
+  CASE_OFFICER: StaffPermission[];
 
   @permissionList()
   AUDITOR: StaffPermission[];
 
   @permissionList()
-  VIEWER: StaffPermission[];
+  SENIOR_MANAGER: StaffPermission[];
 
   @permissionList()
   LAWYER: StaffPermission[];

@@ -105,10 +105,10 @@ export class RolePermissionsService {
   private toMatrix(rows: { role: StaffRole; permission: StaffPermission }[]): PermissionMatrix {
     const matrix: PermissionMatrix = {
       ADMIN: ADMIN_PERMISSIONS,
-      OFFICER: [],
-      INVESTIGATOR: [],
+      TEAM_LEAD: [],
+      CASE_OFFICER: [],
       AUDITOR: [],
-      VIEWER: [],
+      SENIOR_MANAGER: [],
       LAWYER: [],
     };
     for (const role of CONFIGURABLE_ROLES) {

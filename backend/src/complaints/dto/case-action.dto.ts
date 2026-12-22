@@ -40,7 +40,7 @@ export class CaseActionDto {
   @MaxLength(4000)
   note?: string;
 
-  @ApiPropertyOptional({ description: 'assign: the investigator' })
+  @ApiPropertyOptional({ description: 'assign: the case officer' })
   @IsOptional()
   @IsUUID('all', { message: 'Choose who will investigate' })
   assigneeId?: string;
@@ -48,7 +48,7 @@ export class CaseActionDto {
   @ApiPropertyOptional({
     type: [String],
     description:
-      'assign: committee members besides the lead (investigators or auditors); ' +
+      'assign: committee members besides the lead (case officers or auditors); ' +
       'leave out or empty when one person handles the case',
   })
   @IsOptional()
@@ -82,7 +82,10 @@ export class CaseActionDto {
   @MaxLength(2000)
   response?: string;
 
-  @ApiPropertyOptional({ enum: DecisionOutcome, description: 'decide: the executive decision' })
+  @ApiPropertyOptional({
+    enum: DecisionOutcome,
+    description: "decide: the senior managers' decision",
+  })
   @IsOptional()
   @IsEnum(DecisionOutcome, { message: 'Choose the decision' })
   outcome?: DecisionOutcome;

@@ -1,6 +1,6 @@
 import type { ComplaintStatus } from '../../generated/prisma/index.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import { CASE_MANAGERS, EXECUTIVES } from '../auth/permissions.js';
+import { CASE_MANAGERS, SENIOR_MANAGERS } from '../auth/permissions.js';
 
 /**
  * The case lifecycle (BRD section 10):
@@ -8,9 +8,9 @@ import { CASE_MANAGERS, EXECUTIVES } from '../auth/permissions.js';
  *   Submitted -> Registered -> Assigned -> Under investigation <-> Awaiting information
  *     -> Resolution proposed -> Awaiting decision -> Decision made -> Resolved (or Referred) -> Closed
  *
- * An officer checks the investigator's proposal and sends it to the executives, who make the final
- * decision; the officer then carries it out. Rejected and Duplicate happen at review; a proposal can
- * be sent back for more work, by the officer or the executives; finished cases can be reopened.
+ * A team lead checks the case officer's proposal and sends it to the senior managers, who make the final
+ * decision; the team lead then carries it out. Rejected and Duplicate happen at review; a proposal can
+ * be sent back for more work, by the team lead or the senior managers; finished cases can be reopened.
  */
 export const CASE_ACTIONS = [
   'register',
@@ -21,9 +21,9 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
-  /** The investigator sends the finished investigation straight to the final decision. */
+  /** The case officer sends the finished investigation straight to the final decision. */
   'submit_for_decision',
-  /** No longer offered: executives decide (see decide). Kept so older history still reads. */
+  /** No longer offered: senior managers decide (see decide). Kept so older history still reads. */
   'approve',
   'return',
   'forward',
@@ -39,11 +39,11 @@ export type CaseAction = (typeof CASE_ACTIONS)[number];
 
 /**
  * Who takes a step:
- * - manager: complaint officers and administrators, on any case;
+ * - manager: team leads and administrators, on any case;
  * - assignee: the person the case is assigned to;
- * - executive: the executives, who make the final decision on every case.
+ * - seniorManager: the senior managers, who make the final decision on every case.
  */
-type Party = 'manager' | 'assignee' | 'executive';
+type Party = 'manager' | 'assignee' | 'seniorManager';
 
 export interface ActionRule {
   from: ComplaintStatus[];
@@ -84,8 +84,8 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['manager'],
     noteRequired: false,
   },
-  // A reopened case stays with its investigator, who can take it up again straight away;
-  // the officer can still reassign it.
+  // A reopened case stays with its case officer, who can take it up again straight away;
+  // the team lead can still reassign it.
   start: {
     from: ['ASSIGNED', 'REOPENED'],
     to: 'UNDER_INVESTIGATION',
@@ -108,7 +108,7 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     noteRequired: false,
     when: (state) => Boolean(state.infoRequest),
   },
-  // The proposal goes straight to the executives for their decision.
+  // The proposal goes straight to the senior managers for their decision.
   propose: {
     from: ['UNDER_INVESTIGATION'],
     to: 'AWAITING_DECISION',
@@ -137,18 +137,18 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
   decide: {
     from: ['AWAITING_DECISION'],
     to: 'DECISION_MADE',
-    by: ['executive'],
+    by: ['seniorManager'],
     noteRequired: false,
     when: (state) => !state.decidedAt,
   },
   more_investigation: {
     from: ['AWAITING_DECISION'],
     to: 'UNDER_INVESTIGATION',
-    by: ['executive'],
+    by: ['seniorManager'],
     noteRequired: true,
   },
   // Becomes Referred instead when the decision sends the case to another body.
-  // Only once the executives have recorded their decision.
+  // Only once the senior managers have recorded their decision.
   resolve: {
     from: ['DECISION_MADE', 'AWAITING_DECISION'],
     to: 'CLOSED',
@@ -189,7 +189,7 @@ function parties(actor: StaffPrincipal, state: CaseState): Set<Party> {
   const result = new Set<Party>();
   if (CASE_MANAGERS.includes(actor.role)) result.add('manager');
   if (state.assigneeId === actor.id) result.add('assignee');
-  if (EXECUTIVES.includes(actor.role)) result.add('executive');
+  if (SENIOR_MANAGERS.includes(actor.role)) result.add('seniorManager');
   return result;
 }
 

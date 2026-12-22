@@ -20,8 +20,8 @@ interface Due {
 }
 
 /**
- * Escalation (BRD section 11): the investigator is warned when most of the time to a case's target
- * date has passed, and when the date passes, the investigator, complaint officers and executives
+ * Escalation (BRD section 11): the case officer is warned when most of the time to a case's target
+ * date has passed, and when the date passes, the case officer, team leads and senior managers
  * are told. Each warning is sent once per target date; a new target date (priority change,
  * resuming after a pause, reopening) starts over. Safe to run on several servers at once: each case
  * is claimed with a conditional update before anyone is told.
@@ -97,7 +97,7 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
       const managers = await this.notifications.caseManagers(tx);
       const recipients =
         kind === 'OVERDUE'
-          ? [complaint.assigneeId, ...managers, ...(await this.notifications.executives(tx))]
+          ? [complaint.assigneeId, ...managers, ...(await this.notifications.seniorManagers(tx))]
           : complaint.assigneeId
             ? [complaint.assigneeId]
             : managers;

@@ -330,7 +330,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   };
   /** The complainant's appeal of the outcome; response is set when the outcome was kept. */
   appeal: { appealedAt: string; reason: string | null; response: string | null } | null;
-  /** The executives' final decision, once made. */
+  /** The senior managers' final decision, once made. */
   decision: {
     outcome: DecisionOutcome;
     actions: DecisionAction[];
@@ -441,7 +441,7 @@ export function useMarkNotificationsRead() {
   });
 }
 
-/** How many cases wait for an executive decision (the executives' menu badge). */
+/** How many cases wait for a senior manager's decision (the senior managers' menu badge). */
 export function useAwaitingDecisionCount(enabled: boolean) {
   return useQuery({
     queryKey: ['staff', 'complaints', 'awaiting-decision-count'],
@@ -579,7 +579,7 @@ export function useAddNote(id: string) {
   });
 }
 
-/** Active investigators (including legal officers) and auditors. */
+/** Active case officers (including legal officers) and auditors. */
 export function useCommitteeCandidates(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'committee-candidates'],
@@ -601,7 +601,7 @@ export function useGiveOpinion(id: string) {
   });
 }
 
-/** Active investigators a case can be assigned to. */
+/** Active case officers a case can be assigned to. */
 export function useAssignees(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'assignees'],
@@ -907,7 +907,7 @@ export interface RolePermissions {
 }
 
 export type RolePermissionsInput = Record<
-  'OFFICER' | 'INVESTIGATOR' | 'AUDITOR' | 'VIEWER' | 'LAWYER',
+  'TEAM_LEAD' | 'CASE_OFFICER' | 'AUDITOR' | 'SENIOR_MANAGER' | 'LAWYER',
   StaffPermission[]
 >;
 

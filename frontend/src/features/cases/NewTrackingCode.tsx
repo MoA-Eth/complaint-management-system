@@ -7,7 +7,7 @@ import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { errorMessage } from '@/lib/errors';
 
 /**
- * For a complainant who lost their tracking code: after checking who they are, an officer gives
+ * For a complainant who lost their tracking code: after checking who they are, a team lead gives
  * them a new one. It is shown once; the old code stops working.
  */
 export function NewTrackingCode({ complaint }: { complaint: StaffComplaintDetail }) {

@@ -42,6 +42,14 @@ const CODE_LABELS: Record<string, string> = {
   reason: 'auditReasons',
 };
 
+/** Role codes used before 2026-12-22, still in older audit entries (the log cannot be changed). */
+const OLD_ROLE_CODES: Record<string, string> = {
+  OFFICER: 'TEAM_LEAD',
+  INVESTIGATOR: 'CASE_OFFICER',
+  VIEWER: 'SENIOR_MANAGER',
+};
+const roleCode = (code: string) => OLD_ROLE_CODES[code] ?? code;
+
 /** "memberIds" -> "Member ids", for a field without its own label. */
 function humanize(key: string): string {
   const words = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
@@ -85,6 +93,7 @@ function formatValue(
   if (key === 'step' && isOneOf(CASE_ACTIONS, text)) return t(`caseActions.${text}.label`);
   if (key === 'format') return text.toUpperCase();
   const group = CODE_LABELS[key];
+  if (key === 'role') return t(`roles.${roleCode(text)}`, { defaultValue: text });
   if (group) return t(`${group}.${text}`, { defaultValue: text });
   return text;
 }
@@ -124,7 +133,7 @@ export function describeDetails(t: TFunction, language: string, item: AuditItem)
   if (item.action === 'permissions.updated') {
     return keys.map((role) => ({
       key: role,
-      label: t(`roles.${role}`, { defaultValue: role }),
+      label: t(`roles.${roleCode(role)}`, { defaultValue: role }),
       after: permissionChange(t, before[role], after[role]),
     }));
   }

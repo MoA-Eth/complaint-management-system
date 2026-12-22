@@ -45,7 +45,7 @@ export class ReportPeriodDto {
   @IsEnum(Priority)
   priority?: Priority;
 
-  @ApiPropertyOptional({ description: 'Complaints assigned to this officer or investigator' })
+  @ApiPropertyOptional({ description: 'Complaints assigned to this team lead or case officer' })
   @IsOptional()
   @Transform(trimOrUndefined)
   @IsUUID()

@@ -150,7 +150,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   };
   /** The complainant's appeal of the outcome; response is set when the outcome was kept. */
   appeal: { appealedAt: string; reason: string | null; response: string | null } | null;
-  /** The executives' final decision, once made. */
+  /** The senior managers' final decision, once made. */
   decision: {
     outcome: DecisionOutcome;
     actions: DecisionAction[];
@@ -177,7 +177,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   canGiveOpinion: boolean;
   /** May add investigation files now. */
   canAddFiles: boolean;
-  /** Officers and administrators, on a registered case that is still open. */
+  /** Team leads and administrators, on a registered case that is still open. */
   canSetPriority: boolean;
   /** Case managers can give the complainant a new tracking code (the old one stops working). */
   canReissueTrackingCode: boolean;

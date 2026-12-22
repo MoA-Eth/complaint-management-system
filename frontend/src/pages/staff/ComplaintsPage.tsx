@@ -143,8 +143,8 @@ export function ComplaintsPage() {
   const list = useListParams(FILTERS);
   const { filter, update } = list;
   const user = useMe().data?.user;
-  // Investigators, by default: only the cases they lead or sit on the committee of.
-  const isInvestigator = user !== undefined && ownCasesOnly(user);
+  // Case officers, by default: only the cases they lead or sit on the committee of.
+  const isCaseOfficer = user !== undefined && ownCasesOnly(user);
   const complaints = useStaffComplaints({
     q: list.q,
     page: list.page,
@@ -203,8 +203,8 @@ export function ComplaintsPage() {
         { value: 'soon', label: t('priority.dueSoonOnly') },
       ],
     },
-    // Investigators only ever see their own cases, so the choice would mean nothing to them.
-    ...(isInvestigator
+    // Case officers only ever see their own cases, so the choice would mean nothing to them.
+    ...(isCaseOfficer
       ? []
       : [
           {
@@ -266,20 +266,20 @@ export function ComplaintsPage() {
   const data = complaints.data;
   // An auditor's own committee cases, from the menu.
   const committeeView = user !== undefined && hasCommitteeMenu(user) && filter('assignee') === 'me';
-  const views: View[] = isInvestigator
+  const views: View[] = isCaseOfficer
     ? ['all', 'today', 'overdue', 'waiting']
     : ['all', 'mine', 'today', 'overdue', 'waiting'];
   const currentView = views.find((view) =>
     VIEW_KEYS.every((key) => filter(key) === (VIEWS[view][key] ?? '')),
   );
 
-  const title = isInvestigator
+  const title = isCaseOfficer
     ? t('staffNav.myCases')
     : committeeView
       ? t('staffNav.myCommitteeCases')
       : t('complaints.queueTitle');
-  const lead = isInvestigator
-    ? t('complaints.leadInvestigator')
+  const lead = isCaseOfficer
+    ? t('complaints.leadCaseOfficer')
     : committeeView
       ? t('complaints.leadCommittee')
       : t('complaints.queueLead');

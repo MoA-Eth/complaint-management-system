@@ -3,11 +3,11 @@ import { api, ApiError } from './client';
 import { ME_KEY } from './keys';
 
 export const STAFF_ROLES = [
-  'OFFICER',
-  'INVESTIGATOR',
+  'TEAM_LEAD',
+  'CASE_OFFICER',
   'ADMIN',
   'AUDITOR',
-  'VIEWER',
+  'SENIOR_MANAGER',
   'LAWYER',
 ] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -31,7 +31,7 @@ export interface StaffUser {
   role: StaffRole;
   /** Set per role by administrators; applies on the next request. */
   permissions: StaffPermission[];
-  /** Investigators' work unit. */
+  /** Case officers' work unit. */
   workUnitId: string | null;
   mustChangePassword: boolean;
 }

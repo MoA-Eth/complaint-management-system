@@ -56,13 +56,13 @@ export class StaffComplaintsController {
 
   // Before ':id', so "assignees" is not read as a complaint id.
   @Get('assignees')
-  @ApiOperation({ summary: 'Active investigators a case can be assigned to' })
+  @ApiOperation({ summary: 'Active case officers a case can be assigned to' })
   assignees(): Promise<StaffPersonRef[]> {
     return this.complaints.assignees();
   }
 
   @Get('committee-candidates')
-  @ApiOperation({ summary: 'Active investigators and auditors who can sit on a case committee' })
+  @ApiOperation({ summary: 'Active case officers and auditors who can sit on a case committee' })
   committeeCandidates(): Promise<CommitteeCandidate[]> {
     return this.complaints.committeeCandidates();
   }

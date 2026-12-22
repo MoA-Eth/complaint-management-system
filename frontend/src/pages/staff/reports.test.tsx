@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { mockApi, officer, ok, renderRoute, requestedUrls } from '@/test/render';
+import { mockApi, teamLead, ok, renderRoute, requestedUrls } from '@/test/render';
 import { presetRange } from './ReportsPage';
 
 const summary = {
@@ -38,7 +38,7 @@ describe('report periods', () => {
 describe('reports page', () => {
   it('shows the counts for the chosen period', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': ok(officer),
+      'GET /api/auth/me': ok(teamLead),
       'GET /api/staff/reports/summary': ok(summary),
     });
     renderRoute('/reports?from=2026-12-01&to=2026-12-19');
@@ -61,7 +61,7 @@ describe('reports page', () => {
   });
 
   it('asks for a "To" date on or after the "From" date', async () => {
-    const fetchMock = mockApi({ 'GET /api/auth/me': ok(officer) });
+    const fetchMock = mockApi({ 'GET /api/auth/me': ok(teamLead) });
     renderRoute('/reports?from=2026-12-10&to=2026-12-01');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

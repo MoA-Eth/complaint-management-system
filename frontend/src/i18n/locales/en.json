@@ -354,19 +354,19 @@
     "roles": "Roles and permissions"
   },
   "roles": {
-    "OFFICER": "Team lead",
-    "INVESTIGATOR": "Officer",
+    "TEAM_LEAD": "Team lead",
+    "CASE_OFFICER": "Officer",
     "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
-    "VIEWER": "Senior manager",
+    "SENIOR_MANAGER": "Senior manager",
     "LAWYER": "Legal officer"
   },
   "roleHints": {
-    "OFFICER": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
-    "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
+    "TEAM_LEAD": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
+    "CASE_OFFICER": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
     "ADMIN": "Everything a team lead can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
-    "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it.",
+    "SENIOR_MANAGER": "Dashboard and reports only. Never sees a complaint or who reported it.",
     "LAWYER": "Sits on case committees and sees only those complaints: gives a legal opinion and adds notes. Never leads an investigation."
   },
   "staffErrors": {
@@ -807,7 +807,7 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "Reference number, words, or the reporter’s name or phone",
-    "leadInvestigator": "The complaints you lead or sit on the committee of. Only the people handling them and the team leads can see them.",
+    "leadCaseOfficer": "The complaints you lead or sit on the committee of. Only the people handling them and the team leads can see them.",
     "leadCommittee": "The complaints whose committee you sit on. You can add notes and files to them.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me (lead or committee)",
@@ -897,10 +897,10 @@
     "fileFromReporter": "Sent by the reporter",
     "addFiles": "Add investigation files",
     "addCommitteeFiles": "Add investigation files/Minute",
-    "investigatorInformation": "Investigator information",
-    "saveInvestigatorInformation": "Save investigator information",
-    "updateInvestigatorInformation": "Update investigator information",
-    "investigatorInformationSaved": "Investigator information saved",
+    "caseOfficerInformation": "Officer information",
+    "saveCaseOfficerInformation": "Save officer information",
+    "updateCaseOfficerInformation": "Update officer information",
+    "caseOfficerInformationSaved": "Officer information saved",
     "addFilesHint": "Interview records, photos or documents. {{types}}; up to {{max}} files of {{mb}} MB each. Only staff see them.",
     "uploadFiles": "Upload files",
     "filesAdded_one": "File added",
@@ -1411,9 +1411,9 @@
     },
     "fixedTitle": "Case steps that stay with their role",
     "fixed": {
-      "officer": "Team leads (and administrators) register, reject, assign, close and reopen cases.",
-      "investigator": "Officers lead the cases assigned to them and propose a resolution.",
-      "executive": "Senior managers make the final decision on each case.",
+      "teamLead": "Team leads (and administrators) register, reject, assign, close and reopen cases.",
+      "caseOfficer": "Officers lead the cases assigned to them and propose a resolution.",
+      "seniorManager": "Senior managers make the final decision on each case.",
       "admin": "Administrators manage users, categories, service levels and these permissions."
     }
   },

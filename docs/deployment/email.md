@@ -1,7 +1,7 @@
 # Email notifications for staff
 
 Every in-app notification (the bell) is also sent by email to the staff member it is for:
-officers, investigators, senior managers, committee members. Examples: a new complaint, a case
+team leads, officers, senior managers, committee members. Examples: a new complaint, a case
 assigned to you, a case waiting for your decision, a case past its target date.
 
 - Emails go out about every 30 seconds. Several notifications for one person in that time arrive

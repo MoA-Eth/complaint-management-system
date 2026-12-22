@@ -10,18 +10,18 @@ import type { StaffPermission, StaffRole } from '../../generated/prisma/index.js
  */
 export const CASE_READERS: StaffRole[] = [
   'ADMIN',
-  'OFFICER',
-  'INVESTIGATOR',
+  'TEAM_LEAD',
+  'CASE_OFFICER',
   'AUDITOR',
-  'VIEWER',
+  'SENIOR_MANAGER',
   'LAWYER',
 ];
 /** Register, reject, assign anywhere, close and reopen. */
-export const CASE_MANAGERS: StaffRole[] = ['ADMIN', 'OFFICER'];
+export const CASE_MANAGERS: StaffRole[] = ['ADMIN', 'TEAM_LEAD'];
 /** Make the final decision on every case (shown as "Senior manager"). */
-export const EXECUTIVES: StaffRole[] = ['VIEWER'];
+export const SENIOR_MANAGERS: StaffRole[] = ['SENIOR_MANAGER'];
 /** Must belong to a work unit. */
-export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];
+export const UNIT_ROLES: StaffRole[] = ['CASE_OFFICER'];
 
 export const PERMISSIONS: StaffPermission[] = [
   'VIEW_DASHBOARD',
@@ -35,10 +35,10 @@ export const PERMISSIONS: StaffPermission[] = [
 
 /** Roles whose permissions an administrator can change. */
 export const CONFIGURABLE_ROLES: StaffRole[] = [
-  'OFFICER',
-  'INVESTIGATOR',
+  'TEAM_LEAD',
+  'CASE_OFFICER',
   'AUDITOR',
-  'VIEWER',
+  'SENIOR_MANAGER',
   'LAWYER',
 ];
 
@@ -48,12 +48,12 @@ export const ADMIN_PERMISSIONS: StaffPermission[] = PERMISSIONS.filter(
 );
 
 /**
- * Permissions a role cannot lose because its case steps need them: officers register and assign
- * every new case and executives decide them, so both must see every case.
+ * Permissions a role cannot lose because its case steps need them: team leads register and assign
+ * every new case and senior managers decide them, so both must see every case.
  */
 export const LOCKED_PERMISSIONS: Partial<Record<StaffRole, StaffPermission[]>> = {
-  OFFICER: ['READ_ALL_CASES'],
-  VIEWER: ['READ_ALL_CASES'],
+  TEAM_LEAD: ['READ_ALL_CASES'],
+  SENIOR_MANAGER: ['READ_ALL_CASES'],
 };
 
 export const can = (

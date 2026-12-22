@@ -23,7 +23,7 @@ import {
   ADMIN_ROLES,
   can,
   CASE_READERS,
-  EXECUTIVES,
+  SENIOR_MANAGERS,
   hasCommitteeMenu,
   homeFor,
   ownCasesOnly,
@@ -68,8 +68,8 @@ function NavBadge({ badge }: { badge?: Badge }) {
 function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   const { t } = useTranslation();
   const resetRequests = useResetRequestCount(user.role === 'ADMIN').data ?? 0;
-  const executive = EXECUTIVES.includes(user.role);
-  const awaiting = useAwaitingDecisionCount(executive).data ?? 0;
+  const seniorManager = SENIOR_MANAGERS.includes(user.role);
+  const awaiting = useAwaitingDecisionCount(seniorManager).data ?? 0;
   const requestsBadge = {
     count: resetRequests,
     label: t('staffNav.resetRequests', { count: resetRequests }),
@@ -86,7 +86,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
             },
           ]
         : []),
-      ...(executive
+      ...(seniorManager
         ? [
             {
               to: '/complaints',
@@ -567,7 +567,7 @@ export function StaffLayout() {
   );
 }
 
-/** Wraps administrator-only pages. Officers who follow a link get a clear message, not a crash. */
+/** Wraps administrator-only pages. Team leads who follow a link get a clear message, not a crash. */
 /** Explains a page the role cannot use. The API refuses it as well. */
 function AccessGate({ allowed }: { allowed: (user: StaffUser) => boolean }) {
   const { t } = useTranslation();

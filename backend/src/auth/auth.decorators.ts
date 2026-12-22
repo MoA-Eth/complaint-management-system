@@ -10,7 +10,7 @@ export interface StaffPrincipal {
   role: StaffRole;
   /** What the role may do, read on every request so changes apply at once. */
   permissions: StaffPermission[];
-  /** Investigators' work unit. */
+  /** Case officers' work unit. */
   workUnitId: string | null;
   mustChangePassword: boolean;
   /** Hash of the current session token (the session row id). */

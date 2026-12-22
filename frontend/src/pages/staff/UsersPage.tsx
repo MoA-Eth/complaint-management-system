@@ -92,7 +92,7 @@ function RolePicker({
   );
 }
 
-/** Investigators belong to a department; the picker shows only for them. */
+/** Case officers belong to a department; the picker shows only for them. */
 function WorkUnitPicker({
   id,
   role,

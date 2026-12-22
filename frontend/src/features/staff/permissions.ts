@@ -7,22 +7,22 @@ import type { StaffPermission, StaffRole, StaffUser } from '@/api/auth';
  */
 export const CASE_READERS: StaffRole[] = [
   'ADMIN',
-  'OFFICER',
-  'INVESTIGATOR',
+  'TEAM_LEAD',
+  'CASE_OFFICER',
   'AUDITOR',
-  'VIEWER',
+  'SENIOR_MANAGER',
   'LAWYER',
 ];
 /** Make the final decision on every case (shown as "Senior manager"). */
-export const EXECUTIVES: StaffRole[] = ['VIEWER'];
+export const SENIOR_MANAGERS: StaffRole[] = ['SENIOR_MANAGER'];
 export const ADMIN_ROLES: StaffRole[] = ['ADMIN'];
 /** Must belong to a work unit. */
-export const UNIT_ROLES: StaffRole[] = ['INVESTIGATOR'];
+export const UNIT_ROLES: StaffRole[] = ['CASE_OFFICER'];
 
 export const can = (user: Pick<StaffUser, 'permissions'>, permission: StaffPermission) =>
   user.permissions.includes(permission);
 
-/** Sees only the cases they lead or sit on the committee of (investigators, by default). */
+/** Sees only the cases they lead or sit on the committee of (case officers, by default). */
 export const ownCasesOnly = (user: Pick<StaffUser, 'permissions'>) => !can(user, 'READ_ALL_CASES');
 
 /** Committee members who otherwise see every case get their own "My committee cases". */

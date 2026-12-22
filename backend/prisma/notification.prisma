@@ -4,7 +4,7 @@ enum NotificationKind {
   NEW_COMPLAINT
   /// A case was assigned to you.
   ASSIGNED
-  /// An investigator proposed a resolution that needs approval (to complaint officers).
+  /// A case officer proposed a resolution that needs approval (to team leads).
   RESOLUTION_PROPOSED
   /// A case you investigated was resolved.
   RESOLUTION_APPROVED
@@ -12,15 +12,15 @@ enum NotificationKind {
   SENT_BACK
   /// A case you investigated was reopened.
   REOPENED
-  /// A case is waiting for an executive's decision (to executives).
+  /// A case is waiting for a senior manager's decision (to senior managers).
   AWAITING_DECISION
-  /// An executive decided a case (to complaint officers).
+  /// A senior manager decided a case (to team leads).
   DECISION_MADE
-  /// An executive asked for more investigation (to the investigator).
+  /// A senior manager asked for more investigation (to the case officer).
   MORE_INVESTIGATION
   /// Most of the time to a case's target date has passed.
   DUE_SOON
-  /// A case passed its target date (to the investigator, officers and executives).
+  /// A case passed its target date (to the case officer, team leads and senior managers).
   OVERDUE
   /// The complainant answered a request for information.
   INFO_RECEIVED
@@ -28,7 +28,7 @@ enum NotificationKind {
   COMMITTEE_ADDED
   /// A committee member gave their opinion on a case you lead.
   OPINION_GIVEN
-  /// The complainant appealed the outcome (to complaint officers).
+  /// The complainant appealed the outcome (to team leads).
   APPEAL_RECEIVED
   /// A case was assigned to someone (to team leads and senior managers).
   CASE_ASSIGNED

@@ -2,16 +2,16 @@ import { screen, within } from '@testing-library/react';
 import {
   DEFAULT_PERMISSIONS,
   mockApi,
-  officer,
+  teamLead,
   ok,
   renderRoute,
   requestedUrls,
 } from '@/test/render';
 
 const as = (role: string, workUnitId: string | null = null) => ({
-  ...officer,
+  ...teamLead,
   user: {
-    ...officer.user,
+    ...teamLead.user,
     id: `u-${role.toLowerCase()}`,
     fullName: `${role} User`,
     role,
@@ -96,9 +96,9 @@ const CASE = `GET /api/staff/complaints/${base.id}`;
 const ACT = `POST /api/staff/complaints/${base.id}/actions`;
 
 describe('menus and landing page per role', () => {
-  it('sends investigators straight to their own cases, with no dashboard', async () => {
+  it('sends case officers straight to their own cases, with no dashboard', async () => {
     const fetchMock = mockApi({
-      'GET /api/auth/me': ok(as('INVESTIGATOR', 'wu-finance')),
+      'GET /api/auth/me': ok(as('CASE_OFFICER', 'wu-finance')),
       'GET /api/staff/complaints': ok({ items: [], total: 0, page: 1, pageSize: 25 }),
       'GET /api/public/categories': ok([]),
       'GET /api/staff/work-units': ok(units),
@@ -116,8 +116,8 @@ describe('menus and landing page per role', () => {
     await screen.findByRole('button', { name: 'More filters' });
   });
 
-  it('gives executives the figures and the cases awaiting their decision', async () => {
-    mockApi({ 'GET /api/auth/me': ok(as('VIEWER')) });
+  it('gives senior managers the figures and the cases awaiting their decision', async () => {
+    mockApi({ 'GET /api/auth/me': ok(as('SENIOR_MANAGER')) });
     renderRoute('/settings');
 
     expect(
@@ -144,10 +144,10 @@ describe('menus and landing page per role', () => {
 });
 
 describe('handling a case', () => {
-  it('lets an officer assign a registered case to an investigator', async () => {
+  it('lets a team lead assign a registered case to a case officer', async () => {
     let body: unknown;
     mockApi({
-      'GET /api/auth/me': ok(as('OFFICER')),
+      'GET /api/auth/me': ok(as('TEAM_LEAD')),
       [CASE]: ok({ ...base, allowedActions: ['assign', 'reject', 'mark_duplicate'] }),
       'GET /api/staff/work-units': ok(units),
       'GET /api/staff/complaints/assignees': ok([{ id: 'u-inv', name: 'Meron Alemu' }]),
@@ -177,14 +177,14 @@ describe('handling a case', () => {
     });
   });
 
-  it('asks an investigator for findings and a response before proposing a resolution', async () => {
+  it('asks a case officer for findings and a response before proposing a resolution', async () => {
     let body: unknown;
     mockApi({
-      'GET /api/auth/me': ok(as('INVESTIGATOR', 'wu-finance')),
+      'GET /api/auth/me': ok(as('CASE_OFFICER', 'wu-finance')),
       [CASE]: ok({
         ...base,
         status: 'UNDER_INVESTIGATION',
-        assignee: { id: 'u-investigator', name: 'INVESTIGATOR User' },
+        assignee: { id: 'u-caseOfficer', name: 'CASE_OFFICER User' },
         allowedActions: ['await_info', 'propose'],
       }),
       'GET /api/staff/work-units': ok(units),

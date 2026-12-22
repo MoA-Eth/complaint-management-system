@@ -118,14 +118,14 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('sign-in', () => {
     it('sets an httpOnly, SameSite=Strict session cookie and stores only its hash', async () => {
-      const officer = await createStaff('OFFICER');
+      const teamLead = await createStaff('TEAM_LEAD');
       const res = await http()
         .post('/api/auth/login')
         .set(CSRF)
-        .send({ email: officer.email.toUpperCase(), password: PASSWORD })
+        .send({ email: teamLead.email.toUpperCase(), password: PASSWORD })
         .expect(200);
 
-      expect(res.body.user).toMatchObject({ id: officer.id, role: 'OFFICER' });
+      expect(res.body.user).toMatchObject({ id: teamLead.id, role: 'TEAM_LEAD' });
       const cookie = (res.get('Set-Cookie') ?? []).join('\n');
       expect(cookie).toMatch(/^cms_session=[A-Za-z0-9_-]{43};/);
       expect(cookie).toContain('HttpOnly');
@@ -133,21 +133,21 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(cookie).toContain('Path=/api');
 
       const token = /cms_session=([^;]+)/.exec(cookie)?.[1] ?? '';
-      const sessions = await prisma.staffSession.findMany({ where: { userId: officer.id } });
+      const sessions = await prisma.staffSession.findMany({ where: { userId: teamLead.id } });
       expect(sessions.map((s) => s.id)).toEqual([hashSessionToken(token)]);
 
       const audit = await prisma.auditLog.findFirst({
-        where: { action: 'auth.login_succeeded', entityId: officer.id },
+        where: { action: 'auth.login_succeeded', entityId: teamLead.id },
       });
-      expect(audit).toMatchObject({ actorType: 'STAFF', actorId: officer.id });
+      expect(audit).toMatchObject({ actorType: 'STAFF', actorId: teamLead.id });
     });
 
     it('answers a wrong password and an unknown email the same way', async () => {
-      const officer = await createStaff('OFFICER');
+      const teamLead = await createStaff('TEAM_LEAD');
       const wrong = await http()
         .post('/api/auth/login')
         .set(CSRF)
-        .send({ email: officer.email, password: 'not the password' })
+        .send({ email: teamLead.email, password: 'not the password' })
         .expect(401);
       const unknown = await http()
         .post('/api/auth/login')
@@ -159,44 +159,44 @@ describe('Staff sign-in, users and modules (real database)', () => {
     });
 
     it('refuses sign-in requests not sent by the web app (CSRF header)', async () => {
-      const officer = await createStaff('OFFICER');
+      const teamLead = await createStaff('TEAM_LEAD');
       const res = await http()
         .post('/api/auth/login')
-        .send({ email: officer.email, password: PASSWORD })
+        .send({ email: teamLead.email, password: PASSWORD })
         .expect(403);
       expect(res.body.code).toBe('CSRF_HEADER_MISSING');
     });
 
     it(`locks the account after ${MAX_LOGIN_ATTEMPTS} wrong passwords, even for the right one`, async () => {
-      const officer = await createStaff('OFFICER');
+      const teamLead = await createStaff('TEAM_LEAD');
       for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) {
         await http()
           .post('/api/auth/login')
           .set(CSRF)
-          .send({ email: officer.email, password: `wrong ${i}` })
+          .send({ email: teamLead.email, password: `wrong ${i}` })
           .expect(401);
       }
       const res = await http()
         .post('/api/auth/login')
         .set(CSRF)
-        .send({ email: officer.email, password: PASSWORD })
+        .send({ email: teamLead.email, password: PASSWORD })
         .expect(429);
       expect(res.body.code).toBe('ACCOUNT_LOCKED');
       expect(new Date(res.body.retryAt).getTime()).toBeGreaterThan(Date.now());
 
       const locked = await prisma.auditLog.count({
-        where: { action: 'auth.account_locked', entityId: officer.id },
+        where: { action: 'auth.account_locked', entityId: teamLead.id },
       });
       expect(locked).toBe(1);
     });
 
     it('does not sign in disabled accounts', async () => {
-      const officer = await createStaff('OFFICER');
-      await prisma.staffUser.update({ where: { id: officer.id }, data: { isActive: false } });
+      const teamLead = await createStaff('TEAM_LEAD');
+      await prisma.staffUser.update({ where: { id: teamLead.id }, data: { isActive: false } });
       const res = await http()
         .post('/api/auth/login')
         .set(CSRF)
-        .send({ email: officer.email, password: PASSWORD })
+        .send({ email: teamLead.email, password: PASSWORD })
         .expect(401);
       expect(res.body.code).toBe('INVALID_CREDENTIALS');
     });
@@ -204,38 +204,38 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('sessions', () => {
     it('returns the signed-in user and ends the session on sign-out', async () => {
-      const officer = await createStaff('OFFICER');
-      const session = await signIn(officer.email);
+      const teamLead = await createStaff('TEAM_LEAD');
+      const session = await signIn(teamLead.email);
       const me = await session.get('/api/auth/me').expect(200);
-      expect(me.body.user).toMatchObject({ email: officer.email, mustChangePassword: false });
+      expect(me.body.user).toMatchObject({ email: teamLead.email, mustChangePassword: false });
 
       await session.post('/api/auth/logout').set(CSRF).expect(204);
       await session.get('/api/auth/me').expect(401);
-      expect(await prisma.staffSession.count({ where: { userId: officer.id } })).toBe(0);
+      expect(await prisma.staffSession.count({ where: { userId: teamLead.id } })).toBe(0);
     });
 
     it('requires the CSRF header on requests that change data', async () => {
-      const officer = await createStaff('OFFICER');
-      const session = await signIn(officer.email);
+      const teamLead = await createStaff('TEAM_LEAD');
+      const session = await signIn(teamLead.email);
       const res = await session.post('/api/auth/logout').expect(403);
       expect(res.body.code).toBe('CSRF_HEADER_MISSING');
     });
 
     it('ends sessions idle for longer than the timeout', async () => {
-      const officer = await createStaff('OFFICER');
-      const session = await signIn(officer.email);
+      const teamLead = await createStaff('TEAM_LEAD');
+      const session = await signIn(teamLead.email);
       await prisma.staffSession.updateMany({
-        where: { userId: officer.id },
+        where: { userId: teamLead.id },
         data: { lastSeenAt: new Date(Date.now() - 31 * 60_000) },
       });
       await session.get('/api/auth/me').expect(401);
-      expect(await prisma.staffSession.count({ where: { userId: officer.id } })).toBe(0);
+      expect(await prisma.staffSession.count({ where: { userId: teamLead.id } })).toBe(0);
     });
 
     it('ends sessions past their absolute expiry, however active', async () => {
-      const officer = await createStaff('OFFICER');
-      const session = await signIn(officer.email);
-      const [row] = await prisma.staffSession.findMany({ where: { userId: officer.id } });
+      const teamLead = await createStaff('TEAM_LEAD');
+      const session = await signIn(teamLead.email);
+      const [row] = await prisma.staffSession.findMany({ where: { userId: teamLead.id } });
       await prisma.staffSession.update({
         where: { id: row.id },
         data: { createdAt: new Date(Date.now() - 2 * 60_000), expiresAt: new Date(Date.now() - 1) },
@@ -250,46 +250,50 @@ describe('Staff sign-in, users and modules (real database)', () => {
       const created = await admin
         .post('/api/staff/users')
         .set(CSRF)
-        .send({ email: `New.Officer.${run}@MOA.test`, fullName: 'New Officer', role: 'OFFICER' })
+        .send({
+          email: `New.TeamLead.${run}@MOA.test`,
+          fullName: 'New Team Lead',
+          role: 'TEAM_LEAD',
+        })
         .expect(201);
       const body: UserWithTemporaryPassword = created.body;
       expect(body.user).toMatchObject({
-        email: `new.officer.${run}@moa.test`,
+        email: `new.teamLead.${run}@moa.test`,
         mustChangePassword: true,
       });
 
-      const officer = await signIn(body.user.email, body.temporaryPassword);
-      const blocked = await officer.get('/api/staff/dashboard').expect(403);
+      const teamLead = await signIn(body.user.email, body.temporaryPassword);
+      const blocked = await teamLead.get('/api/staff/dashboard').expect(403);
       expect(blocked.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
-      await officer.get('/api/auth/me').expect(200);
+      await teamLead.get('/api/auth/me').expect(200);
 
-      const weak = await officer
+      const weak = await teamLead
         .post('/api/auth/change-password')
         .set(CSRF)
         .send({ currentPassword: body.temporaryPassword, newPassword: 'too short' })
         .expect(400);
       expect(weak.body.errors.newPassword).toEqual(['Use at least 12 characters']);
 
-      const wrongCurrent = await officer
+      const wrongCurrent = await teamLead
         .post('/api/auth/change-password')
         .set(CSRF)
         .send({ currentPassword: 'not it', newPassword: PASSWORD })
         .expect(400);
       expect(Object.keys(wrongCurrent.body.errors)).toEqual(['currentPassword']);
 
-      const changed = await officer
+      const changed = await teamLead
         .post('/api/auth/change-password')
         .set(CSRF)
         .send({ currentPassword: body.temporaryPassword, newPassword: PASSWORD })
         .expect(200);
       expect(changed.body.user.mustChangePassword).toBe(false);
-      await officer.get('/api/staff/dashboard').expect(200);
+      await teamLead.get('/api/staff/dashboard').expect(200);
     });
 
     it('signs out the other sessions when the password changes', async () => {
-      const officer = await createStaff('OFFICER');
-      const laptop = await signIn(officer.email);
-      const phone = await signIn(officer.email);
+      const teamLead = await createStaff('TEAM_LEAD');
+      const laptop = await signIn(teamLead.email);
+      const phone = await signIn(teamLead.email);
       await laptop
         .post('/api/auth/change-password')
         .set(CSRF)
@@ -302,18 +306,18 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('roles', () => {
     it.each(['/api/staff/users', '/api/staff/audit', '/api/staff/categories'])(
-      'officers cannot open %s',
+      'team leads cannot open %s',
       async (path) => {
-        const officer = await signIn((await createStaff('OFFICER')).email);
-        const res = await officer.get(path).expect(403);
+        const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+        const res = await teamLead.get(path).expect(403);
         expect(res.body.code).toBe('FORBIDDEN');
       },
     );
 
-    it('officers can use the dashboard and the complaints inbox', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      await officer.get('/api/staff/dashboard').expect(200);
-      await officer.get('/api/staff/complaints').expect(200);
+    it('team leads can use the dashboard and the complaints inbox', async () => {
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+      await teamLead.get('/api/staff/dashboard').expect(200);
+      await teamLead.get('/api/staff/complaints').expect(200);
     });
   });
 
@@ -326,81 +330,77 @@ describe('Staff sign-in, users and modules (real database)', () => {
     it('takes a case from registration to closure, with the right person at each step', async () => {
       const submitted = await submitComplaint({ ...confidential });
       const id = await caseId(submitted.referenceNumber);
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      const investigatorUser = await createStaff(
-        'INVESTIGATOR',
-        `Investigator ${run}`,
-        ids.finance,
-      );
-      const investigator = await signIn(investigatorUser.email);
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+      const caseOfficerUser = await createStaff('CASE_OFFICER', `Investigator ${run}`, ids.finance);
+      const caseOfficer = await signIn(caseOfficerUser.email);
       const otherInvestigator = await signIn(
-        (await createStaff('INVESTIGATOR', undefined, ids.finance)).email,
+        (await createStaff('CASE_OFFICER', undefined, ids.finance)).email,
       );
 
-      // Investigators see nothing until a case is theirs.
-      await investigator.get(`/api/staff/complaints/${id}`).expect(404);
+      // Case officers see nothing until a case is theirs.
+      await caseOfficer.get(`/api/staff/complaints/${id}`).expect(404);
 
-      await step(officer, id, { action: 'register', priority: 'HIGH' }).expect(200);
-      // Officers choose from every active investigator; no department is asked for.
-      const people = await officer.get('/api/staff/complaints/assignees').expect(200);
-      expect(people.body.map((p: { id: string }) => p.id)).toContain(investigatorUser.id);
-      const noOne = await step(officer, id, { action: 'assign' }).expect(400);
+      await step(teamLead, id, { action: 'register', priority: 'HIGH' }).expect(200);
+      // Team leads choose from every active case officer; no department is asked for.
+      const people = await teamLead.get('/api/staff/complaints/assignees').expect(200);
+      expect(people.body.map((p: { id: string }) => p.id)).toContain(caseOfficerUser.id);
+      const noOne = await step(teamLead, id, { action: 'assign' }).expect(400);
       expect(noOne.body.errors.assigneeId).toBeDefined();
-      await step(officer, id, {
+      await step(teamLead, id, {
         action: 'assign',
-        assigneeId: investigatorUser.id,
+        assigneeId: caseOfficerUser.id,
         note: 'Please start this week.',
       }).expect(200);
 
-      const mine = await investigator.get('/api/staff/complaints').query({ assignee: 'me' });
+      const mine = await caseOfficer.get('/api/staff/complaints').query({ assignee: 'me' });
       expect(mine.body.items.map((c: { id: string }) => c.id)).toEqual([id]);
       await otherInvestigator.get(`/api/staff/complaints/${id}`).expect(404);
 
       // Only the assignee investigates.
-      await step(officer, id, { action: 'start' }).expect(403);
-      await step(investigator, id, { action: 'start' }).expect(200);
-      await investigator
+      await step(teamLead, id, { action: 'start' }).expect(403);
+      await step(caseOfficer, id, { action: 'start' }).expect(200);
+      await caseOfficer
         .post(`/api/staff/complaints/${id}/notes`)
         .set(CSRF)
         .send({ body: 'Visited the store; two farmers confirmed it.' })
         .expect(204);
-      const missing = await step(investigator, id, { action: 'propose' }).expect(400);
+      const missing = await step(caseOfficer, id, { action: 'propose' }).expect(400);
       expect(Object.keys(missing.body.errors).sort()).toEqual(['response', 'summary']);
-      await step(investigator, id, {
+      await step(caseOfficer, id, {
         action: 'propose',
         summary: 'The store keeper took payments; referred for discipline.',
         response: 'We looked into your report and action has been taken. Thank you.',
       }).expect(200);
 
-      // The proposal goes straight to the executives: there is nothing left to pass on.
-      await step(officer, id, { action: 'forward' }).expect(409);
-      await step(officer, id, { action: 'approve' }).expect(409);
-      // Nobody closes the case before the executives decide.
-      await step(officer, id, { action: 'resolve' }).expect(409);
+      // The proposal goes straight to the senior managers: there is nothing left to pass on.
+      await step(teamLead, id, { action: 'forward' }).expect(409);
+      await step(teamLead, id, { action: 'approve' }).expect(409);
+      // Nobody closes the case before the senior managers decide.
+      await step(teamLead, id, { action: 'resolve' }).expect(409);
 
-      // Only executives decide, always with a reason; upheld needs the actions to take.
-      const executive = await signIn((await createStaff('VIEWER')).email);
-      await step(officer, id, { action: 'decide', outcome: 'UPHELD' }).expect(403);
-      const unclear = await step(executive, id, { action: 'decide', outcome: 'UPHELD' }).expect(
+      // Only senior managers decide, always with a reason; upheld needs the actions to take.
+      const seniorManager = await signIn((await createStaff('SENIOR_MANAGER')).email);
+      await step(teamLead, id, { action: 'decide', outcome: 'UPHELD' }).expect(403);
+      const unclear = await step(seniorManager, id, { action: 'decide', outcome: 'UPHELD' }).expect(
         400,
       );
       expect(Object.keys(unclear.body.errors).sort()).toEqual(['decisionActions', 'note']);
-      await step(executive, id, {
+      await step(seniorManager, id, {
         action: 'decide',
         outcome: 'UPHELD',
         decisionActions: ['DISCIPLINARY', 'RECOVERY'],
         note: 'The findings are supported by two witnesses.',
       }).expect(200);
 
-      // The officer carries out the decision, which closes the case.
-      await step(officer, id, { action: 'resolve' }).expect(200);
+      // The team lead carries out the decision, which closes the case.
+      await step(teamLead, id, { action: 'resolve' }).expect(200);
       // A step on a case that has moved on is a conflict, not a silent change.
-      await step(officer, id, { action: 'resolve' }).expect(409);
+      await step(teamLead, id, { action: 'resolve' }).expect(409);
 
-      const detail = await officer.get(`/api/staff/complaints/${id}`).expect(200);
+      const detail = await teamLead.get(`/api/staff/complaints/${id}`).expect(200);
       const c: StaffComplaintDetail = detail.body;
       expect(c.status).toBe('CLOSED');
-      expect(c.assignee).toEqual({ id: investigatorUser.id, name: `Investigator ${run}` });
+      expect(c.assignee).toEqual({ id: caseOfficerUser.id, name: `Investigator ${run}` });
       expect(c.notes.map((n) => n.action)).toEqual(['assign', null, 'decide']);
       expect(c.decision).toMatchObject({
         outcome: 'UPHELD',
@@ -430,19 +430,19 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(JSON.stringify(tracked.body)).not.toContain('Visited the store');
     });
 
-    it('needs a reason to reject, and lets officers reopen', async () => {
+    it('needs a reason to reject, and lets team leads reopen', async () => {
       const id = await caseId((await submitComplaint()).referenceNumber);
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      const noReason = await step(officer, id, { action: 'reject' }).expect(400);
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+      const noReason = await step(teamLead, id, { action: 'reject' }).expect(400);
       expect(noReason.body.errors.note).toBeDefined();
-      await step(officer, id, { action: 'reject', note: 'Not about the Ministry.' }).expect(200);
-      await step(officer, id, { action: 'reopen', note: 'New evidence arrived.' }).expect(200);
-      const c: StaffComplaintDetail = (await officer.get(`/api/staff/complaints/${id}`)).body;
+      await step(teamLead, id, { action: 'reject', note: 'Not about the Ministry.' }).expect(200);
+      await step(teamLead, id, { action: 'reopen', note: 'New evidence arrived.' }).expect(200);
+      const c: StaffComplaintDetail = (await teamLead.get(`/api/staff/complaints/${id}`)).body;
       expect(c.status).toBe('REOPENED');
       expect(c.allowedActions).toContain('assign');
     });
 
-    it('lets auditors read cases without the reporter, and executives read them in full', async () => {
+    it('lets auditors read cases without the reporter, and senior managers read them in full', async () => {
       const { referenceNumber } = await submitComplaint({ ...confidential });
       const id = await caseId(referenceNumber);
       const auditor = await signIn((await createStaff('AUDITOR')).email);
@@ -460,7 +460,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       await auditor.get('/api/staff/audit').expect(200);
       await auditor.get('/api/staff/users').expect(403);
 
-      const viewer = await signIn((await createStaff('VIEWER')).email);
+      const viewer = await signIn((await createStaff('SENIOR_MANAGER')).email);
       await viewer.get('/api/staff/dashboard').expect(200);
       await viewer
         .get('/api/staff/reports/summary')
@@ -473,13 +473,13 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(full.allowedActions).toEqual([]);
       await viewer.get('/api/staff/audit').expect(403);
 
-      const investigator = await signIn(
-        (await createStaff('INVESTIGATOR', undefined, ids.finance)).email,
+      const caseOfficer = await signIn(
+        (await createStaff('CASE_OFFICER', undefined, ids.finance)).email,
       );
-      await investigator.get('/api/staff/dashboard').expect(403);
+      await caseOfficer.get('/api/staff/dashboard').expect(403);
     });
 
-    it('requires a work unit for investigators', async () => {
+    it('requires a work unit for case officers', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
       const res = await admin
         .post('/api/staff/users')
@@ -487,7 +487,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         .send({
           email: `inv.${randomUUID().slice(0, 8)}@moa.test`,
           fullName: 'New Investigator',
-          role: 'INVESTIGATOR',
+          role: 'CASE_OFFICER',
         })
         .expect(400);
       expect(res.body.errors.workUnitId).toBeDefined();
@@ -497,7 +497,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         .send({
           email: `inv.${randomUUID().slice(0, 8)}@moa.test`,
           fullName: 'New Investigator',
-          role: 'INVESTIGATOR',
+          role: 'CASE_OFFICER',
           workUnitId: ids.finance,
         })
         .expect(201);
@@ -507,12 +507,12 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('forgot password', () => {
     it('flags the account for administrators, giving everyone the same answer', async () => {
-      const officer = await createStaff('OFFICER', `Forgetful ${run}`);
-      await http().post('/api/auth/forgot-password').send({ email: officer.email }).expect(403); // no CSRF header
+      const teamLead = await createStaff('TEAM_LEAD', `Forgetful ${run}`);
+      await http().post('/api/auth/forgot-password').send({ email: teamLead.email }).expect(403); // no CSRF header
       const known = await http()
         .post('/api/auth/forgot-password')
         .set(CSRF)
-        .send({ email: `  ${officer.email.toUpperCase()} ` })
+        .send({ email: `  ${teamLead.email.toUpperCase()} ` })
         .expect(202);
       const unknown = await http()
         .post('/api/auth/forgot-password')
@@ -522,7 +522,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(unknown.text).toBe(known.text);
 
       const logged = await prisma.auditLog.findFirstOrThrow({
-        where: { action: 'auth.password_reset_requested', entityId: officer.id },
+        where: { action: 'auth.password_reset_requested', entityId: teamLead.id },
       });
       expect(logged.actorType).toBe('PUBLIC');
 
@@ -535,7 +535,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(page.total).toBe(1);
       expect(page.items[0].resetRequestedAt).not.toBeNull();
 
-      await admin.post(`/api/staff/users/${officer.id}/reset-password`).set(CSRF).expect(200);
+      await admin.post(`/api/staff/users/${teamLead.id}/reset-password`).set(CSRF).expect(200);
       const after = await admin
         .get('/api/staff/users')
         .query({ status: 'reset_requested', q: `forgetful ${run}` })
@@ -544,14 +544,14 @@ describe('Staff sign-in, users and modules (real database)', () => {
     });
 
     it('clears the request when the user signs in after all', async () => {
-      const officer = await createStaff('OFFICER');
+      const teamLead = await createStaff('TEAM_LEAD');
       await http()
         .post('/api/auth/forgot-password')
         .set(CSRF)
-        .send({ email: officer.email })
+        .send({ email: teamLead.email })
         .expect(202);
-      await signIn(officer.email);
-      const user = await prisma.staffUser.findUniqueOrThrow({ where: { id: officer.id } });
+      await signIn(teamLead.email);
+      const user = await prisma.staffUser.findUniqueOrThrow({ where: { id: teamLead.id } });
       expect(user.resetRequestedAt).toBeNull();
     });
   });
@@ -559,11 +559,11 @@ describe('Staff sign-in, users and modules (real database)', () => {
   describe('user management', () => {
     it('searches, filters and pages the staff list', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
-      const officers = await Promise.all(
-        [1, 2, 3].map((n) => createStaff('OFFICER', `Paging ${run} ${n}`)),
+      const teamLeads = await Promise.all(
+        [1, 2, 3].map((n) => createStaff('TEAM_LEAD', `Paging ${run} ${n}`)),
       );
       await prisma.staffUser.update({
-        where: { id: officers[2].id },
+        where: { id: teamLeads[2].id },
         data: { isActive: false },
       });
 
@@ -580,15 +580,17 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
       const disabled = await admin
         .get('/api/staff/users')
-        .query({ q: officers[0].email.split('@')[0], status: 'disabled' })
+        .query({ q: teamLeads[0].email.split('@')[0], status: 'disabled' })
         .expect(200);
       expect(disabled.body.total).toBe(0);
 
       const byRoleAndStatus = await admin
         .get('/api/staff/users')
-        .query({ q: `paging ${run}`, role: 'OFFICER', status: 'disabled' })
+        .query({ q: `paging ${run}`, role: 'TEAM_LEAD', status: 'disabled' })
         .expect(200);
-      expect(byRoleAndStatus.body.items.map((u: { id: string }) => u.id)).toEqual([officers[2].id]);
+      expect(byRoleAndStatus.body.items.map((u: { id: string }) => u.id)).toEqual([
+        teamLeads[2].id,
+      ]);
 
       const wrong = await admin.get('/api/staff/users').query({ status: 'sleeping' }).expect(400);
       expect(wrong.body.code).toBe('VALIDATION_FAILED');
@@ -596,11 +598,11 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
     it('rejects a second account with the same email, whatever the case', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
-      const existing = await createStaff('OFFICER');
+      const existing = await createStaff('TEAM_LEAD');
       const res = await admin
         .post('/api/staff/users')
         .set(CSRF)
-        .send({ email: existing.email.toUpperCase(), fullName: 'Copy', role: 'OFFICER' })
+        .send({ email: existing.email.toUpperCase(), fullName: 'Copy', role: 'TEAM_LEAD' })
         .expect(400);
       expect(res.body.errors.email).toEqual(['There is already a user with this email address']);
     });
@@ -608,7 +610,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
     it('changes roles and disables accounts, signing them out, with an audit trail', async () => {
       const adminUser = await createStaff('ADMIN');
       const admin = await signIn(adminUser.email);
-      const target = await createStaff('OFFICER');
+      const target = await createStaff('TEAM_LEAD');
       const targetSession = await signIn(target.email);
 
       const promoted = await admin
@@ -636,7 +638,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       });
       expect(audit.map((row) => [row.before, row.after])).toEqual([
         [
-          { fullName: target.fullName, role: 'OFFICER' },
+          { fullName: target.fullName, role: 'TEAM_LEAD' },
           { fullName: 'Promoted Person', role: 'ADMIN' },
         ],
         [{ isActive: true }, { isActive: false }],
@@ -647,7 +649,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
     it('does not let administrators remove their own access', async () => {
       const adminUser = await createStaff('ADMIN');
       const admin = await signIn(adminUser.email);
-      for (const change of [{ role: 'OFFICER' }, { isActive: false }]) {
+      for (const change of [{ role: 'TEAM_LEAD' }, { isActive: false }]) {
         const res = await admin
           .patch(`/api/staff/users/${adminUser.id}`)
           .set(CSRF)
@@ -659,7 +661,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
     it('resets a password: unlocks the account, signs it out, forces a new password', async () => {
       const admin = await signIn((await createStaff('ADMIN')).email);
-      const target = await createStaff('OFFICER');
+      const target = await createStaff('TEAM_LEAD');
       const targetSession = await signIn(target.email);
       await prisma.staffUser.update({
         where: { id: target.id },
@@ -682,7 +684,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('complaints inbox', () => {
     it('finds reports by reference number, words and filters, newest first', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
       const first = await submitComplaint();
       const second = await submitComplaint({
         tipTypeIds: [ids.embezzlement],
@@ -690,7 +692,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         suspectNames: `Kebede ${run}`,
       });
 
-      const byReference = await officer
+      const byReference = await teamLead
         .get('/api/staff/complaints')
         .query({ q: second.referenceNumber.toLowerCase() })
         .expect(200);
@@ -704,7 +706,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         workUnit: { id: ids.humanResources },
       });
 
-      const byWords = await officer
+      const byWords = await teamLead
         .get('/api/staff/complaints')
         .query({ q: `fertilizer ${run}`, pageSize: 100 })
         .expect(200);
@@ -714,7 +716,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         refs.indexOf(first.referenceNumber),
       );
 
-      const bySuspect = await officer
+      const bySuspect = await teamLead
         .get('/api/staff/complaints')
         .query({ q: `kebede ${run}` })
         .expect(200);
@@ -722,7 +724,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         second.referenceNumber,
       ]);
 
-      const filtered = await officer
+      const filtered = await teamLead
         .get('/api/staff/complaints')
         .query({ tipTypeId: ids.embezzlement, workUnitId: ids.humanResources, q: run })
         .expect(200);
@@ -730,13 +732,13 @@ describe('Staff sign-in, users and modules (real database)', () => {
         second.referenceNumber,
       ]);
 
-      await officer.get('/api/staff/complaints').query({ status: 'NOPE' }).expect(400);
-      await officer.get('/api/staff/complaints').query({ pageSize: 500 }).expect(400);
+      await teamLead.get('/api/staff/complaints').query({ status: 'NOPE' }).expect(400);
+      await teamLead.get('/api/staff/complaints').query({ pageSize: 500 }).expect(400);
     });
 
     it('shows the complainant to staff, audits the view, and keeps views out of the history', async () => {
-      const officerUser = await createStaff('OFFICER');
-      const officer = await signIn(officerUser.email);
+      const teamLeadUser = await createStaff('TEAM_LEAD');
+      const teamLead = await signIn(teamLeadUser.email);
       const submitted = await submitComplaint({
         isAnonymous: false,
         complainantName: 'Almaz Tesfaye',
@@ -748,7 +750,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         where: { referenceNumber: submitted.referenceNumber },
       });
 
-      const res = await officer.get(`/api/staff/complaints/${id}`).expect(200);
+      const res = await teamLead.get(`/api/staff/complaints/${id}`).expect(200);
       const detail: StaffComplaintDetail = res.body;
       expect(detail.complainant).toEqual({
         name: 'Almaz Tesfaye',
@@ -773,23 +775,23 @@ describe('Staff sign-in, users and modules (real database)', () => {
         where: { action: 'complaint.viewed', entityId: id },
       });
       expect(views).toHaveLength(1);
-      expect(views[0].actorId).toBe(officerUser.id);
+      expect(views[0].actorId).toBe(teamLeadUser.id);
     });
 
     it('shows no complainant for anonymous complaints', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
       const submitted = await submitComplaint();
       const { id } = await prisma.complaint.findUniqueOrThrow({
         where: { referenceNumber: submitted.referenceNumber },
       });
-      const res = await officer.get(`/api/staff/complaints/${id}`).expect(200);
+      const res = await teamLead.get(`/api/staff/complaints/${id}`).expect(200);
       expect(res.body.complainant).toBeNull();
-      await officer.get(`/api/staff/complaints/${randomUUID()}`).expect(404);
+      await teamLead.get(`/api/staff/complaints/${randomUUID()}`).expect(404);
     });
 
     it('lets staff download evidence as a file, and audits each download', async () => {
-      const officerUser = await createStaff('OFFICER');
-      const officer = await signIn(officerUser.email);
+      const teamLeadUser = await createStaff('TEAM_LEAD');
+      const teamLead = await signIn(teamLeadUser.email);
       const submitted = await submitComplaint({ evidence: 'HAS_EVIDENCE' }, [
         { name: 'ደረሰኝ.pdf', bytes: PDF_BYTES },
       ]);
@@ -797,7 +799,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
         where: { referenceNumber: submitted.referenceNumber },
       });
       const detail: StaffComplaintDetail = (
-        await officer.get(`/api/staff/complaints/${id}`).expect(200)
+        await teamLead.get(`/api/staff/complaints/${id}`).expect(200)
       ).body;
       expect(detail.attachments).toEqual([
         {
@@ -812,7 +814,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       ]);
 
       const url = `/api/staff/complaints/${id}/attachments/${detail.attachments[0].id}`;
-      const file = await officer.get(url).buffer(true).expect(200);
+      const file = await teamLead.get(url).buffer(true).expect(200);
       expect(Buffer.compare(file.body, PDF_BYTES)).toBe(0);
       expect(file.headers['content-type']).toBe('application/pdf');
       expect(file.headers['content-disposition']).toMatch(/^attachment; /);
@@ -822,10 +824,10 @@ describe('Staff sign-in, users and modules (real database)', () => {
         where: { action: 'complaint.attachment_downloaded', entityId: id },
       });
       expect(downloads).toHaveLength(1);
-      expect(downloads[0].actorId).toBe(officerUser.id);
+      expect(downloads[0].actorId).toBe(teamLeadUser.id);
 
       // Another report's file id, or no session: nothing.
-      await officer
+      await teamLead
         .get(`/api/staff/complaints/${randomUUID()}/attachments/${detail.attachments[0].id}`)
         .expect(404);
       await http().get(url).expect(401);
@@ -834,9 +836,9 @@ describe('Staff sign-in, users and modules (real database)', () => {
 
   describe('dashboard', () => {
     it('counts complaints, with today in the 14-day trend', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
       await submitComplaint();
-      const res = await officer.get('/api/staff/dashboard').expect(200);
+      const res = await teamLead.get('/api/staff/dashboard').expect(200);
       const summary: DashboardSummary = res.body;
       const all = await prisma.complaint.count();
 
@@ -875,8 +877,8 @@ describe('Staff sign-in, users and modules (real database)', () => {
       await fileOn(4, {}, { ...confidential });
       await fileOn(-1, {}); // the day before: left out
 
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      const res = await officer
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+      const res = await teamLead
         .get('/api/staff/reports/summary')
         .query({ from: day, to: day })
         .expect(200);
@@ -891,9 +893,9 @@ describe('Staff sign-in, users and modules (real database)', () => {
     });
 
     it('audits each CSV download', async () => {
-      const officerUser = await createStaff('OFFICER');
-      const officer = await signIn(officerUser.email);
-      const res = await officer
+      const teamLeadUser = await createStaff('TEAM_LEAD');
+      const teamLead = await signIn(teamLeadUser.email);
+      const res = await teamLead
         .get('/api/staff/reports/summary.csv')
         .query({ from: day, to: day })
         .expect(200);
@@ -910,19 +912,19 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(res.text).toContain(`,${day},`);
 
       const logged = await prisma.auditLog.findFirstOrThrow({
-        where: { action: 'report.downloaded', actorId: officerUser.id },
+        where: { action: 'report.downloaded', actorId: teamLeadUser.id },
       });
       expect(logged.after).toEqual({ from: day, to: day, filters: {}, format: 'csv' });
     });
 
     it('rejects a period that ends before it starts', async () => {
-      const officer = await signIn((await createStaff('OFFICER')).email);
-      const res = await officer
+      const teamLead = await signIn((await createStaff('TEAM_LEAD')).email);
+      const res = await teamLead
         .get('/api/staff/reports/summary')
         .query({ from: '2026-12-10', to: '2026-12-01' })
         .expect(400);
       expect(res.body.errors.to).toBeDefined();
-      await officer.get('/api/staff/reports/summary').query({ from: 'soon' }).expect(400);
+      await teamLead.get('/api/staff/reports/summary').query({ from: 'soon' }).expect(400);
     });
   });
 

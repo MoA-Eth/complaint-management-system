@@ -69,13 +69,20 @@ npm run dev                   # http://localhost:3010 (proxies /api to the backe
 
 ## Staff accounts
 
-There are three kinds of user:
+Members of the public need no account: they submit complaints and tip-offs and track them with
+their tracking code. Staff accounts have one of these roles:
 
-| Who                  | Account   | Can                                                                        |
-| -------------------- | --------- | -------------------------------------------------------------------------- |
-| Member of the public | None      | Submit complaints and track them with the reference number and code        |
-| Complaints officer   | `OFFICER` | Dashboard, complaints list and case pages                                  |
-| Administrator        | `ADMIN`   | Everything an officer can, plus Settings (users, categories) and audit log |
+| Role           | Code             | Can                                                                    |
+| -------------- | ---------------- | ---------------------------------------------------------------------- |
+| Team lead      | `TEAM_LEAD`      | Registers, rejects, assigns, closes and reopens every case             |
+| Officer        | `CASE_OFFICER`   | Handles the cases assigned to them and proposes a resolution           |
+| Senior manager | `SENIOR_MANAGER` | Makes the final decision on each case; dashboard and reports           |
+| Legal officer  | `LAWYER`         | Sits on case committees and gives a legal opinion                      |
+| Auditor        | `AUDITOR`        | Reads cases (without the reporter) and the audit log; changes nothing  |
+| Administrator  | `ADMIN`          | Everything a team lead can, plus Settings (users, roles) and audit log |
+
+For local demos, `node dist/cli/seed-demo-staff.js` (APP_ENV=dev only) creates one account per role:
+admin@, teamlead@, caseofficer@, seniormanager@, lawyer@ and auditor@demo.local.
 
 Create the first administrator once per installation. The command prints a temporary password,
 which must be changed at first sign-in:

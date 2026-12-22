@@ -1,15 +1,15 @@
 // Staff who handle complaints. Public users (complainants) have no account.
 enum StaffRole {
-  /// Complaint officer: registers, classifies, assigns and closes every complaint.
-  OFFICER
-  /// Everything an officer can do, plus users, settings and the audit log.
+  /// Team lead: registers, classifies, assigns and closes every complaint.
+  TEAM_LEAD
+  /// Everything a team lead can do, plus users, settings and the audit log.
   ADMIN
   /// Investigates the complaints assigned to them, and only those.
-  INVESTIGATOR
+  CASE_OFFICER
   /// Reads every complaint (without the reporter's identity) and the audit log; changes nothing.
   AUDITOR
-  /// Management: dashboard and reports only.
-  VIEWER
+  /// Senior manager: makes the final decision on every case; dashboard and reports.
+  SENIOR_MANAGER
   /// Legal officer: sits on case committees and sees only those cases; never leads an investigation.
   LAWYER
 
@@ -40,7 +40,7 @@ model StaffUser {
   createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions            StaffSession[]
-  /// Investigators belong to a work unit; it limits what they see and handle.
+  /// Case officers belong to a work unit; it limits what they see and handle.
   workUnitId          String?               @map("work_unit_id") @db.Uuid
   workUnit            WorkUnit?             @relation("StaffWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
   assignedComplaints  Complaint[]           @relation("Assignee")
