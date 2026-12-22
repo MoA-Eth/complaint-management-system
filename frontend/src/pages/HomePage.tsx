@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QuickTip } from '@/features/complaints/QuickTip';
+import { KindChoices } from './HomeSections';
 
 /** Small line icons for the three steps. */
 const STEP_ICONS: Record<'step1' | 'step2' | 'step3', ReactNode> = {
@@ -40,8 +41,8 @@ function LineIcon({ children, className = 'size-5' }: { children: ReactNode; cla
 }
 
 /**
- * The one front door: make a complaint, report wrongdoing, or track a report, with a quick
- * anonymous tip beside them. Staff sign in from the header.
+ * The one front door: a complaint (ቅሬታ) or a tip (ጥቆማ), each straight to its form, then checking
+ * the status, with a quick anonymous tip beside them. Staff sign in from the header.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -54,20 +55,14 @@ export function HomePage() {
               {t('home.eyebrow')}
             </p>
             <h1 id="home-title" className="mt-4 text-4xl leading-[1.1] font-bold sm:text-6xl">
-              <span className="block">{t('home.titleLine1')}</span>{' '}
-              <span className="block">{t('home.titleLine2')}</span>
+              {t('home.title')}
             </h1>
             <p className="mt-5 max-w-2xl text-lg text-white/90 sm:text-xl">{t('home.lead')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to="/complaints/new"
-                className={`${heroButton} !text-brand-darker hover:bg-surface-muted bg-white`}
-              >
-                <LineIcon>
-                  <path d="M12 5v14M5 12h14" />
-                </LineIcon>
-                {t('header.report')}
-              </Link>
+            <div className="mt-8">
+              <KindChoices onBrand />
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-white/90">{t('home.trackLead')}</span>
               <Link
                 to="/complaints/track"
                 className={`${heroButton} bg-brand-darker/60 hover:bg-brand-darker/80 !text-white`}

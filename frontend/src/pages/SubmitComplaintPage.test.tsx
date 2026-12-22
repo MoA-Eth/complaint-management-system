@@ -59,7 +59,7 @@ const postedReport = (fetchMock: ReturnType<typeof api>) =>
     fetchMock.mock.calls.findIndex(([, init]) => init?.method === 'POST'),
   );
 
-describe('Report wrongdoing', () => {
+describe('Give a tip', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('needs only the description, and sends it anonymously', async () => {

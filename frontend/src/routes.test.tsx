@@ -10,13 +10,21 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Make a complaint. Follow its progress.',
+        name: 'Complaints and tips',
       }),
     ).toBeInTheDocument();
-    const reportLinks = screen.getAllByRole('link', { name: 'Make a report' });
-    expect(reportLinks.length).toBeGreaterThan(0);
-    for (const link of reportLinks) expect(link).toHaveAttribute('href', '/complaints/new');
-    const trackLinks = screen.getAllByRole('link', { name: 'Track a report' });
+    // The two kinds go straight to their forms, from the cards and from the header.
+    for (const [name, href] of [
+      [/Make a complaint/, '/complaints/new/complaint'],
+      [/Give a tip/, '/complaints/new/tip'],
+    ] as const) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) expect(link).toHaveAttribute('href', href);
+    }
+    const trackLinks = screen.getAllByRole('link', {
+      name: /Check status|Check my complaint or tip/,
+    });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
   });

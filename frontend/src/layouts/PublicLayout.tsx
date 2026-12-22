@@ -33,8 +33,9 @@ function useFullBleed(): boolean {
 /** The header's main links; the one for the page in view gets a light green tint. */
 const NAV = [
   { to: '/', label: 'header.home' },
-  { to: '/complaints/new', label: 'header.report' },
-  { to: '/complaints/track', label: 'home.track' },
+  { to: '/complaints/new/complaint', label: 'header.complaint' },
+  { to: '/complaints/new/tip', label: 'header.tip' },
+  { to: '/complaints/track', label: 'header.track' },
 ] as const;
 
 const navClass =

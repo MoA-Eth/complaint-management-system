@@ -12,12 +12,16 @@ const KIND_ICONS = {
   ),
 };
 
+/** The Amharic names people know, shown on the cards when the page is in another language. */
+const KIND_WORDS = { complaint: 'ቅሬታ', tip: 'ጥቆማ' };
+
 /**
  * The two ways in: a complaint about a service (ቅሬታ) or a whistleblower tip (ጥቆማ). On the
  * green band of the start page, and on the choice page.
  */
 export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const showWord = !i18n.language.startsWith('am');
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {(['complaint', 'tip'] as const).map((kind) => (
@@ -43,6 +47,11 @@ export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
               {KIND_ICONS[kind]}
             </svg>
             <span>
+              {showWord && (
+                <span lang="am" className="text-brand block text-sm font-bold">
+                  {KIND_WORDS[kind]}
+                </span>
+              )}
               <span className="!text-brand-darker block text-xl font-bold group-hover:underline sm:text-2xl">
                 {t(`home.${kind}`)}
               </span>

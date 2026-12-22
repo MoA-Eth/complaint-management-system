@@ -12,7 +12,8 @@ const YEAR = new Date().getFullYear();
 export function PublicFooter() {
   const { t } = useTranslation();
   const links = [
-    { to: '/complaints/new', label: t('header.report') },
+    { to: '/complaints/new/complaint', label: t('home.complaint') },
+    { to: '/complaints/new/tip', label: t('home.tip') },
     { to: '/complaints/track', label: t('home.track') },
   ];
   return (
