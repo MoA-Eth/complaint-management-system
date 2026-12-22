@@ -32,7 +32,8 @@ import { FINISHED, PriorityTag } from '@/features/cases/Priority';
 import { KindTag } from '@/features/cases/KindTag';
 
 /** Table cells, centred on the row as in the design. */
-const cell = tdClass.replace('align-top', 'align-middle');
+const cell = tdClass.replace('align-top', 'align-middle').replace('px-3', 'px-2.5');
+const head = thClass.replace('px-3', 'px-2.5');
 
 const FILTERS = [
   'kind',
@@ -87,9 +88,9 @@ function SlaTarget({ complaint }: { complaint: StaffComplaintListItem }) {
   }
   if (complaint.slaPaused) return <span className="text-ink-muted">{t('priority.paused')}</span>;
   return (
-    <span className="whitespace-nowrap">
-      {formatMediumDate(complaint.dueAt, i18n.language)} ·{' '}
-      {formatTime(complaint.dueAt, i18n.language)}
+    <span className="block whitespace-nowrap">
+      {formatMediumDate(complaint.dueAt, i18n.language)}
+      <span className="text-ink-muted block">{formatTime(complaint.dueAt, i18n.language)}</span>
     </span>
   );
 }
@@ -378,14 +379,13 @@ export function ComplaintsPage() {
               <table className={tableClass}>
                 <thead>
                   <tr>
-                    <th className={thClass}>{t('complaints.reference')}</th>
-                    <th className={thClass}>{t('complaints.subject')}</th>
-                    <th className={thClass}>{t('complaints.channel')}</th>
-                    <th className={thClass}>{t('complaints.workUnit')}</th>
-                    <th className={thClass}>{t('priority.label')}</th>
-                    <th className={thClass}>{t('complaints.status')}</th>
-                    <th className={thClass}>{t('complaints.slaTarget')}</th>
-                    <th className={thClass}>{t('complaints.open')}</th>
+                    <th className={head}>{t('complaints.reference')}</th>
+                    <th className={head}>{t('complaints.subject')}</th>
+                    <th className={head}>{t('complaints.workUnit')}</th>
+                    <th className={head}>{t('priority.label')}</th>
+                    <th className={head}>{t('complaints.status')}</th>
+                    <th className={head}>{t('complaints.slaTarget')}</th>
+                    <th className={head}>{t('complaints.open')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -400,18 +400,18 @@ export function ComplaintsPage() {
                           >
                             {complaint.referenceNumber}
                           </Link>
+                          <span className="text-ink-muted block text-sm">
+                            {t(`channels.${complaint.channel}`)}
+                          </span>
                         </td>
                         <td className={cell}>
                           {/* One line keeps rows short; the full text is on the case page. */}
                           <span
-                            className="line-clamp-1 max-w-[28rem] min-w-48 font-semibold break-words"
+                            className="line-clamp-2 max-w-[20rem] min-w-44 font-semibold break-words 2xl:line-clamp-1 2xl:max-w-[28rem]"
                             title={complaint.summary}
                           >
                             {complaint.summary}
                           </span>
-                        </td>
-                        <td className={`${cell} whitespace-nowrap`}>
-                          {t(`channels.${complaint.channel}`)}
                         </td>
                         <td className={cell}>
                           {complaint.workUnit ? (
@@ -428,7 +428,7 @@ export function ComplaintsPage() {
                           )}
                         </td>
                         <td className={cell}>
-                          <StatusTag status={complaint.status} />
+                          <StatusTag status={complaint.status} wrap />
                         </td>
                         <td className={`${cell} text-sm`}>
                           <SlaTarget complaint={complaint} />

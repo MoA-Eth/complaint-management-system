@@ -496,7 +496,8 @@ export function StaffLayout() {
       {/* Wide screens: fixed side menu */}
       <aside className="bg-nav text-nav-text border-nav-rule hidden w-64 shrink-0 flex-col border-r lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden">
         <BrandStripe />
-        <div className="border-nav-rule border-b px-4 py-4">
+        {/* Stripe (4px) + this (60px) = the 64px top bar, so their bottom lines meet. */}
+        <div className="border-nav-rule flex h-[3.75rem] items-center border-b px-4">
           <Brand role={user.role} onDark />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">

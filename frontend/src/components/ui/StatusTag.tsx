@@ -11,11 +11,12 @@ const tone: Partial<Record<ComplaintStatus, string>> = {
   DUPLICATE: 'bg-surface-muted text-ink',
 };
 
-export function StatusTag({ status }: { status: ComplaintStatus }) {
+/** `wrap` lets a long label break onto two lines, for narrow table columns. */
+export function StatusTag({ status, wrap = false }: { status: ComplaintStatus; wrap?: boolean }) {
   const { t } = useTranslation();
   return (
     <strong
-      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${tone[status] ?? 'bg-[#d2e2f1] text-[#0c2d4a]'}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${wrap ? 'max-w-[10rem] rounded-2xl leading-snug' : 'whitespace-nowrap'} ${tone[status] ?? 'bg-[#d2e2f1] text-[#0c2d4a]'}`}
     >
       {t(`status.${status}`)}
     </strong>
