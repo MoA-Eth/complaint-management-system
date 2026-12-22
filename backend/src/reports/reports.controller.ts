@@ -23,13 +23,16 @@ export class ReportsController {
   ) {}
 
   @Get('summary')
-  @ApiOperation({ summary: 'Complaint counts for a period' })
-  summary(@Query() query: ReportPeriodDto): Promise<ReportSummary> {
-    return this.reports.summary(query);
+  @ApiOperation({ summary: 'Counts for a period, and the cases behind them (basic facts only)' })
+  summary(
+    @Query() query: ReportPeriodDto,
+    @CurrentStaff() staff: StaffPrincipal,
+  ): Promise<ReportSummary> {
+    return this.reports.summary(query, staff);
   }
 
   @Get('summary.csv')
-  @ApiOperation({ summary: 'The same counts as a CSV download. Each download is audited.' })
+  @ApiOperation({ summary: 'The case list as a CSV download. Each download is audited.' })
   @ApiProduces('text/csv')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Cache-Control', 'no-store')
@@ -44,7 +47,7 @@ export class ReportsController {
   }
 
   @Get('summary.xlsx')
-  @ApiOperation({ summary: 'The same counts as an Excel workbook. Each download is audited.' })
+  @ApiOperation({ summary: 'The report as an Excel workbook. Each download is audited.' })
   @ApiProduces(XLSX)
   @Header('Content-Type', XLSX)
   @Header('Cache-Control', 'no-store')
@@ -59,7 +62,7 @@ export class ReportsController {
   }
 
   @Get('summary.pdf')
-  @ApiOperation({ summary: 'The same counts as a one-page PDF. Each download is audited.' })
+  @ApiOperation({ summary: 'The report as a PDF. Each download is audited.' })
   @ApiProduces('application/pdf')
   @Header('Content-Type', 'application/pdf')
   @Header('Cache-Control', 'no-store')
@@ -81,7 +84,7 @@ export class ReportsController {
     res: Response,
     format: 'csv' | 'xlsx' | 'pdf',
   ): Promise<ReportSummary> {
-    const report = await this.reports.summary(query);
+    const report = await this.reports.summary(query, staff);
     await this.audit.record(this.prisma, {
       actorType: 'STAFF',
       actorId: staff.id,

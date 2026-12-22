@@ -615,7 +615,8 @@ export function StaffLayout() {
       </ModalOverlay>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        <div className="mx-auto w-full max-w-[80rem] space-y-3 p-3 sm:space-y-4 sm:p-4">
+        {/* The full width beside the menu, with the same margin on every side. */}
+        <div className="w-full space-y-3 p-3 sm:space-y-4 sm:p-4 lg:p-6">
           <div className="print:hidden">
             <TopBar
               user={user}

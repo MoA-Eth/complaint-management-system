@@ -8,6 +8,8 @@ const summary = {
   filters: [],
   totals: { received: 40, open: 25, resolved: 10, rejected: 5, anonymous: 12, sensitive: 38 },
   averageDaysToClose: 4.5,
+  cases: [],
+  casesTotal: 0,
   generatedAt: '2026-12-19T06:00:00.000Z',
 };
 

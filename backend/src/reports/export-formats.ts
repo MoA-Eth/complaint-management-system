@@ -1,12 +1,17 @@
 import { crc32 } from 'node:zlib';
 
-/** One line of a report: a measure and its value. */
-export type ReportRow = [label: string, value: string | number];
-
+/** A report: a title, a few heading lines, then a table. */
 export interface ReportDocument {
   title: string;
-  rows: ReportRow[];
+  heading: string[];
+  columns: string[];
+  rows: (string | number)[][];
 }
+
+/** "A", "B", ... "Z", "AA": a spreadsheet column letter. */
+const columnLetter = (index: number): string =>
+  (index >= 26 ? columnLetter(Math.floor(index / 26) - 1) : '') +
+  String.fromCharCode(65 + (index % 26));
 
 /** Drops characters XML 1.0 does not allow: controls other than tab, line feed and return. */
 function withoutControls(text: string): string {
@@ -32,17 +37,27 @@ const cell = (ref: string, value: string | number, style = 0) =>
     : `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
 
 /**
- * The report as an Excel workbook (.xlsx): one sheet, a bold header row and two columns. Written
- * by hand (an .xlsx file is a zip of a few XML files) so no spreadsheet library is needed.
+ * The report as an Excel workbook (.xlsx): one sheet with the title and heading lines on top, then
+ * the table with a bold header row. Written by hand (an .xlsx file is a zip of a few XML files)
+ * so no spreadsheet library is needed.
  */
 export function toXlsx(doc: ReportDocument): Buffer {
+  const line = (r: number, values: (string | number)[], style = 0) =>
+    `<row r="${r}">${values.map((v, c) => cell(`${columnLetter(c)}${r}`, v, style)).join('')}</row>`;
+  const top = [doc.title, ...doc.heading];
+  const headerRow = top.length + 2;
   const rows = [
-    `<row r="1">${cell('A1', 'Measure', 1)}${cell('B1', 'Value', 1)}</row>`,
-    ...doc.rows.map(
-      ([label, value], i) =>
-        `<row r="${i + 2}">${cell(`A${i + 2}`, label)}${cell(`B${i + 2}`, value)}</row>`,
-    ),
+    ...top.map((text, i) => line(i + 1, [text], i === 0 ? 1 : 0)),
+    line(headerRow, doc.columns, 1),
+    ...doc.rows.map((values, i) => line(headerRow + 1 + i, values)),
   ];
+  // Wide enough for the longest entry in each column, within reason.
+  const widths = doc.columns.map((name, c) =>
+    Math.min(48, Math.max(10, name.length, ...doc.rows.map((r) => String(r[c] ?? '').length)) + 2),
+  );
+  const cols = widths
+    .map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`)
+    .join('');
   const files: [string, string][] = [
     [
       '[Content_Types].xml',
@@ -93,7 +108,9 @@ export function toXlsx(doc: ReportDocument): Buffer {
       'xl/worksheets/sheet1.xml',
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="44" customWidth="1"/></cols>' +
+        // The header row stays in view while scrolling.
+        `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+        `<cols>${cols}</cols>` +
         `<sheetData>${rows.join('')}</sheetData>` +
         '</worksheet>',
     ],
@@ -162,36 +179,82 @@ const pdfText = (text: string) =>
     .replaceAll(')', '\\)');
 
 /**
- * The report as a one-page A4 PDF: a title, then the measures and values in two columns. Written
- * by hand with the built-in Helvetica font, so no PDF library is needed.
+ * The report as a landscape A4 PDF: the title and heading lines, then the table, over as many
+ * pages as it needs, with the header row repeated on each. Written by hand with the built-in
+ * Helvetica font, so no PDF library is needed.
  */
 export function toPdf(doc: ReportDocument): Buffer {
-  const lines: string[] = [];
-  const text = (font: 'F1' | 'F2', size: number, x: number, y: number, value: string) =>
-    lines.push(`BT /${font} ${size} Tf ${x} ${y} Td (${pdfText(value)}) Tj ET`);
-  let y = 780;
-  text('F2', 18, 56, y, doc.title);
-  y -= 34;
-  text('F2', 11, 56, y, 'Measure');
-  text('F2', 11, 300, y, 'Value');
-  lines.push(`0.6 w 56 ${y - 6} m 539 ${y - 6} l S`);
-  y -= 24;
-  for (const [label, value] of doc.rows) {
-    text('F1', 11, 56, y, label.slice(0, 44));
-    text('F1', 11, 300, y, String(value).slice(0, 48));
-    y -= 20;
-  }
-  const content = lines.join('\n');
+  const WIDTH = 842;
+  const HEIGHT = 595;
+  const LEFT = 36;
+  const RIGHT = WIDTH - 36;
+  const ROW = 15;
+  const SIZE = 8.5;
+  // Column widths in points, shared out by how long each column's entries are.
+  const weights = doc.columns.map((name, c) =>
+    Math.min(40, Math.max(name.length, ...doc.rows.map((r) => String(r[c] ?? '').length), 6)),
+  );
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const xs: number[] = [];
+  weights.reduce((x, w) => (xs.push(x), x + ((RIGHT - LEFT) * w) / total), LEFT);
+  // Roughly how many characters fit in a column at this font size.
+  const fits = (c: number) =>
+    Math.max(4, Math.floor(((c + 1 < xs.length ? xs[c + 1] : RIGHT) - xs[c] - 6) / (SIZE * 0.5)));
+  const clip = (value: string | number, c: number) => {
+    const text = String(value);
+    return text.length > fits(c) ? `${text.slice(0, fits(c) - 3)}...` : text;
+  };
 
+  const pages: string[][] = [];
+  let lines: string[] = [];
+  let y = HEIGHT - 44;
+  const text = (font: 'F1' | 'F2', size: number, x: number, at: number, value: string) =>
+    lines.push(`BT /${font} ${size} Tf ${x.toFixed(1)} ${at} Td (${pdfText(value)}) Tj ET`);
+  const header = () => {
+    doc.columns.forEach((name, c) => text('F2', SIZE, xs[c], y, name));
+    lines.push(`0.6 w ${LEFT} ${y - 5} m ${RIGHT} ${y - 5} l S`);
+    y -= ROW + 2;
+  };
+
+  text('F2', 16, LEFT, y, doc.title);
+  y -= 22;
+  for (const line of doc.heading) {
+    text('F1', 10, LEFT, y, line);
+    y -= 14;
+  }
+  y -= 10;
+  header();
+  for (const row of doc.rows) {
+    if (y < 40) {
+      pages.push(lines);
+      lines = [];
+      y = HEIGHT - 44;
+      header();
+    }
+    row.forEach((value, c) => text('F1', SIZE, xs[c], y, clip(value, c)));
+    y -= ROW;
+  }
+  if (doc.rows.length === 0)
+    text('F1', 10, LEFT, y, 'No cases match this period and these filters.');
+  pages.push(lines);
+
+  // Objects: 1 catalog, 2 page list, 3 and 4 fonts, then a page and its content for each page.
+  const pageIds = pages.map((_, i) => 5 + i * 2);
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ' +
-      '/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
   ];
+  pages.forEach((page, i) => {
+    const footer = `BT /F1 8 Tf ${RIGHT - 60} 20 Td (${pdfText(`Page ${i + 1} of ${pages.length}`)}) Tj ET`;
+    const content = [...page, footer].join('\n');
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDTH} ${HEIGHT}] ` +
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageIds[i] + 1} 0 R >>`,
+      `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
+    );
+  });
   let body = '%PDF-1.4\n';
   const offsets: number[] = [];
   objects.forEach((object, i) => {

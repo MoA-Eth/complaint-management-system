@@ -442,7 +442,7 @@
     "officer": "Assigned to",
     "filtered": "Counts for complaints matching these filters.",
     "filteredBy": "Filtered by {{filters}}",
-    "description": "Counts of complaints received in a period. Reports never include names or phone numbers.",
+    "description": "Complaints and tips received in a period: the totals, and a list of the cases. Reports never include names, phone numbers or descriptions.",
     "period": "Period",
     "presets": "Quick periods",
     "thisMonth": "This month",
@@ -467,18 +467,20 @@
     "percentOfReceived": "{{percent}}% of received",
     "print": "Print",
     "downloadNote": "Downloads are recorded in the audit log.",
-    "tableTitle": "What the download contains",
-    "tableLead": "Check the period and filters before you download. Filters you chose are marked; the rest include everything.",
-    "measure": "Measure",
-    "value": "Value",
-    "selection": "Selection",
-    "results": "Results",
     "all": "All",
-    "filteredTag": "Filtered",
     "downloadAs": {
       "xlsx": "Download Excel",
       "csv": "Download CSV",
       "pdf": "Download PDF"
+    },
+    "casesTitle": "Cases",
+    "casesLead": "Every case received in the period that matches the filters, newest first. The downloads contain this list.",
+    "casesNewest": "The newest {{shown}} of {{total}} cases, newest first. The downloads contain this list; choose a shorter period to see all.",
+    "noCases": "No cases match this period and these filters.",
+    "otherType": "Other",
+    "columns": {
+      "reference": "Reference",
+      "received": "Received"
     }
   },
   "committee": {

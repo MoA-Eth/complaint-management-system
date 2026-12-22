@@ -901,8 +901,13 @@ describe('Staff sign-in, users and modules (real database)', () => {
       expect(res.get('Content-Disposition')).toBe(
         `attachment; filename="complaints-summary-${day}-to-${day}.csv"`,
       );
-      expect(res.text.startsWith('\uFEFFMeasure,Value')).toBe(true);
-      expect(res.text).toContain(`Period from,${day}`);
+      // The case list: a header row, then one row per case received that day.
+      expect(
+        res.text.startsWith(
+          '\uFEFFReference,Received,Kind,Type,Department,Status,Priority,Assigned to,Channel',
+        ),
+      ).toBe(true);
+      expect(res.text).toContain(`,${day},`);
 
       const logged = await prisma.auditLog.findFirstOrThrow({
         where: { action: 'report.downloaded', actorId: officerUser.id },

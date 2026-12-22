@@ -100,7 +100,25 @@ export interface ReportSummary {
     sensitive: number;
   };
   averageDaysToClose: number | null;
+  /** The cases behind the counts, newest first (up to 2,000), only those the person may open. */
+  cases: ReportCase[];
+  casesTotal: number;
   generatedAt: string;
+}
+
+/** One case in a report: basic facts only, never names, phone numbers or descriptions. */
+export interface ReportCase {
+  id: string;
+  referenceNumber: string;
+  receivedAt: string;
+  kind: ReportKind;
+  types: LocalizedName[];
+  otherType: boolean;
+  department: LocalizedName | null;
+  status: ComplaintStatus;
+  priority: Priority | null;
+  assignee: string | null;
+  channel: Channel;
 }
 
 export function useReportSummary(

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
@@ -13,23 +13,18 @@ import {
   useAssignees,
   useReportSummary,
   type ReportFilters,
+  type ReportSummary,
 } from '@/api/staff';
+import { KindTag } from '@/features/cases/KindTag';
 import { ResultBar } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { localized } from '@/lib/format';
 import { StatTile } from '@/components/staff/charts';
-import {
-  DateInput,
-  PageHeader,
-  SmallButton,
-  Tag,
-  tdClass,
-  thClass,
-} from '@/components/staff/controls';
+import { DateInput, PageHeader, SmallButton, tdClass, thClass } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { toast } from '@/components/staff/Toasts';
 import { errorMessage } from '@/lib/errors';
-import { formatCalendarDate, formatDateTime, formatNumber } from '@/lib/format';
+import { formatCalendarDate, formatDateTime, formatMediumDate, formatNumber } from '@/lib/format';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -345,38 +340,7 @@ export function ReportsPage() {
               }
             />
           </div>
-          <ReportTable
-            selection={[
-              [t('reports.from'), formatCalendarDate(data.from, i18n.language), false],
-              [t('reports.to'), formatCalendarDate(data.to, i18n.language), false],
-              ...toolbarFilters.map((menu, i): [string, string, boolean] => {
-                const chosen = data.filters.find((f) => f.key === REPORT_FILTERS[i]);
-                return [
-                  menu.label,
-                  chosen ? shownValue(chosen.key, chosen.value, chosen.label) : t('reports.all'),
-                  Boolean(chosen),
-                ];
-              }),
-            ]}
-            results={[
-              [t('reports.received'), formatNumber(data.totals.received, i18n.language)],
-              [t('kindsPlural.COMPLAINT'), formatNumber(data.totals.complaints, i18n.language)],
-              [t('kindsPlural.TIP'), formatNumber(data.totals.tips, i18n.language)],
-              [t('reports.open'), formatNumber(data.totals.open, i18n.language)],
-              [t('reports.resolved'), formatNumber(data.totals.resolved, i18n.language)],
-              [t('reports.rejected'), formatNumber(data.totals.rejected, i18n.language)],
-              [t('reports.anonymous'), formatNumber(data.totals.anonymous, i18n.language)],
-              [t('reports.sensitive'), formatNumber(data.totals.sensitive, i18n.language)],
-              [
-                t('reports.averageDays'),
-                data.averageDaysToClose === null
-                  ? t('reports.notYet')
-                  : t('reports.days', {
-                      days: formatNumber(data.averageDaysToClose, i18n.language),
-                    }),
-              ],
-            ]}
-          />
+          <CaseTable data={data} />
           <p className="text-ink-muted mt-4 text-sm print:hidden">{t('reports.downloadNote')}</p>
         </section>
       )}
@@ -385,72 +349,86 @@ export function ReportsPage() {
 }
 
 /**
- * The report as the download lays it out: what was chosen (every filter, "All" where none), then
- * the counts. Chosen filters are marked so people can check them before downloading.
+ * The cases behind the counts, one row each with basic columns: the same list the downloads
+ * contain. Never names, phone numbers or descriptions.
  */
-function ReportTable({
-  selection,
-  results,
-}: {
-  selection: [label: string, value: string, filtered: boolean][];
-  results: [label: string, value: string][];
-}) {
-  const { t } = useTranslation();
-  const group = (title: string) => (
-    <tr>
-      <th colSpan={2} scope="colgroup" className={`${thClass} bg-surface-muted text-left`}>
-        {title}
-      </th>
-    </tr>
-  );
+function CaseTable({ data }: { data: ReportSummary }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  const columns = [
+    t('reports.columns.reference'),
+    t('reports.columns.received'),
+    t('complaints.kind'),
+    t('complaints.tipType'),
+    t('reports.department'),
+    t('complaints.status'),
+    t('priority.label'),
+    t('reports.officer'),
+    t('complaints.channel'),
+  ];
   return (
-    <section aria-labelledby="report-table" className="mt-8">
-      <h3 id="report-table" className="text-lg font-semibold">
-        {t('reports.tableTitle')}
+    <section aria-labelledby="report-cases" className="mt-8">
+      <h3 id="report-cases" className="text-lg font-semibold">
+        {t('reports.casesTitle')}
       </h3>
-      <p className="text-ink-muted mt-1 text-base print:hidden">{t('reports.tableLead')}</p>
-      <div className="mt-3 overflow-x-auto">
-        <table
-          aria-labelledby="report-table"
-          className="w-full max-w-3xl min-w-[18rem] border-collapse text-base"
-        >
-          <thead>
-            <tr>
-              <th scope="col" className={`${thClass} text-left`}>
-                {t('reports.measure')}
-              </th>
-              <th scope="col" className={`${thClass} text-left`}>
-                {t('reports.value')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {group(t('reports.selection'))}
-            {selection.map(([label, value, filtered]) => (
-              <tr key={label} className={filtered ? 'bg-[#eef4fb]' : undefined}>
-                <th scope="row" className={`${tdClass} text-left font-normal`}>
-                  {label}
-                </th>
-                <td className={tdClass}>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className={filtered ? 'font-semibold' : 'text-ink-muted'}>{value}</span>
-                    {filtered && <Tag tone="info">{t('reports.filteredTag')}</Tag>}
-                  </span>
-                </td>
+      <p className="text-ink-muted mt-1 text-base">
+        {data.cases.length < data.casesTotal
+          ? t('reports.casesNewest', {
+              shown: formatNumber(data.cases.length, language),
+              total: formatNumber(data.casesTotal, language),
+            })
+          : t('reports.casesLead')}
+      </p>
+      {data.cases.length === 0 ? (
+        <p className="mt-3">{t('reports.noCases')}</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          <table
+            aria-labelledby="report-cases"
+            className="w-full min-w-[56rem] border-collapse text-base"
+          >
+            <thead>
+              <tr>
+                {columns.map((name) => (
+                  <th key={name} scope="col" className={`${thClass} text-left`}>
+                    {name}
+                  </th>
+                ))}
               </tr>
-            ))}
-            {group(t('reports.results'))}
-            {results.map(([label, value]) => (
-              <tr key={label}>
-                <th scope="row" className={`${tdClass} text-left font-normal`}>
-                  {label}
-                </th>
-                <td className={`${tdClass} font-semibold tabular-nums`}>{value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {data.cases.map((item) => (
+                <tr key={item.id}>
+                  <th scope="row" className={`${tdClass} text-left font-normal whitespace-nowrap`}>
+                    <Link to={`/app/complaints/${item.id}`}>{item.referenceNumber}</Link>
+                  </th>
+                  <td className={`${tdClass} whitespace-nowrap`}>
+                    {formatMediumDate(item.receivedAt, language)}
+                  </td>
+                  <td className={tdClass}>
+                    <KindTag kind={item.kind} />
+                  </td>
+                  <td className={tdClass}>
+                    {[
+                      ...item.types.map((type) => localized(type, language)),
+                      ...(item.otherType ? [t('reports.otherType')] : []),
+                    ].join(', ') || '–'}
+                  </td>
+                  <td className={tdClass}>
+                    {item.department ? localized(item.department, language) : '–'}
+                  </td>
+                  <td className={tdClass}>{t(`status.${item.status}`)}</td>
+                  <td className={tdClass}>
+                    {item.priority ? t(`priority.${item.priority}`) : '–'}
+                  </td>
+                  <td className={tdClass}>{item.assignee ?? '–'}</td>
+                  <td className={tdClass}>{t(`channels.${item.channel}`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

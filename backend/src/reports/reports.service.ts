@@ -1,11 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import type { ComplaintStatus, Prisma, ReportKind } from '../../generated/prisma/index.js';
-import { addisDayStart, DAY_MS } from '../common/addis-time.js';
+import type {
+  ComplaintChannel,
+  ComplaintStatus,
+  Prisma,
+  Priority,
+  ReportKind,
+} from '../../generated/prisma/index.js';
+import type { StaffPrincipal } from '../auth/auth.decorators.js';
+import type { LocalizedName } from '../categories/categories.service.js';
+import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { validationFailed } from '../common/validation.js';
 import { FINISHED_STATUSES } from '../complaints/sla.js';
+import { caseScope } from '../complaints/staff-complaints.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { toPdf, toXlsx, type ReportDocument, type ReportRow } from './export-formats.js';
+import { toPdf, toXlsx, type ReportDocument } from './export-formats.js';
 import { REPORT_FILTERS, type ReportPeriodDto } from './report-period.dto.js';
+
+/** Most cases listed in one report, newest first; the counts always cover every case. */
+export const MAX_REPORT_CASES = 2000;
 
 /** Longest period one report may cover. */
 export const MAX_REPORT_DAYS = 3 * 366;
@@ -16,6 +28,67 @@ const KIND_NAMES: Record<ReportKind, string> = {
   COMPLAINT: 'Complaints',
   TIP: 'Whistleblower tips',
 };
+
+const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Complaint', TIP: 'Tip' };
+
+const STATUS_NAMES: Record<ComplaintStatus, string> = {
+  SUBMITTED: 'Received',
+  REGISTERED: 'Registered',
+  UNDER_REVIEW: 'Being reviewed',
+  ASSIGNED: 'Assigned',
+  UNDER_INVESTIGATION: 'Being investigated',
+  AWAITING_INFORMATION: 'Awaiting information',
+  RESOLUTION_PROPOSED: 'Being finalised',
+  AWAITING_DECISION: 'Awaiting decision',
+  DECISION_MADE: 'Decision made',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+  ESCALATED: 'Escalated',
+  REOPENED: 'Reopened',
+  REJECTED: 'Not accepted',
+  WITHDRAWN: 'Withdrawn',
+  DUPLICATE: 'Duplicate',
+  REFERRED: 'Referred',
+  APPEALED: 'Under appeal',
+};
+
+const PRIORITY_NAMES: Record<Priority, string> = {
+  CRITICAL: 'Critical',
+  HIGH: 'High',
+  MEDIUM: 'Medium',
+  LOW: 'Low',
+};
+
+const CHANNEL_NAMES: Record<ComplaintChannel, string> = { WEB: 'Website', SMS: 'SMS' };
+
+/** The columns of the case list, the same in every download format. */
+const CASE_COLUMNS = [
+  'Reference',
+  'Received',
+  'Kind',
+  'Type',
+  'Department',
+  'Status',
+  'Priority',
+  'Assigned to',
+  'Channel',
+];
+
+/** One case in the report: basic facts only, never names, phone numbers or descriptions. */
+export interface ReportCase {
+  id: string;
+  referenceNumber: string;
+  receivedAt: string;
+  kind: ReportKind;
+  /** The categories chosen; "other" when the reporter described their own. */
+  types: LocalizedName[];
+  otherType: boolean;
+  department: LocalizedName | null;
+  status: ComplaintStatus;
+  priority: Priority | null;
+  assignee: string | null;
+  channel: ComplaintChannel;
+}
 
 const FILTER_NAMES: Record<(typeof REPORT_FILTERS)[number], string> = {
   kind: 'Kind of report',
@@ -28,8 +101,8 @@ const FILTER_NAMES: Record<(typeof REPORT_FILTERS)[number], string> = {
 };
 
 /**
- * Counts for complaints received in a period. Counts only: no names, phone numbers or free text,
- * so a report can be downloaded and shared.
+ * Counts for complaints and tips received in a period, and the cases behind them. Basic facts
+ * only: no names, phone numbers or free text, so a report can be downloaded and shared.
  */
 export interface ReportSummary {
   from: string;
@@ -56,6 +129,12 @@ export interface ReportSummary {
    * status change, so a resolved complaint later edited counts to that change. Null if none.
    */
   averageDaysToClose: number | null;
+  /**
+   * The cases behind the counts, newest first, up to MAX_REPORT_CASES, and only those the
+   * person may open. casesTotal says how many of those there are in all.
+   */
+  cases: ReportCase[];
+  casesTotal: number;
   generatedAt: string;
 }
 
@@ -63,7 +142,11 @@ export interface ReportSummary {
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async summary(query: ReportPeriodDto, now = new Date()): Promise<ReportSummary> {
+  async summary(
+    query: ReportPeriodDto,
+    actor: StaffPrincipal,
+    now = new Date(),
+  ): Promise<ReportSummary> {
     const { from, to } = query;
     const start = addisDayStart(from);
     const end = new Date(addisDayStart(to).getTime() + DAY_MS);
@@ -94,6 +177,8 @@ export class ReportsService {
       anonymous,
       sensitive,
       closedCases,
+      cases,
+      casesTotal,
     ] = await Promise.all([
       count({}),
       count({ kind: 'COMPLAINT' }),
@@ -113,6 +198,25 @@ export class ReportsService {
         where: { AND: [inPeriod, { status: { in: RESOLVED } }] },
         select: { receivedAt: true, statusChangedAt: true },
       }),
+      this.prisma.complaint.findMany({
+        where: { AND: [inPeriod, caseScope(actor)] },
+        orderBy: [{ receivedAt: 'desc' }, { referenceNumber: 'desc' }],
+        take: MAX_REPORT_CASES,
+        select: {
+          id: true,
+          referenceNumber: true,
+          receivedAt: true,
+          kind: true,
+          otherTipType: true,
+          status: true,
+          priority: true,
+          channel: true,
+          tipTypes: { select: { category: { select: { nameEn: true, nameAm: true } } } },
+          workUnit: { select: { nameEn: true, nameAm: true } },
+          assignee: { select: { fullName: true } },
+        },
+      }),
+      this.prisma.complaint.count({ where: { AND: [inPeriod, caseScope(actor)] } }),
     ]);
 
     const averageDays =
@@ -130,6 +234,20 @@ export class ReportsService {
       filters: await this.filterLabels(query),
       totals: { received, complaints, tips, open, resolved, rejected, anonymous, sensitive },
       averageDaysToClose: averageDays == null ? null : Math.round(averageDays * 10) / 10,
+      cases: cases.map((row) => ({
+        id: row.id,
+        referenceNumber: row.referenceNumber,
+        receivedAt: row.receivedAt.toISOString(),
+        kind: row.kind,
+        types: row.tipTypes.map(({ category }) => ({ en: category.nameEn, am: category.nameAm })),
+        otherType: Boolean(row.otherTipType),
+        department: row.workUnit ? { en: row.workUnit.nameEn, am: row.workUnit.nameAm } : null,
+        status: row.status,
+        priority: row.priority,
+        assignee: row.assignee?.fullName ?? null,
+        channel: row.channel,
+      })),
+      casesTotal,
       generatedAt: now.toISOString(),
     };
   }
@@ -165,28 +283,45 @@ export class ReportsService {
     });
   }
 
-  /** The summary as measure and value rows, the same in every download format. */
+  /**
+   * The report as every download lays it out: a short heading (the period, only the filters
+   * chosen, the totals in one line), then one row per case with basic columns.
+   */
   static document(report: ReportSummary): ReportDocument {
-    const rows: ReportRow[] = [
-      ['Period from', report.from],
-      ['Period to', report.to],
-      // Every filter, "All" where none was chosen, so the file always says what it covers.
-      ...REPORT_FILTERS.map((key): [string, string] => [
-        FILTER_NAMES[key],
-        report.filters.find((filter) => filter.key === key)?.label ?? 'All',
-      ]),
-      ['Received', report.totals.received],
-      ['Complaints', report.totals.complaints],
-      ['Whistleblower tips', report.totals.tips],
-      ['Still open', report.totals.open],
-      ['Resolved or closed', report.totals.resolved],
-      ['Rejected', report.totals.rejected],
-      ['Anonymous', report.totals.anonymous],
-      ['Sensitive categories', report.totals.sensitive],
-      ['Average days to close', report.averageDaysToClose ?? ''],
-      ['Generated at (UTC)', report.generatedAt],
+    const { totals } = report;
+    const chosen = report.filters.map((filter) => `${FILTER_NAMES[filter.key]}: ${filter.label}`);
+    const heading = [
+      `Period: ${report.from} to ${report.to}`,
+      ...(chosen.length > 0 ? [`Filtered by ${chosen.join('; ')}`] : []),
+      [
+        `${totals.received} received`,
+        `${totals.complaints} complaints`,
+        `${totals.tips} tips`,
+        `${totals.open} open`,
+        `${totals.resolved} resolved or closed`,
+        `${totals.rejected} rejected`,
+      ].join(' · '),
+      ...(report.averageDaysToClose === null
+        ? []
+        : [`Average days to close: ${report.averageDaysToClose}`]),
+      ...(report.cases.length < report.casesTotal
+        ? [`Listing the newest ${report.cases.length} of ${report.casesTotal} cases.`]
+        : []),
+      `Generated at ${report.generatedAt} (UTC)`,
     ];
-    return { title: 'Complaints summary', rows };
+    const rows = report.cases.map((item) => [
+      item.referenceNumber,
+      // The day in Addis Ababa, like the period.
+      addisDate(new Date(item.receivedAt)),
+      KIND_NAME[item.kind],
+      [...item.types.map((type) => type.en), ...(item.otherType ? ['Other'] : [])].join(', '),
+      item.department?.en ?? '',
+      STATUS_NAMES[item.status],
+      item.priority ? PRIORITY_NAMES[item.priority] : '',
+      item.assignee ?? '',
+      CHANNEL_NAMES[item.channel],
+    ]);
+    return { title: 'Complaints and tips', heading, columns: CASE_COLUMNS, rows };
   }
 
   static toXlsx(report: ReportSummary): Buffer {
@@ -197,17 +332,14 @@ export class ReportsService {
     return toPdf(ReportsService.document(report));
   }
 
-  /** The summary as CSV (UTF-8 with a byte-order mark, so Excel reads it correctly). */
+  /** The case list as CSV (UTF-8 with a byte-order mark, so Excel reads it correctly). */
   static toCsv(report: ReportSummary): string {
-    const { rows } = ReportsService.document(report);
+    const { columns, rows } = ReportsService.document(report);
     const cell = (value: string | number) => {
       const text = String(value);
       return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
-    return (
-      '﻿' +
-      ['Measure,Value', ...rows.map(([k, v]) => `${cell(k)},${cell(v)}`)].join('\r\n') +
-      '\r\n'
-    );
+    const line = (values: (string | number)[]) => values.map(cell).join(',');
+    return '\uFEFF' + [line(columns), ...rows.map(line)].join('\r\n') + '\r\n';
   }
 }
