@@ -122,15 +122,6 @@ describe('dashboard', () => {
     expect(within(open!).getByText('5 due this week')).toBeInTheDocument();
     expect(screen.getByText('90%')).toBeInTheDocument();
     expect(screen.getByText('30 anonymous (25% of all).')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Asking for or accepting a bribe' })).toHaveAttribute(
-      'href',
-      '/complaints?tipTypeId=tip-bribery',
-    );
-    expect(screen.getByRole('link', { name: 'Finance and Procurement' })).toHaveAttribute(
-      'href',
-      '/complaints?workUnitId=wu-finance',
-    );
-    expect(screen.getByText('Other (described by the reporter)')).toBeInTheDocument();
 
     await user.click(screen.getByText('Show the figures as a table'));
     const table = screen.getByRole('table');

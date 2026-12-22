@@ -13,7 +13,7 @@ import {
 import { ResultBar } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { useListParams } from '@/features/lists/useListParams';
-import { ChannelShare, MeterList, MonthlyTrend, StatTile } from '@/components/staff/charts';
+import { ChannelShare, MonthlyTrend, StatTile } from '@/components/staff/charts';
 import { Icon } from '@/components/staff/Icon';
 import { PageHeader, Tag } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
@@ -132,9 +132,8 @@ export function DashboardPage() {
   const me = useMe();
   const user = me.data?.user;
   const role = user?.role;
-  // Executives see figures only; links into the complaints list would lead them to "no access".
+  // Executives see figures only: the cases needing attention would lead them to "no access".
   const canOpenCases = role !== undefined && CASE_READERS.includes(role);
-  const caseLink = (to: string | undefined) => (canOpenCases ? to : undefined);
   const list = useListParams(FILTERS);
   const dashboard = useDashboard(
     Object.fromEntries(FILTERS.map((key) => [key, list.filter(key)])),
@@ -337,77 +336,6 @@ export function DashboardPage() {
           </div>
 
           {canOpenCases && <NeedsAttention />}
-
-          <h2 className="pt-2 text-lg font-bold">{t('dashboard.moreFigures')}</h2>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <MeterList
-              title={t('dashboard.byPriority')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byPriority.map((row) => ({
-                key: row.priority ?? 'none',
-                label: row.priority ? t(`priority.${row.priority}`) : t('dashboard.notRegistered'),
-                count: row.count,
-                to: caseLink(
-                  row.priority
-                    ? `/complaints?priority=${row.priority}`
-                    : '/complaints?status=SUBMITTED',
-                ),
-              }))}
-            />
-            <MeterList
-              title={t('dashboard.byStatus')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byStatus.map((row) => ({
-                key: row.status,
-                label: t(`status.${row.status}`),
-                count: row.count,
-                to: caseLink(`/complaints?status=${row.status}`),
-              }))}
-            />
-            <MeterList
-              title={t('dashboard.byTipType')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byTipType.map((row) => ({
-                key: row.categoryId ?? 'other',
-                label: row.name ? localized(row.name, i18n.language) : t('dashboard.otherOnly'),
-                count: row.count,
-                to: caseLink(
-                  row.categoryId ? `/complaints?tipTypeId=${row.categoryId}` : undefined,
-                ),
-              }))}
-            />
-            <MeterList
-              title={t('dashboard.byWorkUnit')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byWorkUnit.map((row) => ({
-                key: row.workUnitId,
-                label: localized(row.name, i18n.language),
-                count: row.count,
-                to: caseLink(`/complaints?workUnitId=${row.workUnitId}`),
-              }))}
-            />
-            <MeterList
-              title={t('dashboard.byKind')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byKind.map((row) => ({
-                key: row.kind,
-                label: t(`kindsPlural.${row.kind}`),
-                count: row.count,
-                to: caseLink(`/complaints?kind=${row.kind}`),
-              }))}
-            />
-            <MeterList
-              title={t('dashboard.byChannel')}
-              emptyLabel={t('dashboard.none')}
-              rows={dashboard.data.byChannel.map((row) => ({
-                key: row.channel,
-                label: t(`channels.${row.channel}`),
-                count: row.count,
-                to: caseLink(`/complaints?channel=${row.channel}`),
-              }))}
-            />
-          </div>
         </div>
       )}
     </>

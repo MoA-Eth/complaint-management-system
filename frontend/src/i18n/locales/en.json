@@ -784,8 +784,7 @@
     "channelFooter": "Web and SMS feed the same case queue.",
     "anonymousShare": "{{count}} anonymous ({{percent}}% of all).",
     "viewQueue": "View case queue",
-    "dueSoonTag": "Due soon",
-    "moreFigures": "More figures"
+    "dueSoonTag": "Due soon"
   },
   "channels": {
     "WEB": "Website",
