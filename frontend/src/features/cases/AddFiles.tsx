@@ -8,7 +8,7 @@ import { FileUpload } from '@/components/ui/FileUpload';
 import { errorMessage, fieldErrorsFor } from '@/lib/errors';
 
 /** Files the investigator (or an officer) adds while working the case. Only staff see them. */
-export function AddFiles({ complaintId }: { complaintId: string }) {
+export function AddFiles({ complaintId, label }: { complaintId: string; label?: string }) {
   const { t } = useTranslation();
   const add = useAddFiles(complaintId);
   const limits = useUploadLimits();
@@ -38,7 +38,7 @@ export function AddFiles({ complaintId }: { complaintId: string }) {
     <form noValidate onSubmit={onSubmit} className="mt-4">
       <FileUpload
         id="case-files"
-        label={t('caseView.addFiles')}
+        label={label ?? t('caseView.addFiles')}
         hint={t('caseView.addFilesHint', limitsText(limits))}
         files={files}
         onChange={setFiles}

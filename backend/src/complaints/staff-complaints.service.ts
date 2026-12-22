@@ -123,8 +123,6 @@ export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
 const OPINION_STATUSES: ComplaintStatus[] = [
   'ASSIGNED',
   'UNDER_INVESTIGATION',
-  'AWAITING_INFORMATION',
-  'RESOLUTION_PROPOSED',
   'AWAITING_DECISION',
   'REOPENED',
 ];
@@ -407,7 +405,8 @@ export class StaffComplaintsService {
         author: personRef(note.author),
         createdAt: note.createdAt.toISOString(),
       })),
-      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+      infoRequest:
+        complaint.status === 'UNDER_INVESTIGATION' ? complaint.infoRequest : null,
       replies: complaint.replies.map((reply) => ({
         id: reply.id,
         question: reply.question,
@@ -429,7 +428,10 @@ export class StaffComplaintsService {
         opinionAt: member.opinionAt?.toISOString() ?? null,
       })),
       isCommitteeMember,
-      canGiveOpinion: isCommitteeMember && OPINION_STATUSES.includes(complaint.status),
+      canGiveOpinion:
+        (isCommitteeMember ||
+          (complaint.assigneeId === actor.id && complaint.members.length > 0)) &&
+        OPINION_STATUSES.includes(complaint.status),
       canReissueTrackingCode: CASE_MANAGERS.includes(actor.role),
       canSetPriority:
         CASE_MANAGERS.includes(actor.role) &&
@@ -960,15 +962,17 @@ export class StaffComplaintsService {
         status: true,
         referenceNumber: true,
         assigneeId: true,
+        _count: { select: { members: true } },
         members: { where: { staffId: actor.id } },
       },
     });
     if (!complaint) throw notFound();
     const member = complaint.members[0];
-    if (!member) {
+    const isChairman = complaint.assigneeId === actor.id && complaint._count.members > 0;
+    if (!member && !isChairman) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'Only committee members give an opinion on this case.',
+        message: 'Only the committee chairman or committee members give an opinion on this case.',
       });
     }
     if (!OPINION_STATUSES.includes(complaint.status)) {
@@ -981,10 +985,23 @@ export class StaffComplaintsService {
       throw validationFailed({ note: ['Give the reason'] });
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.complaintMember.update({
-        where: { complaintId_staffId: { complaintId: id, staffId: actor.id } },
-        data: { opinion: dto.opinion, opinionNote: dto.note ?? null, opinionAt: new Date() },
-      });
+      if (!member) {
+        await tx.complaintMember.create({
+          data: {
+            complaintId: id,
+            staffId: actor.id,
+            addedById: actor.id,
+            opinion: dto.opinion,
+            opinionNote: dto.note ?? null,
+            opinionAt: new Date(),
+          },
+        });
+      } else {
+        await tx.complaintMember.update({
+          where: { complaintId_staffId: { complaintId: id, staffId: actor.id } },
+          data: { opinion: dto.opinion, opinionNote: dto.note ?? null, opinionAt: new Date() },
+        });
+      }
       await this.audit.record(tx, {
         actorType: 'STAFF',
         actorId: actor.id,

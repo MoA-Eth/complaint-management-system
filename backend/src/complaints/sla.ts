@@ -2,12 +2,11 @@ import type { ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
 
 /** Statuses where the case is finished, so its target date no longer applies. */
 export const FINISHED_STATUSES: ComplaintStatus[] = [
-  'RESOLVED',
+  'CLOSED',
   'REFERRED',
   'CLOSED',
   'REJECTED',
-  'DUPLICATE',
-  'WITHDRAWN',
+  'REJECTED',
 ];
 
 /** Past its target date, still open, and not paused waiting for information. */

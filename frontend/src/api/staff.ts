@@ -225,6 +225,7 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
+  'submit_for_decision',
   'forward',
   'decide',
   'resolve',
@@ -480,7 +481,36 @@ export function useCaseAction(id: string) {
   return useMutation({
     mutationFn: (body: CaseActionBody) =>
       api.post<{ status: string }>(`/staff/complaints/${encodeURIComponent(id)}/actions`, body),
-    onSettled: () => client.invalidateQueries({ queryKey: ['staff'] }),
+    onSuccess: async (result) => {
+      const now = new Date().toISOString();
+      client.setQueryData(['staff', 'complaint', id], (old: StaffComplaintDetail | undefined) =>
+        old
+          ? { ...old, status: result.status as StaffComplaintDetail['status'], statusChangedAt: now }
+          : old,
+      );
+      client.setQueriesData(
+        { queryKey: ['staff', 'complaints'] },
+        (old: Page<StaffComplaintListItem> | undefined) =>
+          old
+            ? {
+                ...old,
+                items: old.items.map((complaint) =>
+                  complaint.id === id
+                    ? {
+                        ...complaint,
+                        status: result.status as ComplaintStatus,
+                        statusChangedAt: now,
+                      }
+                    : complaint,
+                ),
+              }
+            : old,
+      );
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['staff', 'complaint', id], refetchType: 'active' }),
+        client.invalidateQueries({ queryKey: ['staff', 'complaints'], refetchType: 'active' }),
+      ]);
+    },
   });
 }
 
@@ -493,7 +523,8 @@ export function useAddFiles(id: string) {
       for (const file of files) form.append('files', file);
       return api.postForm<void>(`/staff/complaints/${encodeURIComponent(id)}/attachments`, form);
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['staff', 'complaint', id] }),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: ['staff', 'complaint', id], refetchType: 'active' }),
   });
 }
 

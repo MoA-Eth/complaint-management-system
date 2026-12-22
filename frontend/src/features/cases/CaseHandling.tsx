@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/api/auth';
+import { limitsText, useUploadLimits } from '@/api/complaints';
 import { ApiError } from '@/api/client';
 import {
   CASE_ACTIONS,
   DECISION_ACTIONS,
   DECISION_OUTCOMES,
+  useAddFiles,
   useAddNote,
   useAssignees,
   useCaseAction,
@@ -26,6 +28,7 @@ import { SmallButton, Tag } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
+import { FileUpload } from '@/components/ui/FileUpload';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
@@ -622,7 +625,11 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           <dt className="text-ink-muted text-sm">
             {complaint.committee.length > 0 ? t('committee.lead') : t('caseView.assignee')}
           </dt>
-          <dd>{complaint.assignee?.name ?? t('caseView.notAssigned')}</dd>
+          <dd>
+            {complaint.committee.length > 0
+              ? t('committee.complaintCommittee')
+              : (complaint.assignee?.name ?? t('caseView.notAssigned'))}
+          </dd>
         </div>
         {complaint.committee.length > 0 && (
           <div>
@@ -777,7 +784,6 @@ const REWORK_STATUSES = new Set<string>([
   'REOPENED',
   'ASSIGNED',
   'UNDER_INVESTIGATION',
-  'AWAITING_INFORMATION',
 ]);
 
 /** The findings and the response, once proposed. Internal findings are labelled as such. */
@@ -982,6 +988,154 @@ export function CommitteeOpinionForm({ complaint }: { complaint: StaffComplaintD
         />
         <SmallButton type="submit" variant="primary" isDisabled={give.isPending}>
           {mine?.opinion ? t('committee.update') : t('committee.submit')}
+        </SmallButton>
+      </form>
+    </section>
+  );
+}
+
+export function InvestigatorInformation({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t } = useTranslation();
+  const meId = useMe().data?.user.id;
+  const mine = complaint.committee.find((member) => member.id === meId);
+  const give = useGiveOpinion(complaint.id);
+  const addFiles = useAddFiles(complaint.id);
+  const addNote = useAddNote(complaint.id);
+  const submitForDecision = useCaseAction(complaint.id);
+  const limits = useUploadLimits();
+  const [opinion, setOpinion] = useState<Opinion | null>(mine?.opinion ?? null);
+  const [opinionNote, setOpinionNote] = useState(mine?.opinionNote ?? '');
+  const [files, setFiles] = useState<File[]>([]);
+  const [body, setBody] = useState('');
+  const [informationSaved, setInformationSaved] = useState(
+    complaint.canGiveOpinion && Boolean(mine?.opinion),
+  );
+  const [errors, setErrors] = useState<{ opinion?: string; opinionNote?: string; files?: string; body?: string }>({});
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const found: typeof errors = {};
+    if (complaint.canGiveOpinion) {
+      if (!opinion) found.opinion = t('committee.opinionError');
+      if (opinion && opinion !== 'AGREE' && !opinionNote.trim()) {
+        found.opinionNote = t('committee.reasonError');
+      }
+    }
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    try {
+      if (complaint.canGiveOpinion && opinion) {
+        await give.mutateAsync({ opinion, note: opinionNote.trim() || undefined });
+      }
+      if (complaint.canAddFiles && files.length > 0) {
+        await addFiles.mutateAsync(files);
+      }
+      if (complaint.canAddNote && body.trim()) {
+        await addNote.mutateAsync(body.trim());
+      }
+      const isAssignedInvestigator = complaint.assignee?.id === meId;
+      if (
+        isAssignedInvestigator &&
+        ['ASSIGNED', 'UNDER_INVESTIGATION', 'REOPENED'].includes(complaint.status)
+      ) {
+        await submitForDecision.mutateAsync({ action: 'submit_for_decision' });
+      }
+      setFiles([]);
+      setBody('');
+      setInformationSaved(true);
+      toast.success(t('caseView.investigatorInformationSaved'));
+    } catch (failed) {
+      setErrors({
+        files: files.length > 0 ? fieldErrorsFor(failed, { files: 'files' }).byField.files : undefined,
+        body: body.trim() ? fieldErrorsFor(failed, { body: 'body' }).byField.body : undefined,
+      });
+    }
+  };
+
+  if (!complaint.canGiveOpinion && !complaint.canAddFiles && !complaint.canAddNote) return null;
+
+  const isPending = give.isPending || addFiles.isPending || addNote.isPending || submitForDecision.isPending;
+  const hasChanges =
+    (complaint.canGiveOpinion && opinion !== null) ||
+    (complaint.canAddFiles && files.length > 0) ||
+    (complaint.canAddNote && body.trim().length > 0);
+
+  return (
+    <section
+      aria-labelledby="investigator-information"
+      className="border-line-soft rounded-[var(--radius-card)] border p-4"
+    >
+      <h2 id="investigator-information" className="mb-4 text-lg font-bold">
+        {t('caseView.investigatorInformation')}
+      </h2>
+      <form noValidate onSubmit={onSubmit}>
+        {complaint.canGiveOpinion && (
+          <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
+            <h3 className="mb-3 font-bold">{t('committee.yourOpinion')}</h3>
+            <RadioGroup
+              id="investigator-opinion"
+              label={t('committee.opinionLabel')}
+              labelSize="normal"
+              options={OPINIONS.map((value) => ({ value, label: t(`committee.opinion.${value}`) }))}
+              value={opinion}
+              onChange={(value) => setOpinion(OPINIONS.find((item) => item === value) ?? null)}
+              error={errors.opinion}
+            />
+            <TextField
+              id="investigator-opinion-note"
+              label={t('committee.reason')}
+              hint={t('committee.reasonHint')}
+              optional={opinion === 'AGREE'}
+              value={opinionNote}
+              onChange={setOpinionNote}
+              multiline
+              rows={3}
+              maxLength={2000}
+              error={errors.opinionNote}
+            />
+          </div>
+        )}
+
+        {complaint.canAddFiles && (
+          <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
+            <FileUpload
+              id="investigator-files"
+              label={
+                complaint.committee.length > 0 && complaint.assignee?.id === meId
+                  ? t('caseView.addCommitteeFiles')
+                  : t('caseView.addFiles')
+              }
+              hint={t('caseView.addFilesHint', limitsText(limits))}
+              files={files}
+              onChange={setFiles}
+              accept={limits.extensions.join(',')}
+              maxFiles={limits.files}
+              error={errors.files}
+            />
+          </div>
+        )}
+
+        {complaint.canAddNote && (
+          <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
+            <h3 className="mb-3 font-bold">{t('caseView.notes')}</h3>
+            <TextField
+              id="investigator-note"
+              label={t('caseView.addNote')}
+              value={body}
+              onChange={setBody}
+              multiline
+              rows={3}
+              maxLength={4000}
+              error={errors.body}
+            />
+          </div>
+        )}
+
+        <SmallButton type="submit" variant="primary" isDisabled={isPending || !hasChanges}>
+          {informationSaved
+            ? t('caseView.updateInvestigatorInformation')
+            : t('caseView.saveInvestigatorInformation')}
         </SmallButton>
       </form>
     </section>
