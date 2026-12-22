@@ -168,6 +168,12 @@ export class SmppLink implements OnModuleInit, OnApplicationBootstrap, OnModuleD
       );
     });
 
+    // The SMS centre's own "are you there?" check. Unanswered, it takes the link for dead and
+    // stops passing on messages from phones, while still accepting ours.
+    session.on('enquire_link', (pdu: Pdu) => {
+      session.send(pdu.response());
+    });
+
     session.on('unbind', (pdu: Pdu) => {
       session.send(pdu.response());
       session.close();
