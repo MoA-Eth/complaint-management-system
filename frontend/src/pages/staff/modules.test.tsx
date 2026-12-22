@@ -66,7 +66,7 @@ const adminWorkUnits = [
 ];
 
 describe('dashboard', () => {
-  it('leads with open complaints and offers the trend as a table', async () => {
+  it('shows the key figures and offers the monthly trend as a table', async () => {
     mockApi({
       'GET /api/auth/me': ok(officer),
       'GET /api/staff/dashboard': ok({
@@ -80,7 +80,13 @@ describe('dashboard', () => {
           closed: 33,
           escalated: 1,
           appealed: 0,
+          dueSoon: 5,
         },
+        sla: { met: 9, missed: 1, compliance: 90 },
+        perMonth: [
+          { month: '2026-11', received: 10, closed: 4 },
+          { month: '2026-12', received: 6, closed: 2 },
+        ],
         byPriority: [],
         byStatus: [{ status: 'SUBMITTED', count: 87 }],
         byChannel: [{ channel: 'WEB', count: 120 }],
@@ -111,9 +117,11 @@ describe('dashboard', () => {
     });
     const { user } = renderRoute('/dashboard');
 
-    const hero = (await screen.findByText('Open complaints')).parentElement;
-    expect(within(hero!).getByText('87')).toBeInTheDocument();
-    expect(screen.getByText('25% of all')).toBeInTheDocument();
+    const open = (await screen.findByText('Open cases')).parentElement;
+    expect(within(open!).getByText('87')).toBeInTheDocument();
+    expect(within(open!).getByText('5 due this week')).toBeInTheDocument();
+    expect(screen.getByText('90%')).toBeInTheDocument();
+    expect(screen.getByText('30 anonymous (25% of all).')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Asking for or accepting a bribe' })).toHaveAttribute(
       'href',
       '/complaints?tipTypeId=tip-bribery',
@@ -126,7 +134,7 @@ describe('dashboard', () => {
 
     await user.click(screen.getByText('Show the figures as a table'));
     const table = screen.getByRole('table');
-    expect(within(table).getByRole('row', { name: 'Friday 18 December 6' })).toBeVisible();
+    expect(within(table).getByRole('row', { name: 'December 2026 6 2' })).toBeVisible();
   });
 });
 

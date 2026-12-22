@@ -39,7 +39,7 @@ import { ComplainantUpdates } from './complainant-updates.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
 import { generateTrackingCode, hashTrackingCode, trackingLookup } from './tracking-code.js';
-import { FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
+import { dueSoonWhere, FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
   allowedActions,
@@ -259,6 +259,7 @@ export class StaffComplaintsService {
     if (query.responsibleUnitId) filters.responsibleUnitId = query.responsibleUnitId;
     if (query.priority) filters.priority = query.priority;
     if (query.due === 'overdue') Object.assign(filters, overdueWhere(new Date()));
+    if (query.due === 'soon') Object.assign(filters, dueSoonWhere(new Date()));
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.complaint.count({ where }),

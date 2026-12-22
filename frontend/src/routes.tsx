@@ -1,4 +1,4 @@
-import { redirect, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { StaffLanguage } from '@/layouts/StaffLanguage';
 import { HomePage } from '@/pages/HomePage';
@@ -170,12 +170,5 @@ export const routes: RouteObject[] = [
         ],
       },
     ],
-  },
-  // The workspace used to live under /app: old links and bookmarks move to the new addresses.
-  { path: '/app', loader: () => redirect('/dashboard') },
-  {
-    path: '/app/*',
-    loader: ({ request, params }) =>
-      redirect(`/${params['*'] ?? ''}${new URL(request.url).search}`),
   },
 ];

@@ -77,11 +77,14 @@ export class ListComplaintsDto extends PageQueryDto {
   @IsEnum(Priority)
   priority?: Priority;
 
-  @ApiPropertyOptional({ enum: ['overdue'], description: 'Only cases past their target date' })
+  @ApiPropertyOptional({
+    enum: ['overdue', 'soon'],
+    description: 'Only cases past their target date, or due within the next 7 days',
+  })
   @IsOptional()
   @Transform(trimOrUndefined)
-  @IsIn(['overdue'])
-  due?: 'overdue';
+  @IsIn(['overdue', 'soon'])
+  due?: 'overdue' | 'soon';
 
   @ApiPropertyOptional({ description: 'Received on or after this day (YYYY-MM-DD, Addis Ababa)' })
   @IsOptional()

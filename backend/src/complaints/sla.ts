@@ -29,3 +29,20 @@ export const overdueWhere = (now: Date): Prisma.ComplaintWhereInput => ({
   slaPausedAt: null,
   status: { notIn: FINISHED_STATUSES },
 });
+
+/** "Due soon" looks this far ahead. */
+export const DUE_SOON_DAYS = 7;
+
+/** Open, its clock running, and due within the next week: not overdue yet. */
+export const dueSoonWhere = (now: Date): Prisma.ComplaintWhereInput => ({
+  dueAt: { gte: now, lt: new Date(now.getTime() + DUE_SOON_DAYS * 86_400_000) },
+  slaPausedAt: null,
+  status: { notIn: FINISHED_STATUSES },
+});
+
+/** When a finished case finished: resolved, closed, or otherwise its last status change. */
+export const finishedAt = (complaint: {
+  resolvedAt: Date | null;
+  closedAt: Date | null;
+  statusChangedAt: Date;
+}): Date => complaint.resolvedAt ?? complaint.closedAt ?? complaint.statusChangedAt;

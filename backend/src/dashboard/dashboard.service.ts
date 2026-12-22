@@ -8,12 +8,14 @@ import type {
 } from '../../generated/prisma/index.js';
 import type { LocalizedName } from '../categories/categories.service.js';
 import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
-import { FINISHED_STATUSES, overdueWhere } from '../complaints/sla.js';
+import { dueSoonWhere, finishedAt, FINISHED_STATUSES, overdueWhere } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { DashboardQueryDto } from './dashboard-query.dto.js';
 
 /** Days shown in the "received per day" chart, ending today. */
 export const TREND_DAYS = 14;
+/** Months shown in the "received and closed" chart, ending with this one. */
+export const TREND_MONTHS = 6;
 
 export interface DashboardSummary {
   totals: {
@@ -30,7 +32,16 @@ export interface DashboardSummary {
     escalated: number;
     /** Cases whose complainant appealed the outcome, waiting for an answer. */
     appealed: number;
+    /** Open cases due within the next 7 days, not overdue yet. */
+    dueSoon: number;
   };
+  /**
+   * Finished cases that had a target date: finished by it (met) or after it (missed).
+   * compliance is the percentage met, or null when there are none yet.
+   */
+  sla: { met: number; missed: number; compliance: number | null };
+  /** Received and finished per month (Addis Ababa calendar, "YYYY-MM"), oldest first. */
+  perMonth: { month: string; received: number; closed: number }[];
   /** Open cases by priority; null for those not registered yet. */
   byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
@@ -69,20 +80,67 @@ export class DashboardService {
     const todayStart = addisDayStart(today);
     const weekStart = new Date(todayStart.getTime() - 6 * DAY_MS);
     const trendStart = new Date(todayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
+    const months = lastMonths(today, TREND_MONTHS);
+    const monthsStart = addisDayStart(`${months[0]}-01`);
 
-    const [all, open, receivedToday, receivedLast7Days, anonymous, overdue, escalated, appealed] =
-      await Promise.all([
-        this.prisma.complaint.count({ where: base }),
-        this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
-        this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
-        this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
-        this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
-        this.prisma.complaint.count({ where: and(overdueWhere(now)) }),
-        this.prisma.complaint.count({
-          where: and({ status: { notIn: FINISHED_STATUSES }, escalatedAt: { not: null } }),
+    const [
+      all,
+      open,
+      receivedToday,
+      receivedLast7Days,
+      anonymous,
+      overdue,
+      escalated,
+      appealed,
+      dueSoon,
+    ] = await Promise.all([
+      this.prisma.complaint.count({ where: base }),
+      this.prisma.complaint.count({ where: and({ status: { notIn: FINISHED_STATUSES } }) }),
+      this.prisma.complaint.count({ where: and({ receivedAt: { gte: todayStart } }) }),
+      this.prisma.complaint.count({ where: and({ receivedAt: { gte: weekStart } }) }),
+      this.prisma.complaint.count({ where: and({ isAnonymous: true }) }),
+      this.prisma.complaint.count({ where: and(overdueWhere(now)) }),
+      this.prisma.complaint.count({
+        where: and({ status: { notIn: FINISHED_STATUSES }, escalatedAt: { not: null } }),
+      }),
+      this.prisma.complaint.count({ where: and({ status: 'APPEALED' }) }),
+      this.prisma.complaint.count({ where: and(dueSoonWhere(now)) }),
+    ]);
+
+    // Finished cases' times, for the SLA figure and the monthly chart. Only three dates per case.
+    const finishedTimes = { resolvedAt: true, closedAt: true, statusChangedAt: true } as const;
+    const [timed, recentlyReceived, recentlyFinished] = await Promise.all([
+      this.prisma.complaint.findMany({
+        where: and({ status: { in: FINISHED_STATUSES }, dueAt: { not: null } }),
+        select: { dueAt: true, ...finishedTimes },
+      }),
+      this.prisma.complaint.findMany({
+        where: and({ receivedAt: { gte: monthsStart } }),
+        select: { receivedAt: true },
+      }),
+      this.prisma.complaint.findMany({
+        where: and({
+          status: { in: FINISHED_STATUSES },
+          OR: [
+            { resolvedAt: { gte: monthsStart } },
+            { closedAt: { gte: monthsStart } },
+            { statusChangedAt: { gte: monthsStart } },
+          ],
         }),
-        this.prisma.complaint.count({ where: and({ status: 'APPEALED' }) }),
-      ]);
+        select: finishedTimes,
+      }),
+    ]);
+    const met = timed.filter((row) => row.dueAt && finishedAt(row) <= row.dueAt).length;
+    const missed = timed.length - met;
+    const receivedByMonth = countBy(
+      recentlyReceived.map((row) => addisDate(row.receivedAt).slice(0, 7)),
+    );
+    const closedByMonth = countBy(
+      recentlyFinished
+        .map((row) => finishedAt(row))
+        .filter((at) => at >= monthsStart)
+        .map((at) => addisDate(at).slice(0, 7)),
+    );
     const byPriority = await this.prisma.complaint.groupBy({
       by: ['priority'],
       where: and({ status: { notIn: FINISHED_STATUSES } }),
@@ -163,7 +221,18 @@ export class DashboardService {
         closed: all - open,
         escalated,
         appealed,
+        dueSoon,
       },
+      sla: {
+        met,
+        missed,
+        compliance: timed.length > 0 ? Math.round((met / timed.length) * 100) : null,
+      },
+      perMonth: months.map((month) => ({
+        month,
+        received: receivedByMonth.get(month) ?? 0,
+        closed: closedByMonth.get(month) ?? 0,
+      })),
       byPriority: byPriority
         .map((row) => ({ priority: row.priority, count: row._count._all }))
         .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)),
@@ -212,4 +281,19 @@ function whereFor(filters: DashboardQueryDto): Prisma.ComplaintWhereInput {
   if (filters.kind) where.kind = filters.kind;
   if (filters.tipTypeId) where.tipTypes = { some: { categoryId: filters.tipTypeId } };
   return where;
+}
+
+const countBy = (keys: string[]) => {
+  const counts = new Map<string, number>();
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+};
+
+/** The last n months ("YYYY-MM") ending with the month of this Addis Ababa day, oldest first. */
+function lastMonths(today: string, n: number): string[] {
+  const [year, month] = today.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(year, month - 1 - (n - 1 - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  });
 }

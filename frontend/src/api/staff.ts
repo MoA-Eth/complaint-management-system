@@ -30,7 +30,13 @@ export interface DashboardSummary {
     appealed: number;
     /** Open cases escalated for being overdue. */
     escalated: number;
+    /** Open cases due within the next 7 days, not overdue yet. */
+    dueSoon: number;
   };
+  /** Finished cases with a target date: finished by it (met) or after it; % met, or null. */
+  sla: { met: number; missed: number; compliance: number | null };
+  /** Received and finished per month ("YYYY-MM"), oldest first, ending this month. */
+  perMonth: { month: string; received: number; closed: number }[];
   /** Open cases by priority; null for those not registered yet. */
   byPriority: { priority: Priority | null; count: number }[];
   byStatus: { status: ComplaintStatus; count: number }[];
