@@ -20,6 +20,7 @@ import {
   tableClass,
   tdClass,
   thClass,
+  Panel,
 } from '@/components/staff/controls';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
@@ -227,25 +228,29 @@ export function ServiceLevelsPage() {
         description={t('serviceLevels.lead')}
       />
 
-      <section aria-labelledby="targets" className="mb-10">
-        <h2 id="targets" className="mb-1 text-lg font-bold">
-          {t('serviceLevels.targetsTitle')}
-        </h2>
-        <p className="text-ink-muted mb-4 max-w-3xl">{t('serviceLevels.targetsLead')}</p>
-        {levels.isPending && <p>{t('common.loading')}</p>}
-        {levels.isError && (
-          <QueryError error={levels.error} onRetry={() => void levels.refetch()} />
-        )}
-        {levels.data && <TargetsForm levels={levels.data} />}
-      </section>
+      <Panel>
+        <section aria-labelledby="targets">
+          <h2 id="targets" className="mb-1 text-lg font-bold">
+            {t('serviceLevels.targetsTitle')}
+          </h2>
+          <p className="text-ink-muted mb-4 max-w-3xl">{t('serviceLevels.targetsLead')}</p>
+          {levels.isPending && <p>{t('common.loading')}</p>}
+          {levels.isError && (
+            <QueryError error={levels.error} onRetry={() => void levels.refetch()} />
+          )}
+          {levels.data && <TargetsForm levels={levels.data} />}
+        </section>
+      </Panel>
 
-      <section aria-labelledby="holidays">
-        <h2 id="holidays" className="mb-1 text-lg font-bold">
-          {t('serviceLevels.holidaysTitle')}
-        </h2>
-        <p className="text-ink-muted mb-4 max-w-3xl">{t('serviceLevels.holidaysLead')}</p>
-        <Holidays />
-      </section>
+      <Panel>
+        <section aria-labelledby="holidays">
+          <h2 id="holidays" className="mb-1 text-lg font-bold">
+            {t('serviceLevels.holidaysTitle')}
+          </h2>
+          <p className="text-ink-muted mb-4 max-w-3xl">{t('serviceLevels.holidaysLead')}</p>
+          <Holidays />
+        </section>
+      </Panel>
     </>
   );
 }

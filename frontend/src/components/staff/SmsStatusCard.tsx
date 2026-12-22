@@ -69,7 +69,7 @@ export function SmsStatusCard() {
   return (
     <section
       aria-labelledby="sms-status"
-      className="border-line mt-6 rounded-[var(--radius-card)] border p-4 sm:p-5"
+      className="bg-surface border-line mt-6 rounded-[var(--radius-card)] border p-4 sm:p-5"
     >
       <h2 id="sms-status" className="flex items-center gap-2 text-lg font-bold">
         <Icon name="phone" />

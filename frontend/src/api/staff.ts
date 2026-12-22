@@ -408,6 +408,7 @@ export const NOTIFICATION_KINDS = [
   'COMMITTEE_ADDED',
   'OPINION_GIVEN',
   'APPEAL_RECEIVED',
+  'CASE_ASSIGNED',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

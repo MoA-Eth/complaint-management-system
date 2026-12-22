@@ -564,7 +564,7 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
   return (
     <section
       aria-labelledby="case-handling"
-      className="border-line-soft rounded-[var(--radius-card)] border p-4"
+      className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
       {actions.length > 0 ? (
         <div className="mb-4 flex flex-wrap gap-2">
@@ -714,7 +714,7 @@ export function CaseAppeal({ complaint }: { complaint: StaffComplaintDetail }) {
   return (
     <section
       aria-labelledby="case-appeal"
-      className={`mb-8 rounded-[var(--radius-card)] border p-4 ${waiting ? 'border-error' : 'border-line-soft'}`}
+      className={`bg-surface mb-8 rounded-[var(--radius-card)] border p-4 ${waiting ? 'border-error' : 'border-line-soft'}`}
     >
       <h2 id="case-appeal" className="text-lg font-bold">
         {t('caseView.appeal')}
@@ -792,7 +792,7 @@ export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail 
   return (
     <section aria-labelledby="case-resolution" className="mb-8">
       {complaint.decision && (
-        <div className="border-line-soft mb-6 rounded-[var(--radius-card)] border p-4">
+        <div className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-4">
           <h2 className="mb-2 text-lg font-bold">{t('decision.title')}</h2>
           <DecisionDetails decision={complaint.decision} />
         </div>
@@ -955,7 +955,7 @@ export function CommitteeOpinionForm({ complaint }: { complaint: StaffComplaintD
   return (
     <section
       aria-labelledby="committee-opinion"
-      className="border-line-soft mb-8 rounded-[var(--radius-card)] border p-4"
+      className="bg-surface border-line-soft mb-8 rounded-[var(--radius-card)] border p-4"
     >
       <h2 id="committee-opinion" className="mb-1 text-lg font-bold">
         {t('committee.yourOpinion')}
@@ -1068,7 +1068,7 @@ export function InvestigatorInformation({ complaint }: { complaint: StaffComplai
   return (
     <section
       aria-labelledby="investigator-information"
-      className="border-line-soft rounded-[var(--radius-card)] border p-4"
+      className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
       <h2 id="investigator-information" className="mb-4 text-lg font-bold">
         {t('caseView.investigatorInformation')}

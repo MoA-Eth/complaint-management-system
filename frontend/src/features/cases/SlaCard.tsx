@@ -39,7 +39,7 @@ export function SlaCard({ complaint }: { complaint: StaffComplaintDetail }) {
   return (
     <section
       aria-labelledby="case-sla"
-      className="border-line-soft rounded-[var(--radius-card)] border p-4"
+      className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 id="case-sla" className="text-lg font-bold">

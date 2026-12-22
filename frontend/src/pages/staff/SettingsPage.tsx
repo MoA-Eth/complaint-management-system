@@ -33,7 +33,7 @@ export function SettingsPage() {
         {AVAILABLE.map((section) => (
           <li
             key={section.key}
-            className="border-line hover:border-brand rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5"
+            className="bg-surface border-line hover:border-brand rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5"
           >
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <Icon name={section.icon} />

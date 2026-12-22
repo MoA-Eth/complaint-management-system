@@ -48,7 +48,7 @@ function historyLabel(t: TFunction, entry: HistoryEntry): string {
 }
 
 /** A bordered box, like the cards in the side column. */
-const card = 'border-line-soft rounded-[var(--radius-card)] border p-4';
+const card = 'bg-surface border-line-soft rounded-[var(--radius-card)] border p-4';
 
 /** A tab: slate text, a brand-coloured underline when chosen. */
 const tabClass =
@@ -213,7 +213,7 @@ export function ComplaintDetailPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6">
+        <div className="bg-surface border-line-soft min-w-0 space-y-6 rounded-[var(--radius-card)] border p-4 sm:p-6">
           {/* What was reported comes first; the work on it follows. */}
           <section aria-labelledby="case-summary" className={card}>
             <h2 id="case-summary" className="mb-2 text-lg font-bold">

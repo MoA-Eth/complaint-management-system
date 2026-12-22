@@ -85,6 +85,11 @@ export class NotificationsService {
     return users.map((user) => user.id);
   }
 
+  /** Team leads and senior managers, who follow every case from submission and assignment. */
+  async leaders(tx: Tx): Promise<string[]> {
+    return [...(await this.caseManagers(tx)), ...(await this.executives(tx))];
+  }
+
   /** This person's notifications newer than the given one (or time), oldest first. */
   async since(recipientId: string, after: Date): Promise<StaffNotification[]> {
     const rows = await this.prisma.notification.findMany({

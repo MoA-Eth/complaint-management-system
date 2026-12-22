@@ -1,6 +1,6 @@
 // In-system notifications for staff (BRD section 12, FR-015 web half). One row per recipient.
 enum NotificationKind {
-  /// A complaint came in through the public portal (to complaint officers).
+  /// A complaint came in, on the web or by SMS (to team leads and senior managers).
   NEW_COMPLAINT
   /// A case was assigned to you.
   ASSIGNED
@@ -30,6 +30,8 @@ enum NotificationKind {
   OPINION_GIVEN
   /// The complainant appealed the outcome (to complaint officers).
   APPEAL_RECEIVED
+  /// A case was assigned to someone (to team leads and senior managers).
+  CASE_ASSIGNED
 
   @@map("notification_kind")
 }

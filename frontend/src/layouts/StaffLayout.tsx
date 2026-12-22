@@ -1,18 +1,15 @@
 import { CompactFieldsContext } from '@/components/ui/fieldSize';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
   Dialog,
-  Input,
-  Label,
   Menu,
   MenuItem,
   MenuTrigger,
   Modal,
   ModalOverlay,
   Popover,
-  SearchField,
 } from 'react-aria-components';
 import { NotificationBell } from '@/components/staff/NotificationBell';
 import { useLiveNotifications } from '@/features/notifications/useLiveNotifications';
@@ -21,15 +18,14 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import { useLogout, useMe, type StaffRole, type StaffUser } from '@/api/auth';
 import { useAwaitingDecisionCount, useResetRequestCount } from '@/api/staff';
 import { IconButton, SmallButton } from '@/components/staff/controls';
-import { fieldStates } from '@/components/ui/fieldStyles';
 import { Icon, type IconName } from '@/components/staff/Icon';
-import { ToolbarSlotContext } from '@/features/lists/PageToolbar';
 import {
   ADMIN_ROLES,
   can,
   CASE_READERS,
   EXECUTIVES,
   hasCommitteeMenu,
+  homeFor,
   ownCasesOnly,
 } from '@/features/staff/permissions';
 import { isRecord } from '@/lib/guards';
@@ -269,17 +265,17 @@ function SideNav({ user, onNavigate }: { user: StaffUser; onNavigate?: () => voi
           </>
         )}
       </nav>
-      <div className="border-nav-rule border-t p-3">
-        <UserMenu user={user} onNavigate={onNavigate} />
+      <div className="p-3">
+        <div className="bg-nav-active/40 rounded-[5px] px-3 py-2.5">
+          <p className="text-nav-strong flex items-center gap-2 text-sm font-semibold">
+            <Icon name="lock" className="size-4 shrink-0" />
+            {t(`roles.${user.role}`)}
+          </p>
+          <p className="text-nav-muted mt-0.5 truncate text-xs">{user.fullName}</p>
+        </div>
       </div>
     </div>
   );
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
-  return letters.map((part) => part.charAt(0).toUpperCase()).join('');
 }
 
 /** The service name, and under it the signed-in person's role, so each role sees where it is. */
@@ -347,10 +343,17 @@ function Breadcrumbs({ user }: { user: StaffUser }) {
   if (crumbs.length === 0) return null;
   return (
     <nav aria-label={t('staffNav.breadcrumb')} className="min-w-0">
-      <ol className="flex flex-wrap items-center gap-x-1.5 text-sm">
-        {crumbs.map((crumb, i) => (
-          <li key={crumb.label} className="flex items-center gap-1.5">
-            {i > 0 && <Icon name="chevronRight" className="text-ink-muted size-3.5" />}
+      <ol className="flex flex-wrap items-center gap-x-2 text-sm">
+        <li className="flex items-center gap-2">
+          <Link to={homeFor(user)} className="!text-ink-muted hover:!text-ink">
+            {t('staffNav.staffWorkspace')}
+          </Link>
+        </li>
+        {crumbs.map((crumb) => (
+          <li key={crumb.label} className="flex items-center gap-2">
+            <span aria-hidden className="text-ink-muted">
+              /
+            </span>
             {crumb.to ? (
               <Link to={crumb.to} className="!text-ink-muted hover:!text-ink">
                 {crumb.label}
@@ -367,41 +370,6 @@ function Breadcrumbs({ user }: { user: StaffUser }) {
   );
 }
 
-/**
- * Search complaints from any staff page: Enter opens the inbox with that search. List pages put
- * their own search and filters here instead (PageToolbar).
- */
-function QuickSearch() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [value, setValue] = useState('');
-  return (
-    <SearchField
-      value={value}
-      onChange={setValue}
-      onSubmit={(typed) => {
-        const query = typed.trim();
-        if (!query) return;
-        setValue('');
-        void navigate(`/complaints?q=${encodeURIComponent(query)}`);
-      }}
-      className="max-w-3xl min-w-0 flex-1"
-    >
-      <Label className="sr-only">{t('staffNav.quickSearch')}</Label>
-      <div className="relative">
-        <Icon
-          name="search"
-          className="text-ink-muted pointer-events-none absolute top-2.5 left-3 size-5"
-        />
-        <Input
-          placeholder={t('staffNav.quickSearchPlaceholder')}
-          className={`block h-10 w-full pr-3 pl-10 text-base ${fieldStates(false)} [&::-webkit-search-cancel-button]:hidden`}
-        />
-      </div>
-    </SearchField>
-  );
-}
-
 const menuItemClass =
   'text-ink data-[focused]:bg-ghost-hover flex cursor-default items-center gap-2.5 px-3 py-2 text-sm outline-none';
 
@@ -409,7 +377,7 @@ const menuItemClass =
  * The signed-in person at the foot of the menu: initials, name and role on one row. Pressing it
  * opens a menu with the email address and the account actions.
  */
-function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => void }) {
+function UserMenu({ user }: { user: StaffUser }) {
   const { t } = useTranslation();
   const logout = useLogout();
   const navigate = useNavigate();
@@ -418,26 +386,15 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
     <MenuTrigger>
       <Button
         aria-label={t('staffNav.accountMenu', { name: user.fullName })}
-        className="data-[hovered]:bg-nav-hover data-[pressed]:bg-nav-hover data-[focus-visible]:outline-focus-ring flex w-full cursor-default items-center gap-3 rounded-[5px] p-2 text-left outline-none data-[focus-visible]:outline-2"
+        className="data-[hovered]:bg-ghost-hover data-[pressed]:bg-ghost-active data-[focus-visible]:outline-focus-ring flex h-10 max-w-60 cursor-default items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left outline-none data-[focus-visible]:outline-2"
       >
-        <span
-          aria-hidden
-          className="bg-nav-active text-nav-strong inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-        >
-          {initials(user.fullName)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="text-nav-strong block truncate text-sm leading-tight font-semibold">
-            {user.fullName}
-          </span>
-          <span className="text-nav-muted block truncate text-xs">{role}</span>
-        </span>
-        <Icon name="chevronUpDown" className="text-nav-muted size-4" />
+        <span className="text-ink truncate text-sm font-semibold">{user.fullName}</span>
+        <Icon name="chevronDown" className="text-ink-muted size-4 shrink-0" />
       </Button>
       <Popover
-        placement="top start"
+        placement="bottom end"
         offset={6}
-        className="border-line bg-surface w-(--trigger-width) min-w-60 rounded-[var(--radius-card)] border py-1 shadow-[0_12px_32px_rgba(25,33,43,0.18)]"
+        className="border-line bg-surface min-w-60 rounded-[var(--radius-card)] border py-1 shadow-[0_12px_32px_rgba(25,33,43,0.18)]"
       >
         <div className="border-rule mb-1 border-b px-3 pt-2 pb-3">
           <p className="text-sm font-semibold break-words">{user.fullName}</p>
@@ -449,7 +406,6 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
           className="outline-none"
           onAction={(key) => {
             if (key === 'password') {
-              onNavigate?.();
               void navigate('/change-password');
             } else if (key === 'signOut') {
               logout.mutate(undefined, {
@@ -493,40 +449,16 @@ function UserMenu({ user, onNavigate }: { user: StaffUser; onNavigate?: () => vo
   );
 }
 
-/**
- * The bar above each page: where you are, then a search. On list pages the page's own search and
- * filter button take the search's place; a page with filters but no search (the dashboard) adds
- * just its filter button. Both are rendered into the slot below by PageToolbar.
- */
-function TopBar({
-  user,
-  setSlot,
-  claimed,
-  searchClaimed,
-}: {
-  user: StaffUser;
-  setSlot: (element: HTMLDivElement | null) => void;
-  claimed: boolean;
-  searchClaimed: boolean;
-}) {
+/** The bar above each page, as in the design: where you are, then notifications and the account. */
+function TopBar({ user }: { user: StaffUser }) {
   return (
-    <div className="bg-surface flex h-16 items-center gap-3 rounded-[var(--radius-card)] px-4 sm:gap-4 sm:px-6">
-      <div className="border-line-soft hidden max-w-[40%] min-w-0 shrink-0 border-r pr-4 sm:block">
+    <div className="border-rule bg-surface flex h-16 items-center gap-4 border-b px-4 sm:px-6">
+      <div className="hidden min-w-0 sm:block">
         <Breadcrumbs user={user} />
       </div>
-      {!searchClaimed && CASE_READERS.includes(user.role) && <QuickSearch />}
-      <div
-        ref={setSlot}
-        className={
-          searchClaimed
-            ? 'flex max-w-3xl min-w-0 flex-1 items-center gap-2'
-            : claimed
-              ? 'flex shrink-0 items-center gap-2'
-              : 'hidden'
-        }
-      />
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
         <NotificationBell />
+        <UserMenu user={user} />
       </div>
     </div>
   );
@@ -541,17 +473,6 @@ export function StaffLayout() {
   const location = useLocation();
   const me = useMe();
   const [menuOpen, setMenuOpen] = useState(false);
-  // Where a list page's search and filters go in the top bar, and whether a page is using it.
-  const [slotElement, setSlotElement] = useState<HTMLDivElement | null>(null);
-  // A page's own search replaces the bar's complaint search; a filter button alone sits beside it.
-  const [claims, setClaims] = useState({ any: 0, search: 0 });
-  const claim = useCallback((replacesSearch: boolean) => {
-    const step = (by: number) =>
-      setClaims((n) => ({ any: n.any + by, search: n.search + (replacesSearch ? by : 0) }));
-    step(1);
-    return () => step(-1);
-  }, []);
-  const slot = useMemo(() => ({ element: slotElement, claim }), [slotElement, claim]);
   useLiveNotifications(Boolean(me.data && !me.data.user.mustChangePassword));
 
   if (me.isPending) return <PageLoading />;
@@ -622,17 +543,12 @@ export function StaffLayout() {
       </ModalOverlay>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        {/* The full width beside the menu, with the same margin on every side. */}
-        <div className="w-full space-y-3 p-3 sm:space-y-4 sm:p-4 lg:p-6">
-          <div className="print:hidden">
-            <TopBar
-              user={user}
-              setSlot={setSlotElement}
-              claimed={claims.any > 0}
-              searchClaimed={claims.search > 0}
-            />
-          </div>
-          <div className="bg-surface rounded-[var(--radius-card)] p-5 sm:p-6">
+        <div className="lg:sticky lg:top-0 lg:z-20 print:hidden">
+          <TopBar user={user} />
+        </div>
+        {/* The page sits on the background, as in the design; its cards carry the white. */}
+        <div className="w-full p-4 sm:p-5 lg:p-6">
+          <div>
             {isRecord(location.state) &&
               (location.state.flash === 'passwordChanged' ||
                 location.state.flash === 'passwordSet') && (
@@ -640,11 +556,9 @@ export function StaffLayout() {
                   {t(location.state.flash === 'passwordSet' ? 'password.set' : 'password.changed')}
                 </output>
               )}
-            <ToolbarSlotContext value={slot}>
-              <CompactFieldsContext value>
-                <Outlet />
-              </CompactFieldsContext>
-            </ToolbarSlotContext>
+            <CompactFieldsContext value>
+              <Outlet />
+            </CompactFieldsContext>
           </div>
         </div>
       </main>

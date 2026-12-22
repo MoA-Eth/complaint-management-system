@@ -11,7 +11,14 @@ import {
 import { Icon } from '@/components/staff/Icon';
 import { QueryError } from '@/components/staff/QueryError';
 import { toast } from '@/components/staff/Toasts';
-import { PageHeader, SmallButton, tableClass, tdClass, thClass } from '@/components/staff/controls';
+import {
+  PageHeader,
+  SmallButton,
+  tableClass,
+  tdClass,
+  thClass,
+  Panel,
+} from '@/components/staff/controls';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { choiceBoxClass } from '@/components/ui/fieldStyles';
 import { errorMessage } from '@/lib/errors';
@@ -186,12 +193,14 @@ export function RolesPage() {
         title={t('rolePermissions.title')}
         description={t('rolePermissions.lead')}
       />
-      {permissions.isPending && <p>{t('common.loading')}</p>}
-      {permissions.isError && (
-        <QueryError error={permissions.error} onRetry={() => void permissions.refetch()} />
-      )}
-      {permissions.data && <PermissionsForm data={permissions.data} />}
-      <section aria-labelledby="fixed-steps" className="mt-10 max-w-3xl">
+      <Panel>
+        {permissions.isPending && <p>{t('common.loading')}</p>}
+        {permissions.isError && (
+          <QueryError error={permissions.error} onRetry={() => void permissions.refetch()} />
+        )}
+        {permissions.data && <PermissionsForm data={permissions.data} />}
+      </Panel>
+      <section aria-labelledby="fixed-steps" className="max-w-3xl">
         <h2 id="fixed-steps" className="mb-2 text-lg font-bold">
           {t('rolePermissions.fixedTitle')}
         </h2>

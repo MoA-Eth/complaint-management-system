@@ -317,6 +317,7 @@
   "staffNav": {
     "label": "Staff menu",
     "breadcrumb": "Breadcrumb",
+    "staffWorkspace": "Staff workspace",
     "workspace": "Staff",
     "dashboard": "Dashboard",
     "complaints": "Complaints",
@@ -340,8 +341,6 @@
     "closeMenu": "Close menu",
     "workUnits": "Departments",
     "details": "Details",
-    "quickSearch": "Search complaints",
-    "quickSearchPlaceholder": "Search by reference number, words, or the reporter’s name or phone",
     "publicSite": "Public site",
     "opensInNewTab": "(opens in a new tab)",
     "accountMenu": "Account: {{name}}",
@@ -742,10 +741,6 @@
     "ofTotal_other": "of {{count}} complaints received",
     "byPriority": "Open cases by priority",
     "notRegistered": "Not registered yet",
-    "satisfaction": "Complainant satisfaction",
-    "satisfactionAverage_one": "Complainant satisfaction: {{average}} out of 5 ({{count}} rating)",
-    "satisfactionAverage_other": "Complainant satisfaction: {{average}} out of 5 ({{count}} ratings)",
-    "noRatings": "No ratings yet",
     "byKind": "Complaints and tips",
     "receivedNote": "{{today}} today · {{week}} in the last 7 days",
     "attentionTitle": "Cases needing attention",
@@ -1362,7 +1357,8 @@
       "INFO_RECEIVED": "The complainant answered on {{ref}}",
       "COMMITTEE_ADDED": "You were added to the committee on {{ref}}",
       "OPINION_GIVEN": "A committee member gave their opinion on {{ref}}",
-      "APPEAL_RECEIVED": "The complainant appealed the outcome of {{ref}}"
+      "APPEAL_RECEIVED": "The complainant appealed the outcome of {{ref}}",
+      "CASE_ASSIGNED": "{{ref}} was assigned for investigation"
     },
     "openCase": "Open case",
     "desktopTitle": "Complaints",

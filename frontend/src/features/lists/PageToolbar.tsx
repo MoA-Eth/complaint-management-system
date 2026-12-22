@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button as AriaButton,
@@ -18,18 +18,7 @@ import { Icon } from '@/components/staff/Icon';
 import { fieldStates } from '@/components/ui/fieldStyles';
 import { formatCalendarDate } from '@/lib/format';
 
-/**
- * A list page's search and filters, shown above its table. While a page shows its own search, the
- * staff top bar's complaint search steps aside.
- */
-export interface ToolbarSlot {
-  element: HTMLElement | null;
-  /** Called by a page's toolbar while it is shown; returns the function that releases it. */
-  claim: (replacesSearch: boolean) => () => void;
-}
-
-export const ToolbarSlotContext = createContext<ToolbarSlot | null>(null);
-
+/** A list page's search and filters, shown above its table. */
 export type ToolbarFilter =
   | {
       kind: 'select';
@@ -101,10 +90,6 @@ export function PageToolbar({
   pinned?: string[];
 }) {
   const { t } = useTranslation();
-  const slot = useContext(ToolbarSlotContext);
-  const claim = slot?.claim;
-  const hasSearch = search !== undefined;
-  useLayoutEffect(() => claim?.(hasSearch), [claim, hasSearch]);
   // In the order the page pins them.
   const pins =
     pinned ??

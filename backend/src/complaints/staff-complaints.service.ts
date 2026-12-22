@@ -775,7 +775,12 @@ export class StaffComplaintsService {
       this.notifications.notify(tx, recipients, kind, complaint, actorId);
     switch (dto.action) {
       case 'assign':
-        return notify([dto.assigneeId], 'ASSIGNED');
+        await notify([dto.assigneeId], 'ASSIGNED');
+        // Team leads and senior managers follow who handles each case.
+        return notify(
+          (await this.notifications.leaders(tx)).filter((id) => id !== dto.assigneeId),
+          'CASE_ASSIGNED',
+        );
       case 'propose':
         await notify(await this.notifications.caseManagers(tx), 'RESOLUTION_PROPOSED');
         return notify(await this.notifications.executives(tx), 'AWAITING_DECISION');

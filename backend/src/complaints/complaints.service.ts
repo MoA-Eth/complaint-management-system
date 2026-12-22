@@ -198,7 +198,7 @@ export class ComplaintsService {
         });
         await this.notifications.notify(
           tx,
-          await this.notifications.caseManagers(tx),
+          await this.notifications.leaders(tx),
           'NEW_COMPLAINT',
           created,
         );
@@ -286,7 +286,7 @@ export class ComplaintsService {
       });
       await this.notifications.notify(
         tx,
-        await this.notifications.caseManagers(tx),
+        await this.notifications.leaders(tx),
         'NEW_COMPLAINT',
         created,
       );

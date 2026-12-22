@@ -228,7 +228,7 @@ export function ReportsPage() {
 
       <section
         aria-labelledby="report-period"
-        className="border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 print:hidden"
+        className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 print:hidden"
       >
         <h2 id="report-period" className="text-lg font-semibold">
           {t('reports.period')}
@@ -377,7 +377,10 @@ function CaseTable({ data }: { data: ReportSummary }) {
     t('complaints.channel'),
   ];
   return (
-    <section aria-labelledby="report-cases" className="mt-8">
+    <section
+      aria-labelledby="report-cases"
+      className="bg-surface border-line-soft mt-8 rounded-[var(--radius-card)] border p-4 sm:p-5"
+    >
       <h3 id="report-cases" className="text-lg font-semibold">
         {t('reports.casesTitle')}
       </h3>

@@ -277,47 +277,25 @@ describe('complaints inbox', () => {
 });
 
 describe('top bar', () => {
-  it('searches complaints from any page and links to the public site', async () => {
-    mockApi({
-      'GET /api/auth/me': ok(admin),
-      'GET /api/public/categories': ok(categoriesFixture),
-      'GET /api/staff/work-units': ok(adminWorkUnits),
-      'GET /api/staff/complaints': ok(pageOf([complaint])),
-    });
-    const { user, router } = renderRoute('/settings');
+  it('shows where you are and links to the public site', async () => {
+    mockApi({ 'GET /api/auth/me': ok(admin) });
+    const { user } = renderRoute('/settings');
+
+    // The breadcrumb starts from the workspace home.
+    const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Staff workspace' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
 
     // The public site link is in the account menu, and opens in a new tab.
-    await user.click(await screen.findByRole('button', { name: 'Account: Dawit Alemu' }));
+    await user.click(screen.getByRole('button', { name: 'Account: Dawit Alemu' }));
     const publicSite = await screen.findByRole('menuitem', { name: /Public site/ });
     expect(publicSite).toHaveAttribute('href', '/');
     expect(publicSite).toHaveAttribute('target', '_blank');
     expect(publicSite).toHaveAccessibleName('Public site (opens in a new tab)');
     await user.keyboard('{Escape}');
     await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-
-    await user.type(
-      screen.getByRole('searchbox', { name: 'Search complaints' }),
-      'CMP-2026-00000042{Enter}',
-    );
-    expect(router.state.location.pathname).toBe('/complaints');
-    expect(router.state.location.search).toBe('?q=CMP-2026-00000042');
-
-    // On the inbox, the page's own search takes the top bar's place and shows what was searched.
-    expect(await screen.findByText('Showing 1–1 of 1 case')).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox', { name: 'Search complaints' })).not.toBeInTheDocument();
-    const topSearch = screen.getByRole('searchbox', { name: 'Search' });
-    expect(topSearch).toHaveValue('CMP-2026-00000042');
-
-    // A new search there keeps the filters and goes back to page 1.
-    await router.navigate('/complaints?status=SUBMITTED&q=CMP-2026-00000042&page=2');
-    await user.clear(topSearch);
-    await user.type(topSearch, 'fertilizer{Enter}');
-    expect(router.state.location.search).toBe('?status=SUBMITTED&q=fertilizer');
-
-    // An empty search clears it, filters still kept.
-    await user.clear(topSearch);
-    await user.type(topSearch, '{Enter}');
-    expect(router.state.location.search).toBe('?status=SUBMITTED');
   });
 });
 
