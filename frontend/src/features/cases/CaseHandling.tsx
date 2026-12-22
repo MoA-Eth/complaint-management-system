@@ -625,9 +625,7 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           <dt className="text-ink-muted text-sm">
             {complaint.committee.length > 0 ? t('committee.lead') : t('caseView.assignee')}
           </dt>
-          <dd>
-            {complaint.assignee?.name ?? t('caseView.notAssigned')}
-          </dd>
+          <dd>{complaint.assignee?.name ?? t('caseView.notAssigned')}</dd>
         </div>
         {complaint.committee.length > 0 && (
           <div>

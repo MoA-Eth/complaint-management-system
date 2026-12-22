@@ -17,6 +17,7 @@ import {
   tdClass,
   thClass,
   rowClass,
+  Panel,
 } from '@/components/staff/controls';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { REPORT_KINDS, type ReportKind } from '@/api/complaints';
@@ -306,6 +307,7 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader
+        eyebrow={t('pageGroups.administration')}
         title={t('categories.title')}
         description={t('categories.lead')}
         actions={
@@ -322,75 +324,77 @@ export function CategoriesPage() {
         {t('categories.howItWorks')}
       </p>
 
-      <PageToolbar
-        search={{
-          label: t('categories.search'),
-          placeholder: t('categories.searchPlaceholder'),
-          value: search,
-          onChange: setSearch,
-        }}
-        filters={toolbarFilters}
-      />
-
-      {categories.data && filtering && (
-        <ResultBar
-          summary={
-            groups.length === 0
-              ? t('categories.noneFound')
-              : t('categories.showing', {
-                  shown: formatNumber(countCategories(groups), i18n.language),
-                  total: formatNumber(countCategories(all), i18n.language),
-                  count: countCategories(all),
-                })
-          }
-          onClear={() => {
-            setSearch('');
-            setStatus('');
+      <Panel label={t('categories.title')}>
+        <PageToolbar
+          search={{
+            label: t('categories.search'),
+            placeholder: t('categories.searchPlaceholder'),
+            value: search,
+            onChange: setSearch,
           }}
-          chips={chips}
+          filters={toolbarFilters}
         />
-      )}
-      {categories.isPending && <p>{t('common.loading')}</p>}
-      {categories.isError && (
-        <QueryError error={categories.error} onRetry={() => void categories.refetch()} />
-      )}
-      {groups.length > 0 && (
-        <div className="relative overflow-x-auto">
-          <table className={`${tableClass} min-w-[48rem]`}>
-            <thead>
-              <tr>
-                <th className={thClass}>{t('categories.name')}</th>
-                <th className={thClass}>{t('categories.status')}</th>
-                <th className={`${thClass} text-right`}>{t('categories.complaints')}</th>
-                <th className={`${thClass} text-right`}>{t('categories.order')}</th>
-                <th className={thClass}>
-                  <span className="sr-only">{t('users.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map(({ category, children }) => (
-                <Fragment key={category.id}>
-                  <Row
-                    category={category}
-                    parent={null}
-                    onEdit={() => setMode({ kind: 'edit', category, parent: null })}
-                    onAddChild={() => setMode({ kind: 'create', parent: category })}
-                  />
-                  {children.map((child) => (
+
+        {categories.data && filtering && (
+          <ResultBar
+            summary={
+              groups.length === 0
+                ? t('categories.noneFound')
+                : t('categories.showing', {
+                    shown: formatNumber(countCategories(groups), i18n.language),
+                    total: formatNumber(countCategories(all), i18n.language),
+                    count: countCategories(all),
+                  })
+            }
+            onClear={() => {
+              setSearch('');
+              setStatus('');
+            }}
+            chips={chips}
+          />
+        )}
+        {categories.isPending && <p>{t('common.loading')}</p>}
+        {categories.isError && (
+          <QueryError error={categories.error} onRetry={() => void categories.refetch()} />
+        )}
+        {groups.length > 0 && (
+          <div className="relative overflow-x-auto">
+            <table className={`${tableClass} min-w-[48rem]`}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{t('categories.name')}</th>
+                  <th className={thClass}>{t('categories.status')}</th>
+                  <th className={`${thClass} text-right`}>{t('categories.complaints')}</th>
+                  <th className={`${thClass} text-right`}>{t('categories.order')}</th>
+                  <th className={thClass}>
+                    <span className="sr-only">{t('users.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map(({ category, children }) => (
+                  <Fragment key={category.id}>
                     <Row
-                      key={child.id}
-                      category={child}
-                      parent={category}
-                      onEdit={() => setMode({ kind: 'edit', category: child, parent: category })}
+                      category={category}
+                      parent={null}
+                      onEdit={() => setMode({ kind: 'edit', category, parent: null })}
+                      onAddChild={() => setMode({ kind: 'create', parent: category })}
                     />
-                  ))}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                    {children.map((child) => (
+                      <Row
+                        key={child.id}
+                        category={child}
+                        parent={category}
+                        onEdit={() => setMode({ kind: 'edit', category: child, parent: category })}
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
       <Dialog
         title={

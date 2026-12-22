@@ -493,6 +493,8 @@
       "csv": "Download CSV",
       "pdf": "Download PDF"
     },
+    "casesShowing_one": "Showing {{from}}–{{to}} of {{total}} case",
+    "casesShowing_other": "Showing {{from}}–{{to}} of {{total}} cases",
     "casesTitle": "Cases",
     "casesLead": "Every case received in the period that matches the filters, newest first. The downloads contain this list.",
     "casesNewest": "The newest {{shown}} of {{total}} cases, newest first. The downloads contain this list; choose a shorter period to see all.",
@@ -756,7 +758,6 @@
     "appealsAll_one": "View the appeal",
     "appealsAll_other": "View all {{count}} appeals",
     "appealTag": "Appeal",
-    "eyebrow": "Operations",
     "overviewTitle": "Complaint overview",
     "overviewLead": "Monitor intake, SLA performance and the cases that need your attention.",
     "asOf": "Figures as of {{time}}.",
@@ -797,6 +798,13 @@
   },
   "complaints": {
     "title": "Complaints",
+    "queueTitle": "Case queue",
+    "queueLead": "Review, assign and monitor complaints from the web and SMS.",
+    "export": "Export cases",
+    "slaTarget": "SLA target",
+    "open": "Open",
+    "openCase": "Open {{reference}}",
+    "openRestricted": "Open {{reference}} (restricted)",
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "Reference number, words, or the reporter’s name or phone",
@@ -809,10 +817,10 @@
     "channel": "Channel",
     "all": "All",
     "noneFound": "No complaints match your search.",
-    "showing_one": "Showing {{from}} to {{to}} of {{total}} complaint",
-    "showing_other": "Showing {{from}} to {{to}} of {{total}} complaints",
+    "showing_one": "Showing {{from}}–{{to}} of {{total}} case",
+    "showing_other": "Showing {{from}}–{{to}} of {{total}} cases",
     "reference": "Reference",
-    "subject": "What happened",
+    "subject": "Subject",
     "received": "Received",
     "sensitive": "Sensitive",
     "anonymous": "Anonymous",
@@ -827,8 +835,9 @@
       "label": "Quick views",
       "all": "All cases",
       "mine": "My cases",
+      "today": "Due today",
       "overdue": "Overdue",
-      "waiting": "Waiting for the complainant"
+      "waiting": "Awaiting response"
     }
   },
   "caseView": {
@@ -1009,8 +1018,8 @@
     "entryId": "Entry number",
     "search": "Search",
     "searchPlaceholder": "Reference number, name or email",
-    "showing_one": "Showing {{from}} to {{to}} of {{total}} entry",
-    "showing_other": "Showing {{from}} to {{to}} of {{total}} entries",
+    "showing_one": "Showing {{from}}–{{to}} of {{total}} entry",
+    "showing_other": "Showing {{from}}–{{to}} of {{total}} entries",
     "field": "What",
     "value": "Recorded",
     "noDetails": "Nothing else was recorded for this entry.",
@@ -1079,8 +1088,8 @@
     "tempDone": "I have given it to them",
     "search": "Search",
     "searchPlaceholder": "Name or email address",
-    "showing_one": "Showing {{from}} to {{to}} of {{total}} user",
-    "showing_other": "Showing {{from}} to {{to}} of {{total}} users",
+    "showing_one": "Showing {{from}}–{{to}} of {{total}} user",
+    "showing_other": "Showing {{from}}–{{to}} of {{total}} users",
     "noneFound": "No users match your search."
   },
   "categories": {
@@ -1220,6 +1229,10 @@
     "tip": "Tip",
     "track": "Check status"
   },
+  "pageGroups": {
+    "operations": "Operations",
+    "administration": "Administration"
+  },
   "lists": {
     "searchButton": "Search",
     "all": "All",
@@ -1229,8 +1242,10 @@
     "next": "Next",
     "pageOf": "Page {{page}} of {{pages}}",
     "filters": "Filters",
-    "filtersActive_one": "Filters, {{count}} in use",
-    "filtersActive_other": "Filters, {{count}} in use",
+    "filtersActive_one": "{{label}}, {{count}} in use",
+    "filtersActive_other": "{{label}}, {{count}} in use",
+    "moreFilters": "More filters",
+    "page": "Page {{page}}",
     "clearFilters": "Clear filters",
     "done": "Done",
     "inUse": "Search and filters in use",
@@ -1273,6 +1288,8 @@
     "same": "Choose a different priority",
     "any": "Any priority",
     "overdueOnly": "Overdue only",
+    "dueTodayOnly": "Due today",
+    "dueSoonOnly": "Due this week",
     "dueFilter": "Target date"
   },
   "serviceLevels": {

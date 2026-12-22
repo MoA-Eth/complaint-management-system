@@ -55,7 +55,7 @@ describe('staff sign-in', () => {
     await user.type(screen.getByLabelText('Password'), 'green fields of teff');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Complaints' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Case queue' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/complaints');
     expect(sentBody(fetchMock, 1)).toEqual({
       email: 'officer@moa.test',
@@ -147,7 +147,7 @@ describe('temporary passwords', () => {
     await user.type(screen.getByLabelText('Type the new password again'), 'f');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Complaint overview' })).toBeInTheDocument();
     expect(screen.getByText(/Your password is set/)).toBeInTheDocument();
     expect(sentBody(fetchMock, 1)).toEqual({
       currentPassword: 'kR7m-X4pQ-2sNa-Hb9c',

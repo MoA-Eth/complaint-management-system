@@ -149,16 +149,17 @@ export class SmsService {
     }
     const phone = normalizeEthiopianMobile(complaint.complainantPhone);
     if (!phone) return null;
-    const detail =
-      complaint.status === 'AWAITING_INFORMATION'
-        ? complaint.infoRequest
-        : ['RESOLVED', 'REFERRED', 'REJECTED', 'DUPLICATE'].includes(complaint.status)
-          ? complaint.publicResponse
-          : null;
+    // An open question to the complainant comes first; otherwise the outcome, once there is one.
+    const asking = Boolean(complaint.infoRequest);
+    const detail = asking
+      ? complaint.infoRequest
+      : ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE'].includes(complaint.status)
+        ? complaint.publicResponse
+        : null;
     const lang = complaint.preferredLanguage === 'am' ? 'am' : 'en';
     return {
       number: phone.slice(1),
-      text: caseUpdate(lang, complaint.referenceNumber, complaint.status, detail),
+      text: caseUpdate(lang, complaint.referenceNumber, complaint.status, detail, asking),
     };
   }
 

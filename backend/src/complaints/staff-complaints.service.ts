@@ -36,10 +36,11 @@ import type {
 import type { UploadedEvidence } from './complaints.service.js';
 import { EvidencePolicy } from './evidence-policy.js';
 import { ComplainantUpdates } from './complainant-updates.js';
+import { pendingAppealWhere } from './appeal.js';
 import { EvidenceStore } from './evidence-store.js';
 import { normalizeEthiopianMobile } from './phone.js';
 import { generateTrackingCode, hashTrackingCode, trackingLookup } from './tracking-code.js';
-import { dueSoonWhere, FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
+import { dueSoonWhere, dueTodayWhere, FINISHED_STATUSES, isOverdue, overdueWhere } from './sla.js';
 import {
   ACTION_RULES,
   allowedActions,
@@ -260,6 +261,9 @@ export class StaffComplaintsService {
     if (query.priority) filters.priority = query.priority;
     if (query.due === 'overdue') Object.assign(filters, overdueWhere(new Date()));
     if (query.due === 'soon') Object.assign(filters, dueSoonWhere(new Date()));
+    if (query.due === 'today') Object.assign(filters, dueTodayWhere(new Date()));
+    if (query.flag === 'awaiting_info') filters.infoRequest = { not: null };
+    if (query.flag === 'appeal') Object.assign(filters, pendingAppealWhere);
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.complaint.count({ where }),
@@ -408,7 +412,7 @@ export class StaffComplaintsService {
         author: personRef(note.author),
         createdAt: note.createdAt.toISOString(),
       })),
-      infoRequest: complaint.status === 'AWAITING_INFORMATION' ? complaint.infoRequest : null,
+      infoRequest: complaint.infoRequest,
       replies: complaint.replies.map((reply) => ({
         id: reply.id,
         question: reply.question,
@@ -535,7 +539,7 @@ export class StaffComplaintsService {
     });
     if (!complaint) throw notFound();
     if (!canTake(actor, complaint, dto.action)) {
-      if (!rule.from.includes(complaint.status)) {
+      if (!rule.from.includes(complaint.status) || (rule.when && !rule.when(complaint))) {
         throw new ConflictException({
           code: 'CASE_STATUS_CHANGED',
           message: 'The case has moved on since you opened it. Reload it and try again.',
@@ -633,11 +637,7 @@ export class StaffComplaintsService {
     const where: Prisma.ComplaintWhereInput = { id, status: complaint.status };
     if (dto.action === 'await_info') where.infoRequest = null;
     if (dto.action === 'resume') where.infoRequest = complaint.infoRequest;
-    if (
-      dto.action === 'decide' ||
-      dto.action === 'return' ||
-      dto.action === 'more_investigation'
-    ) {
+    if (dto.action === 'decide' || dto.action === 'return' || dto.action === 'more_investigation') {
       where.decidedAt = null;
     }
     if (dto.action === 'uphold_appeal') {

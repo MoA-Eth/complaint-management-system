@@ -181,7 +181,11 @@ export function RolesPage() {
   const permissions = useRolePermissions();
   return (
     <>
-      <PageHeader title={t('rolePermissions.title')} description={t('rolePermissions.lead')} />
+      <PageHeader
+        eyebrow={t('pageGroups.administration')}
+        title={t('rolePermissions.title')}
+        description={t('rolePermissions.lead')}
+      />
       {permissions.isPending && <p>{t('common.loading')}</p>}
       {permissions.isError && (
         <QueryError error={permissions.error} onRetry={() => void permissions.refetch()} />

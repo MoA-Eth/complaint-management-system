@@ -78,13 +78,23 @@ export class ListComplaintsDto extends PageQueryDto {
   priority?: Priority;
 
   @ApiPropertyOptional({
-    enum: ['overdue', 'soon'],
-    description: 'Only cases past their target date, or due within the next 7 days',
+    enum: ['overdue', 'soon', 'today'],
+    description:
+      'Only cases past their target date, due within the next 7 days, or due before midnight today',
   })
   @IsOptional()
   @Transform(trimOrUndefined)
-  @IsIn(['overdue', 'soon'])
-  due?: 'overdue' | 'soon';
+  @IsIn(['overdue', 'soon', 'today'])
+  due?: 'overdue' | 'soon' | 'today';
+
+  @ApiPropertyOptional({
+    enum: ['awaiting_info', 'appeal'],
+    description: 'Only cases waiting for the complainant, or with an appeal not yet answered',
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsIn(['awaiting_info', 'appeal'])
+  flag?: 'awaiting_info' | 'appeal';
 
   @ApiPropertyOptional({ description: 'Received on or after this day (YYYY-MM-DD, Addis Ababa)' })
   @IsOptional()

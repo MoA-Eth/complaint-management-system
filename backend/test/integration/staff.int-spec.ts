@@ -372,10 +372,11 @@ describe('Staff sign-in, users and modules (real database)', () => {
         response: 'We looked into your report and action has been taken. Thank you.',
       }).expect(200);
 
-      // The investigator cannot pass on their own proposal; the officer sends it to the executives.
-      await step(investigator, id, { action: 'forward' }).expect(403);
+      // The proposal goes straight to the executives: there is nothing left to pass on.
+      await step(officer, id, { action: 'forward' }).expect(409);
       await step(officer, id, { action: 'approve' }).expect(409);
-      await step(officer, id, { action: 'forward' }).expect(200);
+      // Nobody closes the case before the executives decide.
+      await step(officer, id, { action: 'resolve' }).expect(409);
 
       // Only executives decide, always with a reason; upheld needs the actions to take.
       const executive = await signIn((await createStaff('VIEWER')).email);
@@ -391,11 +392,10 @@ describe('Staff sign-in, users and modules (real database)', () => {
         note: 'The findings are supported by two witnesses.',
       }).expect(200);
 
-      // The officer carries out the decision and resolves the case.
+      // The officer carries out the decision, which closes the case.
       await step(officer, id, { action: 'resolve' }).expect(200);
-      await step(officer, id, { action: 'close' }).expect(200);
       // A step on a case that has moved on is a conflict, not a silent change.
-      await step(officer, id, { action: 'close' }).expect(409);
+      await step(officer, id, { action: 'resolve' }).expect(409);
 
       const detail = await officer.get(`/api/staff/complaints/${id}`).expect(200);
       const c: StaffComplaintDetail = detail.body;

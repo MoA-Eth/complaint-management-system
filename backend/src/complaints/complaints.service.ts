@@ -62,12 +62,7 @@ const NOT_FOUND_MESSAGE =
 const FEEDBACK_STATUSES: ComplaintStatus[] = ['REFERRED', 'CLOSED'];
 
 /** Statuses where the organization's response is shown to the complainant. */
-const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = [
-  'REFERRED',
-  'CLOSED',
-  'REJECTED',
-  'REOPENED',
-];
+const PUBLIC_RESPONSE_STATUSES: ComplaintStatus[] = ['REFERRED', 'CLOSED', 'REJECTED', 'REOPENED'];
 
 @Injectable()
 export class ComplaintsService {

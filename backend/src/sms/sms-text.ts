@@ -105,16 +105,18 @@ export function caseUpdate(
   reference: string,
   status: ComplaintStatus,
   detail: string | null,
+  /** The update asks the complainant for information. */
+  asking = status === 'AWAITING_INFORMATION',
 ): string {
   const label = STATUS[lang][status] ?? status;
   const text = detail ? clip(detail) : '';
   if (lang === 'am') {
-    if (status === 'AWAITING_INFORMATION') {
+    if (asking) {
       return `${reference}: ተጨማሪ መረጃ ያስፈልገናል፦ ${text} በድረ-ገጹ በመከታተያ ኮድዎ ይመልሱ።`;
     }
     return text ? `${reference}: ${label}። ${text}` : `${reference}: ${label}።`;
   }
-  if (status === 'AWAITING_INFORMATION') {
+  if (asking) {
     return `${reference}: We need more information: ${text} Answer on the website with your tracking code.`;
   }
   return text ? `${reference}: ${label}. ${text}` : `${reference}: ${label}.`;

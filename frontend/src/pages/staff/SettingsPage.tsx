@@ -24,7 +24,11 @@ export function SettingsPage() {
   const { t } = useTranslation();
   return (
     <>
-      <PageHeader title={t('settings.title')} description={t('settings.lead')} />
+      <PageHeader
+        eyebrow={t('pageGroups.administration')}
+        title={t('settings.title')}
+        description={t('settings.lead')}
+      />
       <ul className="grid gap-4 md:grid-cols-2">
         {AVAILABLE.map((section) => (
           <li

@@ -1,5 +1,4 @@
 import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Button as AriaButton,
@@ -8,8 +7,11 @@ import {
   Heading,
   Input,
   Label,
+  ListBox,
+  ListBoxItem,
   Popover,
   SearchField,
+  Select,
 } from 'react-aria-components';
 import { DateInput, FilterSelect, SmallButton, type Option } from '@/components/staff/controls';
 import { Icon } from '@/components/staff/Icon';
@@ -17,9 +19,8 @@ import { fieldStates } from '@/components/ui/fieldStyles';
 import { formatCalendarDate } from '@/lib/format';
 
 /**
- * A list page's search and filters, shown in the staff top bar: the search box, then a filter
- * button that opens the page's filters. The top bar (StaffLayout) owns the place they go; a page
- * that renders <PageToolbar> takes it over, and the bar's own complaint search steps aside.
+ * A list page's search and filters, shown above its table. While a page shows its own search, the
+ * staff top bar's complaint search steps aside.
  */
 export interface ToolbarSlot {
   element: HTMLElement | null;
@@ -85,27 +86,46 @@ export function useFilterChips(
   return chips;
 }
 
+type SelectFilter = Extract<ToolbarFilter, { kind: 'select' }>;
+
 export function PageToolbar({
   search,
   filters = [],
+  pinned,
 }: {
   /** Leave out to keep the top bar's own complaint search, adding only the filter button. */
   search?: ToolbarSearch;
   filters?: ToolbarFilter[];
+  /** Ids of select filters shown as their own dropdowns, in this order; the rest go under
+   * "More filters". By default the first four choice filters. */
+  pinned?: string[];
 }) {
+  const { t } = useTranslation();
   const slot = useContext(ToolbarSlotContext);
   const claim = slot?.claim;
   const hasSearch = search !== undefined;
   useLayoutEffect(() => claim?.(hasSearch), [claim, hasSearch]);
-  if (!slot?.element) return null;
-  return createPortal(
+  // In the order the page pins them.
+  const pins =
+    pinned ??
+    filters
+      .filter((filter) => filter.kind === 'select')
+      .slice(0, 4)
+      .map((filter) => filter.id);
+  const shown = pins.flatMap((id) =>
+    filters.filter(
+      (filter): filter is SelectFilter => filter.kind === 'select' && filter.id === id,
+    ),
+  );
+  const rest = filters.filter((filter) => !shown.some((pin) => pin.id === filter.id));
+  const content = (
     <>
       {search && (
         <SearchField
           value={search.value}
           onChange={search.onChange}
           onSubmit={() => search.onSubmit?.()}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-[1_1_16rem]"
         >
           <Label className="sr-only">{search.label}</Label>
           <div className="relative">
@@ -120,30 +140,76 @@ export function PageToolbar({
           </div>
         </SearchField>
       )}
-      {filters.length > 0 && <FilterButton filters={filters} />}
-    </>,
-    slot.element,
+      {shown.map((filter) => (
+        <FilterMenu key={filter.id} filter={filter} />
+      ))}
+      {rest.length > 0 && (
+        <FilterButton
+          filters={rest}
+          label={shown.length > 0 ? t('lists.moreFilters') : t('lists.filters')}
+        />
+      )}
+    </>
+  );
+  return <div className="mb-4 flex flex-wrap items-center gap-2">{content}</div>;
+}
+
+const pillClass = (active: boolean) =>
+  'inline-flex h-10 shrink-0 cursor-default items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold transition-colors ' +
+  'data-[focus-visible]:outline-focus-ring outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ' +
+  (active
+    ? 'border-brand text-brand bg-brand/10 data-[hovered]:bg-brand/15 data-[pressed]:bg-brand/20'
+    : 'border-line bg-surface text-ink data-[hovered]:border-brand data-[hovered]:text-brand data-[pressed]:bg-ghost-active');
+
+/** One filter as its own dropdown: "Status", or "Status: Assigned" once chosen. */
+function FilterMenu({ filter }: { filter: SelectFilter }) {
+  const items = [{ value: '', label: filter.allLabel }, ...filter.options];
+  const chosen = filter.options.find((option) => option.value === filter.value);
+  return (
+    <Select
+      aria-label={filter.label}
+      selectedKey={filter.value || '__all'}
+      onSelectionChange={(key) =>
+        filter.onChange(key === '__all' || key === null ? '' : String(key))
+      }
+      className="shrink-0"
+    >
+      <AriaButton className={pillClass(chosen !== undefined)}>
+        <span className="max-w-48 truncate">
+          {chosen ? `${filter.label}: ${chosen.label}` : filter.label}
+        </span>
+        <Icon name="chevronDown" className="size-4" />
+      </AriaButton>
+      <Popover className="border-line bg-surface min-w-(--trigger-width) rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]">
+        <ListBox className="max-h-80 overflow-auto outline-none">
+          {items.map((item) => (
+            <ListBoxItem
+              key={item.value || '__all'}
+              id={item.value || '__all'}
+              textValue={item.label}
+              className="data-[focused]:bg-ghost-hover data-[selected]:text-brand cursor-default px-3 py-2 text-base outline-none data-[selected]:font-semibold"
+            >
+              {item.label}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
   );
 }
 
-function FilterButton({ filters }: { filters: ToolbarFilter[] }) {
+function FilterButton({ filters, label }: { filters: ToolbarFilter[]; label: string }) {
   const { t } = useTranslation();
   const active = filters.filter((f) => f.value).length;
   return (
     <DialogTrigger>
       <AriaButton
-        aria-label={active ? t('lists.filtersActive', { count: active }) : t('lists.filters')}
-        className={
-          'inline-flex h-10 shrink-0 cursor-default items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold transition-colors ' +
-          'data-[focus-visible]:outline-focus-ring outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ' +
-          (active
-            ? 'border-brand text-brand bg-brand/10 data-[hovered]:bg-brand/15 data-[pressed]:bg-brand/20'
-            : 'border-line bg-surface text-ink data-[hovered]:border-brand data-[hovered]:text-brand data-[pressed]:bg-ghost-active')
-        }
+        aria-label={active ? t('lists.filtersActive', { count: active, label }) : label}
+        className={pillClass(active > 0)}
       >
         <Icon name="filter" className="size-5" />
         <span aria-hidden className="hidden sm:inline">
-          {t('lists.filters')}
+          {label}
         </span>
         {active > 0 && (
           <span
@@ -165,7 +231,7 @@ function FilterButton({ filters }: { filters: ToolbarFilter[] }) {
             <>
               <div className="border-rule flex items-center justify-between border-b px-4 py-3">
                 <Heading slot="title" className="text-base font-bold">
-                  {t('lists.filters')}
+                  {label}
                 </Heading>
                 {active > 0 && (
                   <SmallButton

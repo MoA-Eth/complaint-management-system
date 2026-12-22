@@ -8,6 +8,7 @@ import type {
 } from '../../generated/prisma/index.js';
 import type { LocalizedName } from '../categories/categories.service.js';
 import { addisDate, addisDayStart, DAY_MS } from '../common/addis-time.js';
+import { pendingAppealWhere } from '../complaints/appeal.js';
 import { dueSoonWhere, finishedAt, FINISHED_STATUSES, overdueWhere } from '../complaints/sla.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { DashboardQueryDto } from './dashboard-query.dto.js';
@@ -103,7 +104,7 @@ export class DashboardService {
       this.prisma.complaint.count({
         where: and({ status: { notIn: FINISHED_STATUSES }, escalatedAt: { not: null } }),
       }),
-      this.prisma.complaint.count({ where: and({ status: 'APPEALED' }) }),
+      this.prisma.complaint.count({ where: and(pendingAppealWhere) }),
       this.prisma.complaint.count({ where: and(dueSoonWhere(now)) }),
     ]);
 

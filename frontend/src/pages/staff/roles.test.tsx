@@ -113,7 +113,7 @@ describe('menus and landing page per role', () => {
     expect(within(menu).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
     expect(requestedUrls(fetchMock).some((url) => url.includes('/dashboard'))).toBe(false);
     // No "assigned to" choice: everything they see is theirs.
-    await screen.findByRole('button', { name: 'Filters' });
+    await screen.findByRole('button', { name: 'More filters' });
   });
 
   it('gives executives the figures and the cases awaiting their decision', async () => {

@@ -16,7 +16,7 @@ import {
   type ReportSummary,
 } from '@/api/staff';
 import { KindTag } from '@/features/cases/KindTag';
-import { ResultBar } from '@/components/staff/Pagination';
+import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { localized } from '@/lib/format';
 import { StatTile } from '@/components/staff/charts';
@@ -193,6 +193,7 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader
+        eyebrow={t('pageGroups.operations')}
         title={t('reports.title')}
         description={t('reports.description')}
         actions={
@@ -352,7 +353,16 @@ export function ReportsPage() {
  * The cases behind the counts, one row each with basic columns: the same list the downloads
  * contain. Never names, phone numbers or descriptions.
  */
+/** Rows on one page of the case table; printing shows them all. */
+const CASE_PAGE_SIZE = 25;
+
 function CaseTable({ data }: { data: ReportSummary }) {
+  const [chosenPage, setPage] = useState(1);
+  // New filters can leave fewer pages than the one chosen.
+  const page = Math.min(chosenPage, Math.max(1, Math.ceil(data.cases.length / CASE_PAGE_SIZE)));
+  const pageInfo = { total: data.cases.length, page, pageSize: CASE_PAGE_SIZE };
+  const showing = useShowing(pageInfo);
+  const first = (page - 1) * CASE_PAGE_SIZE;
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const columns = [
@@ -397,8 +407,13 @@ function CaseTable({ data }: { data: ReportSummary }) {
               </tr>
             </thead>
             <tbody>
-              {data.cases.map((item) => (
-                <tr key={item.id}>
+              {data.cases.map((item, index) => (
+                <tr
+                  key={item.id}
+                  className={
+                    index < first || index >= first + CASE_PAGE_SIZE ? 'hidden print:table-row' : ''
+                  }
+                >
                   <th scope="row" className={`${tdClass} text-left font-normal whitespace-nowrap`}>
                     <Link to={`/complaints/${item.id}`}>{item.referenceNumber}</Link>
                   </th>
@@ -427,6 +442,15 @@ function CaseTable({ data }: { data: ReportSummary }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {data.cases.length > 0 && (
+        <div className="print:hidden">
+          <Pagination
+            info={pageInfo}
+            onPage={setPage}
+            summary={showing ? t('reports.casesShowing', showing) : undefined}
+          />
         </div>
       )}
     </section>

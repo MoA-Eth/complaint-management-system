@@ -51,6 +51,8 @@ export interface ActionRule {
   by: Party[];
   /** A reason or note must be given (it is kept as an internal note). */
   noteRequired: boolean;
+  /** A further condition on the case beyond its status. */
+  when?: (state: CaseState) => boolean;
 }
 
 const OPEN_FOR_ASSIGNMENT: ComplaintStatus[] = [
@@ -90,22 +92,26 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['assignee'],
     noteRequired: false,
   },
-  // The question for the complainant is required instead (see the service).
+  // The question for the complainant is required instead (see the service). The case stays
+  // under investigation; the open question marks it as waiting for the complainant.
   await_info: {
     from: ['UNDER_INVESTIGATION'],
-    to: 'AWAITING_INFORMATION',
-    by: ['assignee'],
-    noteRequired: false,
-  },
-  resume: {
-    from: ['AWAITING_INFORMATION'],
     to: 'UNDER_INVESTIGATION',
     by: ['assignee'],
     noteRequired: false,
+    when: (state) => !state.infoRequest,
   },
+  resume: {
+    from: ['UNDER_INVESTIGATION', 'AWAITING_INFORMATION'],
+    to: 'UNDER_INVESTIGATION',
+    by: ['assignee'],
+    noteRequired: false,
+    when: (state) => Boolean(state.infoRequest),
+  },
+  // The proposal goes straight to the executives for their decision.
   propose: {
     from: ['UNDER_INVESTIGATION'],
-    to: 'RESOLUTION_PROPOSED',
+    to: 'AWAITING_DECISION',
     by: ['assignee'],
     noteRequired: false,
   },
@@ -133,6 +139,7 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     to: 'DECISION_MADE',
     by: ['executive'],
     noteRequired: false,
+    when: (state) => !state.decidedAt,
   },
   more_investigation: {
     from: ['AWAITING_DECISION'],
@@ -141,7 +148,14 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     noteRequired: true,
   },
   // Becomes Referred instead when the decision sends the case to another body.
-  resolve: { from: ['DECISION_MADE'], to: 'RESOLVED', by: ['manager'], noteRequired: false },
+  // Only once the executives have recorded their decision.
+  resolve: {
+    from: ['DECISION_MADE', 'AWAITING_DECISION'],
+    to: 'CLOSED',
+    by: ['manager'],
+    noteRequired: false,
+    when: (state) => Boolean(state.decidedAt),
+  },
   close: { from: ['RESOLVED', 'REFERRED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
   reopen: {
     from: ['RESOLVED', 'REFERRED', 'CLOSED', 'REJECTED', 'DUPLICATE', 'APPEALED'],
@@ -150,13 +164,25 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     noteRequired: true,
   },
   // The answer to the complainant is required instead (see the service).
-  uphold_appeal: { from: ['APPEALED'], to: 'CLOSED', by: ['manager'], noteRequired: false },
+  // An appeal keeps the outcome's status; it is open until it is answered.
+  uphold_appeal: {
+    from: ['REFERRED', 'CLOSED', 'REJECTED', 'APPEALED'],
+    to: 'CLOSED',
+    by: ['manager'],
+    noteRequired: false,
+    when: (state) => Boolean(state.appealedAt) && !state.appealResponse,
+  },
 };
 
 export interface CaseState {
   status: ComplaintStatus;
   assigneeId: string | null;
   responsibleUnitId: string | null;
+  /** The open question to the complainant, while waiting for the answer. */
+  infoRequest?: string | null;
+  decidedAt?: Date | null;
+  appealedAt?: Date | null;
+  appealResponse?: string | null;
 }
 
 function parties(actor: StaffPrincipal, state: CaseState): Set<Party> {
@@ -170,6 +196,7 @@ function parties(actor: StaffPrincipal, state: CaseState): Set<Party> {
 export function canTake(actor: StaffPrincipal, state: CaseState, action: CaseAction): boolean {
   const rule = ACTION_RULES[action];
   if (!rule.from.includes(state.status)) return false;
+  if (rule.when && !rule.when(state)) return false;
   // Nobody passes on or sends back their own proposed resolution (separation of duties).
   if ((action === 'forward' || action === 'return') && state.assigneeId === actor.id) return false;
   const roles = parties(actor, state);

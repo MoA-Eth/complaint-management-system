@@ -1,7 +1,17 @@
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { ACTION_RULES, canTake, type CaseState } from './workflow.js';
 
-const actor = (role: StaffPrincipal['role'], id = 'staff') => ({ id, role }) as StaffPrincipal;
+const actor = (role: StaffPrincipal['role'], id = 'staff'): StaffPrincipal => ({
+  id,
+  email: `${id}@moa.test`,
+  fullName: id,
+  role,
+  permissions: [],
+  workUnitId: null,
+  mustChangePassword: false,
+  sessionId: 'session',
+  sessionExpiresAt: new Date(),
+});
 
 const state = (overrides: Partial<CaseState> = {}): CaseState => ({
   status: 'UNDER_INVESTIGATION',
@@ -24,9 +34,7 @@ describe('nine-status case workflow', () => {
       false,
     );
     expect(canTake(investigator, state(), 'resume')).toBe(false);
-    expect(
-      canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'resume'),
-    ).toBe(true);
+    expect(canTake(investigator, state({ infoRequest: 'Send the receipt' }), 'resume')).toBe(true);
   });
 
   it('sends proposals directly to executives and requires a recorded decision to resolve', () => {
@@ -51,7 +59,11 @@ describe('nine-status case workflow', () => {
 
     expect(canTake(manager, pendingAppeal, 'uphold_appeal')).toBe(true);
     expect(
-      canTake(manager, state({ ...pendingAppeal, appealResponse: 'Outcome upheld' }), 'uphold_appeal'),
+      canTake(
+        manager,
+        state({ ...pendingAppeal, appealResponse: 'Outcome upheld' }),
+        'uphold_appeal',
+      ),
     ).toBe(false);
     expect(canTake(manager, state({ status: 'CLOSED' }), 'uphold_appeal')).toBe(false);
   });

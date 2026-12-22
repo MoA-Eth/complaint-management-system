@@ -371,6 +371,8 @@ export interface ComplaintFilters {
   assignee?: string;
   priority?: string;
   due?: string;
+  /** awaiting_info: waiting for the complainant; appeal: an appeal not yet answered. */
+  flag?: string;
   from?: string;
   to?: string;
   page?: number;

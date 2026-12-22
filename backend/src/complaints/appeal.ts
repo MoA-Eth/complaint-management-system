@@ -1,14 +1,17 @@
-import type { ComplaintStatus } from '../../generated/prisma/index.js';
+import type { ComplaintStatus, Prisma } from '../../generated/prisma/index.js';
 
 /** How long after the outcome the complainant can appeal it. */
 export const APPEAL_WINDOW_DAYS = 30;
 
 /** Outcomes a complainant can appeal: decided, referred, closed or rejected. */
-export const APPEALABLE_STATUSES: ComplaintStatus[] = [
-  'REFERRED',
-  'CLOSED',
-  'REJECTED',
-];
+export const APPEALABLE_STATUSES: ComplaintStatus[] = ['REFERRED', 'CLOSED', 'REJECTED'];
+
+/** Appeals not yet answered: the case keeps the status of the outcome being appealed. */
+export const pendingAppealWhere: Prisma.ComplaintWhereInput = {
+  appealedAt: { not: null },
+  appealResponse: null,
+  status: { in: [...APPEALABLE_STATUSES, 'APPEALED'] },
+};
 
 interface AppealState {
   status: ComplaintStatus;

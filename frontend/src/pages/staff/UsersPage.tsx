@@ -24,6 +24,7 @@ import {
   tdClass,
   thClass,
   rowClass,
+  Panel,
 } from '@/components/staff/controls';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -472,6 +473,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
+        eyebrow={t('pageGroups.administration')}
         title={t('users.title')}
         description={t('users.lead')}
         actions={
@@ -481,114 +483,124 @@ export function UsersPage() {
         }
       />
 
-      <PageToolbar
-        search={{
-          label: t('users.search'),
-          placeholder: t('users.searchPlaceholder'),
-          value: list.search,
-          onChange: list.setSearch,
-          onSubmit: list.onSearch,
-        }}
-        filters={toolbarFilters}
-      />
+      <Panel label={t('users.title')}>
+        <PageToolbar
+          search={{
+            label: t('users.search'),
+            placeholder: t('users.searchPlaceholder'),
+            value: list.search,
+            onChange: list.setSearch,
+            onSubmit: list.onSearch,
+          }}
+          filters={toolbarFilters}
+        />
 
-      {resetRequests > 0 && list.filter('status') !== 'reset_requested' && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
-          <p className="font-semibold">{t('users.requestsWaiting', { count: resetRequests })}</p>
-          <SmallButton onPress={() => list.update({ status: 'reset_requested' })}>
-            {t('users.showRequests')}
-          </SmallButton>
-        </div>
-      )}
+        {resetRequests > 0 && list.filter('status') !== 'reset_requested' && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border-l-4 border-[#0c2d4a] bg-[#e8f0f8] px-4 py-3">
+            <p className="font-semibold">{t('users.requestsWaiting', { count: resetRequests })}</p>
+            <SmallButton onPress={() => list.update({ status: 'reset_requested' })}>
+              {t('users.showRequests')}
+            </SmallButton>
+          </div>
+        )}
 
-      <ResultBar
-        summary={
-          showing
-            ? showing.count === 0
-              ? t('users.noneFound')
-              : t('users.showing', showing)
-            : users.isPending
-              ? t('common.loading')
-              : ''
-        }
-        onClear={list.hasFilters ? list.clear : undefined}
-        chips={chips}
-      />
-      {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
-      {users.data && users.data.items.length > 0 && (
-        <div className={`relative overflow-x-auto ${users.isPlaceholderData ? 'opacity-60' : ''}`}>
-          <table className={`${tableClass} min-w-[44rem]`}>
-            <thead>
-              <tr>
-                <th className={thClass}>{t('users.name')}</th>
-                <th className={thClass}>{t('users.role')}</th>
-                <th className={thClass}>{t('users.status')}</th>
-                <th className={thClass}>{t('users.lastSignIn')}</th>
-                <th className={thClass}>
-                  <span className="sr-only">{t('users.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.data.items.map((user) => {
-                const isSelf = user.id === me.data?.user.id;
-                return (
-                  <tr
-                    key={user.id}
-                    className={`${rowClass} ${user.isActive ? '' : 'text-ink-muted'}`}
-                  >
-                    <td className={tdClass}>
-                      <span className="block font-semibold">
-                        {user.fullName}{' '}
-                        {isSelf && <span className="font-normal">({t('users.you')})</span>}
-                      </span>
-                      <span className="text-ink-muted block text-sm break-all">{user.email}</span>
-                    </td>
-                    <td className={tdClass}>
-                      {t(`roles.${user.role}`)}
-                      {user.jobTitle && (
-                        <span className="text-ink-muted block text-sm">{user.jobTitle}</span>
-                      )}
-                      {user.workUnitId && (
-                        <span className="text-ink-muted block text-sm">
-                          {unitName(user.workUnitId)}
+        <ResultBar
+          summary={
+            showing
+              ? showing.count === 0
+                ? t('users.noneFound')
+                : ''
+              : users.isPending
+                ? t('common.loading')
+                : ''
+          }
+          onClear={list.hasFilters ? list.clear : undefined}
+          chips={chips}
+        />
+        {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
+        {users.data && users.data.items.length > 0 && (
+          <div
+            className={`relative overflow-x-auto ${users.isPlaceholderData ? 'opacity-60' : ''}`}
+          >
+            <table className={`${tableClass} min-w-[44rem]`}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{t('users.name')}</th>
+                  <th className={thClass}>{t('users.role')}</th>
+                  <th className={thClass}>{t('users.status')}</th>
+                  <th className={thClass}>{t('users.lastSignIn')}</th>
+                  <th className={thClass}>
+                    <span className="sr-only">{t('users.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.data.items.map((user) => {
+                  const isSelf = user.id === me.data?.user.id;
+                  return (
+                    <tr
+                      key={user.id}
+                      className={`${rowClass} ${user.isActive ? '' : 'text-ink-muted'}`}
+                    >
+                      <td className={tdClass}>
+                        <span className="block font-semibold">
+                          {user.fullName}{' '}
+                          {isSelf && <span className="font-normal">({t('users.you')})</span>}
                         </span>
-                      )}
-                    </td>
-                    <td className={tdClass}>
-                      <UserStatus user={user} />
-                    </td>
-                    <td className={`${tdClass} text-sm whitespace-nowrap`}>
-                      {user.lastLoginAt
-                        ? formatDateTime(user.lastLoginAt, i18n.language)
-                        : t('users.never')}
-                    </td>
-                    <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      <SmallButton
-                        variant="quiet"
-                        aria-label={`${t('users.edit')} ${user.fullName}`}
-                        onPress={() => setMode({ kind: 'edit', user })}
-                      >
-                        {t('users.edit')}
-                      </SmallButton>
-                      {!isSelf && (
+                        <span className="text-ink-muted block text-sm break-all">{user.email}</span>
+                      </td>
+                      <td className={tdClass}>
+                        {t(`roles.${user.role}`)}
+                        {user.jobTitle && (
+                          <span className="text-ink-muted block text-sm">{user.jobTitle}</span>
+                        )}
+                        {user.workUnitId && (
+                          <span className="text-ink-muted block text-sm">
+                            {unitName(user.workUnitId)}
+                          </span>
+                        )}
+                      </td>
+                      <td className={tdClass}>
+                        <UserStatus user={user} />
+                      </td>
+                      <td className={`${tdClass} text-sm whitespace-nowrap`}>
+                        {user.lastLoginAt
+                          ? formatDateTime(user.lastLoginAt, i18n.language)
+                          : t('users.never')}
+                      </td>
+                      <td className={`${tdClass} text-right whitespace-nowrap`}>
                         <SmallButton
                           variant="quiet"
-                          aria-label={`${t('users.reset')} ${user.fullName}`}
-                          onPress={() => setMode({ kind: 'reset', user })}
+                          aria-label={`${t('users.edit')} ${user.fullName}`}
+                          onPress={() => setMode({ kind: 'edit', user })}
                         >
-                          {t('users.reset')}
+                          {t('users.edit')}
                         </SmallButton>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {users.data && <Pagination info={users.data} onPage={list.setPage} />}
+                        {!isSelf && (
+                          <SmallButton
+                            variant="quiet"
+                            aria-label={`${t('users.reset')} ${user.fullName}`}
+                            onPress={() => setMode({ kind: 'reset', user })}
+                          >
+                            {t('users.reset')}
+                          </SmallButton>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {users.data && users.data.total > 0 && (
+          <Pagination
+            info={users.data}
+            onPage={list.setPage}
+            summary={showing ? t('users.showing', showing) : undefined}
+          />
+        )}
+      </Panel>
 
       <Dialog
         title={mode ? titles[mode.kind] : ''}

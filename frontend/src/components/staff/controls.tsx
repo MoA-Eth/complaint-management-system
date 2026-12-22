@@ -219,22 +219,40 @@ export function IconButton({
 
 /** Title row of a staff page, with optional actions on the right. */
 export function PageHeader({
+  eyebrow,
   title,
   description,
   actions,
 }: {
+  /** The section the page belongs to, e.g. "Operations", shown small above the title. */
+  eyebrow?: string;
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <div className="border-rule -mx-5 mb-6 flex flex-wrap items-center justify-between gap-4 border-b px-5 pb-4 sm:-mx-6 sm:px-6">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-bold">{title}</h1>
-        {description && <p className="text-ink-muted mt-1 text-base">{description}</p>}
+        {eyebrow && (
+          <p className="text-brand text-xs font-bold tracking-[0.12em] uppercase">{eyebrow}</p>
+        )}
+        <h1 className="mt-1 text-3xl leading-tight font-bold">{title}</h1>
+        {description && <p className="text-ink-muted mt-1 max-w-3xl text-base">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/** The white card a list sits in: its views, search and filters, table and page buttons. */
+export function Panel({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={label}
+      className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 sm:p-5"
+    >
+      {children}
+    </section>
   );
 }
 
@@ -255,7 +273,7 @@ export function Tag({
   };
   return (
     <span
-      className={`inline-block rounded-[var(--radius-control)] px-1.5 py-0.5 text-sm font-semibold whitespace-nowrap ${tones[tone]}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${tones[tone]}`}
     >
       {children}
     </span>

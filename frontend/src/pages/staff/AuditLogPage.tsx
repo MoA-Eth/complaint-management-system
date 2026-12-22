@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from 'react-aria-components';
 import { useAuditLog, type AuditItem } from '@/api/staff';
-import { PageHeader, tableClass, tdClass, thClass, rowClass } from '@/components/staff/controls';
+import {
+  PageHeader,
+  tableClass,
+  tdClass,
+  thClass,
+  rowClass,
+  Panel,
+} from '@/components/staff/controls';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Icon } from '@/components/staff/Icon';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
@@ -174,103 +181,117 @@ export function AuditLogPage() {
 
   return (
     <>
-      <PageHeader title={t('audit.title')} description={t('audit.lead')} />
-
-      <PageToolbar
-        search={{
-          label: t('audit.search'),
-          placeholder: t('audit.searchPlaceholder'),
-          value: list.search,
-          onChange: list.setSearch,
-          onSubmit: list.onSearch,
-        }}
-        filters={toolbarFilters}
+      <PageHeader
+        eyebrow={t('pageGroups.administration')}
+        title={t('audit.title')}
+        description={t('audit.lead')}
       />
 
-      <ResultBar
-        summary={
-          showing
-            ? showing.count === 0
-              ? t('audit.none')
-              : t('audit.showing', showing)
-            : audit.isPending
-              ? t('common.loading')
-              : ''
-        }
-        onClear={list.hasFilters ? list.clear : undefined}
-        chips={chips}
-      />
-      {audit.isError && <QueryError error={audit.error} onRetry={() => void audit.refetch()} />}
+      <Panel label={t('audit.title')}>
+        <PageToolbar
+          search={{
+            label: t('audit.search'),
+            placeholder: t('audit.searchPlaceholder'),
+            value: list.search,
+            onChange: list.setSearch,
+            onSubmit: list.onSearch,
+          }}
+          filters={toolbarFilters}
+        />
 
-      {items.length > 0 && (
-        <div className={`relative overflow-x-auto ${audit.isPlaceholderData ? 'opacity-60' : ''}`}>
-          <table className={`${tableClass} min-w-[44rem]`}>
-            <thead>
-              <tr>
-                <th className={thClass}>{t('audit.when')}</th>
-                <th className={thClass}>{t('audit.action')}</th>
-                <th className={thClass}>{t('audit.who')}</th>
-                <th className={thClass}>{t('audit.subject')}</th>
-                <th className={thClass}>
-                  <span className="sr-only">{t('audit.details')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const expanded = open.has(item.id);
-                return (
-                  <Fragment key={item.id}>
-                    <tr className={expanded ? 'bg-surface-muted' : rowClass}>
-                      <td className={`${tdClass} text-sm whitespace-nowrap`}>
-                        {formatDateTime(item.occurredAt, i18n.language)}
-                      </td>
-                      <td className={tdClass}>
-                        <span className="block">{entryLabel(t, item)}</span>
-                        {statusChange(t, item) && (
-                          <span className="text-ink-muted block text-sm">
-                            {statusChange(t, item)}
-                          </span>
-                        )}
-                      </td>
-                      <td className={tdClass}>
-                        <Who item={item} />
-                      </td>
-                      <td className={tdClass}>
-                        <What item={item} />
-                      </td>
-                      <td className={`${tdClass} text-right`}>
-                        <Button
-                          aria-expanded={expanded}
-                          aria-controls={`audit-${item.id}`}
-                          onPress={() => toggle(item.id)}
-                          className="text-link data-[focus-visible]:outline-focus-ring inline-flex cursor-default items-center gap-1 rounded-[2px] text-sm font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"
-                        >
-                          {expanded ? t('audit.hide') : t('audit.details')}
-                          <span className="sr-only">: {entryLabel(t, item)}</span>
-                          <Icon
-                            name="chevronRight"
-                            className={`size-4 transition-transform ${expanded ? 'rotate-90' : ''}`}
-                          />
-                        </Button>
-                      </td>
-                    </tr>
-                    {expanded && (
-                      <tr id={`audit-${item.id}`}>
-                        <td colSpan={5} className="border-rule border-b p-0">
-                          <Details item={item} />
+        <ResultBar
+          summary={
+            showing
+              ? showing.count === 0
+                ? t('audit.none')
+                : ''
+              : audit.isPending
+                ? t('common.loading')
+                : ''
+          }
+          onClear={list.hasFilters ? list.clear : undefined}
+          chips={chips}
+        />
+        {audit.isError && <QueryError error={audit.error} onRetry={() => void audit.refetch()} />}
+
+        {items.length > 0 && (
+          <div
+            className={`relative overflow-x-auto ${audit.isPlaceholderData ? 'opacity-60' : ''}`}
+          >
+            <table className={`${tableClass} min-w-[44rem]`}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{t('audit.when')}</th>
+                  <th className={thClass}>{t('audit.action')}</th>
+                  <th className={thClass}>{t('audit.who')}</th>
+                  <th className={thClass}>{t('audit.subject')}</th>
+                  <th className={thClass}>
+                    <span className="sr-only">{t('audit.details')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const expanded = open.has(item.id);
+                  return (
+                    <Fragment key={item.id}>
+                      <tr className={expanded ? 'bg-surface-muted' : rowClass}>
+                        <td className={`${tdClass} text-sm whitespace-nowrap`}>
+                          {formatDateTime(item.occurredAt, i18n.language)}
+                        </td>
+                        <td className={tdClass}>
+                          <span className="block">{entryLabel(t, item)}</span>
+                          {statusChange(t, item) && (
+                            <span className="text-ink-muted block text-sm">
+                              {statusChange(t, item)}
+                            </span>
+                          )}
+                        </td>
+                        <td className={tdClass}>
+                          <Who item={item} />
+                        </td>
+                        <td className={tdClass}>
+                          <What item={item} />
+                        </td>
+                        <td className={`${tdClass} text-right`}>
+                          <Button
+                            aria-expanded={expanded}
+                            aria-controls={`audit-${item.id}`}
+                            onPress={() => toggle(item.id)}
+                            className="text-link data-[focus-visible]:outline-focus-ring inline-flex cursor-default items-center gap-1 rounded-[2px] text-sm font-semibold outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[hovered]:underline"
+                          >
+                            {expanded ? t('audit.hide') : t('audit.details')}
+                            <span className="sr-only">: {entryLabel(t, item)}</span>
+                            <Icon
+                              name="chevronRight"
+                              className={`size-4 transition-transform ${expanded ? 'rotate-90' : ''}`}
+                            />
+                          </Button>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      {expanded && (
+                        <tr id={`audit-${item.id}`}>
+                          <td colSpan={5} className="border-rule border-b p-0">
+                            <Details item={item} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {audit.data && <Pagination info={audit.data} onPage={list.setPage} />}
+        {audit.data && audit.data.total > 0 && (
+          <Pagination
+            info={audit.data}
+            onPage={list.setPage}
+            summary={showing ? t('audit.showing', showing) : undefined}
+          />
+        )}
+      </Panel>
     </>
   );
 }

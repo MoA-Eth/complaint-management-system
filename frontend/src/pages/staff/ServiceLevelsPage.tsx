@@ -221,7 +221,11 @@ export function ServiceLevelsPage() {
   const levels = useServiceLevels();
   return (
     <>
-      <PageHeader title={t('serviceLevels.title')} description={t('serviceLevels.lead')} />
+      <PageHeader
+        eyebrow={t('pageGroups.administration')}
+        title={t('serviceLevels.title')}
+        description={t('serviceLevels.lead')}
+      />
 
       <section aria-labelledby="targets" className="mb-10">
         <h2 id="targets" className="mb-1 text-lg font-bold">

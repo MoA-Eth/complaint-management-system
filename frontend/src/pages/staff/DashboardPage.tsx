@@ -15,7 +15,7 @@ import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/list
 import { useListParams } from '@/features/lists/useListParams';
 import { ChannelShare, MeterList, MonthlyTrend, StatTile } from '@/components/staff/charts';
 import { Icon } from '@/components/staff/Icon';
-import { Tag } from '@/components/staff/controls';
+import { PageHeader, Tag } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { ratingKey } from '@/features/tracking/FeedbackForm';
 import { formatCalendarDate, formatNumber, formatTime, localized } from '@/lib/format';
@@ -45,7 +45,7 @@ type AttentionReason = 'appeal' | 'escalated' | 'overdue' | 'soon';
  */
 function NeedsAttention() {
   const { t, i18n } = useTranslation();
-  const appeals = useStaffComplaints({ status: 'APPEALED' });
+  const appeals = useStaffComplaints({ flag: 'appeal' });
   const overdue = useStaffComplaints({ due: 'overdue' });
   const soon = useStaffComplaints({ due: 'soon' });
   const queries = [appeals, overdue, soon];
@@ -223,23 +223,22 @@ export function DashboardPage() {
   return (
     <>
       {/* Heading as in the design: a section label, the title, and the period the figures cover. */}
-      <div className="border-rule -mx-5 mb-6 flex flex-wrap items-end justify-between gap-4 border-b px-5 pb-4 sm:-mx-6 sm:px-6">
-        <div className="min-w-0">
-          <p className="text-brand text-xs font-bold tracking-[0.12em] uppercase">
-            {t('dashboard.eyebrow')}
+      <PageHeader
+        eyebrow={t('pageGroups.operations')}
+        title={t('dashboard.overviewTitle')}
+        description={
+          t('dashboard.overviewLead') +
+          (dashboard.data
+            ? ` ${t('dashboard.asOf', { time: formatTime(dashboard.data.generatedAt, i18n.language) })}`
+            : '')
+        }
+        actions={
+          <p className="border-line bg-surface inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold">
+            <Icon name="calendar" className="size-4" />
+            {period}
           </p>
-          <h1 className="mt-1 text-3xl leading-tight font-bold">{t('dashboard.overviewTitle')}</h1>
-          <p className="text-ink-muted mt-1">
-            {t('dashboard.overviewLead')}
-            {dashboard.data &&
-              ` ${t('dashboard.asOf', { time: formatTime(dashboard.data.generatedAt, i18n.language) })}`}
-          </p>
-        </div>
-        <p className="border-line bg-surface inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold">
-          <Icon name="calendar" className="size-4" />
-          {period}
-        </p>
-      </div>
+        }
+      />
 
       <PageToolbar filters={toolbarFilters} />
       {chips.length > 0 && (

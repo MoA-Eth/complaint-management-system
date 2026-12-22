@@ -40,6 +40,21 @@ export const dueSoonWhere = (now: Date): Prisma.ComplaintWhereInput => ({
   status: { notIn: FINISHED_STATUSES },
 });
 
+/** Addis Ababa keeps UTC+3 all year. */
+const ADDIS_OFFSET_MS = 3 * 3_600_000;
+
+/** Open, its clock running, and due before midnight in Addis Ababa: not overdue yet. */
+export const dueTodayWhere = (now: Date): Prisma.ComplaintWhereInput => {
+  const local = new Date(now.getTime() + ADDIS_OFFSET_MS);
+  const midnight =
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1) - ADDIS_OFFSET_MS;
+  return {
+    dueAt: { gte: now, lt: new Date(midnight) },
+    slaPausedAt: null,
+    status: { notIn: FINISHED_STATUSES },
+  };
+};
+
 /** When a finished case finished: resolved, closed, or otherwise its last status change. */
 export const finishedAt = (complaint: {
   resolvedAt: Date | null;

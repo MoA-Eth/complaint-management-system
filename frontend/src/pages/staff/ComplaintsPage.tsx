@@ -11,29 +11,35 @@ import {
   type StaffComplaintListItem,
 } from '@/api/staff';
 import {
-  PageHeader,
   Tag,
   tableClass,
   tdClass,
   thClass,
   type Option,
   rowClass,
+  PageHeader,
+  Panel,
 } from '@/components/staff/controls';
+import { Icon } from '@/components/staff/Icon';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { useListParams } from '@/features/lists/useListParams';
-import { hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
+import { can, hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
 import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
-import { DueDate, PriorityTag } from '@/features/cases/Priority';
+import { FINISHED, PriorityTag } from '@/features/cases/Priority';
 import { KindTag } from '@/features/cases/KindTag';
+
+/** Table cells, centred on the row as in the design. */
+const cell = tdClass.replace('align-top', 'align-middle');
 
 const FILTERS = [
   'kind',
   'status',
   'priority',
   'due',
+  'flag',
   'assignee',
   'tipTypeId',
   'workUnitId',
@@ -70,14 +76,33 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   );
 }
 
-/** Quick views above the list: each sets the "assigned to", "target date" and "status" filters. */
-const VIEW_KEYS = ['assignee', 'due', 'status'] as const;
-type View = 'all' | 'mine' | 'overdue' | 'waiting';
+/** "22 Sep, 16:30", or where the clock stands: stopped, overdue, or finished. */
+function SlaTarget({ complaint }: { complaint: StaffComplaintListItem }) {
+  const { t, i18n } = useTranslation();
+  if (!complaint.dueAt || FINISHED.includes(complaint.status)) {
+    return <span className="text-ink-muted">—</span>;
+  }
+  if (complaint.overdue) {
+    return <span className="text-error font-semibold">{t('priority.overdue')}</span>;
+  }
+  if (complaint.slaPaused) return <span className="text-ink-muted">{t('priority.paused')}</span>;
+  return (
+    <span className="whitespace-nowrap">
+      {formatMediumDate(complaint.dueAt, i18n.language)} ·{' '}
+      {formatTime(complaint.dueAt, i18n.language)}
+    </span>
+  );
+}
+
+/** Quick views above the list: each sets the "assigned to", "target date", "status" and "waiting" filters. */
+const VIEW_KEYS = ['assignee', 'due', 'status', 'flag'] as const;
+type View = 'all' | 'mine' | 'today' | 'overdue' | 'waiting';
 const VIEWS: Record<View, Partial<Record<(typeof VIEW_KEYS)[number], string>>> = {
   all: {},
   mine: { assignee: 'me' },
+  today: { due: 'today' },
   overdue: { due: 'overdue' },
-  waiting: { status: 'AWAITING_INFORMATION' },
+  waiting: { flag: 'awaiting_info' },
 };
 
 function QuickViews({
@@ -91,7 +116,7 @@ function QuickViews({
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="border-line-soft mb-4 flex min-w-0 flex-wrap gap-x-1 border-b">
+    <fieldset className="mb-4 flex min-w-0 flex-wrap gap-1">
       <legend className="sr-only">{t('complaints.views.label')}</legend>
       {views.map((view) => (
         <AriaButton
@@ -99,11 +124,11 @@ function QuickViews({
           aria-pressed={current === view}
           onPress={() => onChange(view)}
           className={
-            '-mb-px shrink-0 cursor-default border-b-2 px-3 py-2 text-base font-semibold whitespace-nowrap outline-none ' +
+            'h-9 shrink-0 cursor-default rounded-[var(--radius-control)] px-3 text-sm font-semibold whitespace-nowrap outline-none ' +
             'data-[focus-visible]:outline-focus-ring data-[focus-visible]:outline-2 ' +
             (current === view
-              ? 'border-brand text-brand'
-              : 'text-ink-muted data-[hovered]:text-ink border-transparent')
+              ? 'bg-brand/10 text-brand'
+              : 'text-ink-muted data-[hovered]:bg-ghost-hover data-[hovered]:text-ink')
           }
         >
           {t(`complaints.views.${view}`)}
@@ -172,7 +197,11 @@ export function ComplaintsPage() {
       allLabel: t('complaints.all'),
       value: filter('due'),
       onChange: (due) => update({ due }),
-      options: [{ value: 'overdue', label: t('priority.overdueOnly') }],
+      options: [
+        { value: 'overdue', label: t('priority.overdueOnly') },
+        { value: 'today', label: t('priority.dueTodayOnly') },
+        { value: 'soon', label: t('priority.dueSoonOnly') },
+      ],
     },
     // Investigators only ever see their own cases, so the choice would mean nothing to them.
     ...(isInvestigator
@@ -238,168 +267,195 @@ export function ComplaintsPage() {
   // An auditor's own committee cases, from the menu.
   const committeeView = user !== undefined && hasCommitteeMenu(user) && filter('assignee') === 'me';
   const views: View[] = isInvestigator
-    ? ['all', 'overdue', 'waiting']
-    : ['all', 'mine', 'overdue', 'waiting'];
+    ? ['all', 'today', 'overdue', 'waiting']
+    : ['all', 'mine', 'today', 'overdue', 'waiting'];
   const currentView = views.find((view) =>
     VIEW_KEYS.every((key) => filter(key) === (VIEWS[view][key] ?? '')),
   );
 
+  const title = isInvestigator
+    ? t('staffNav.myCases')
+    : committeeView
+      ? t('staffNav.myCommitteeCases')
+      : t('complaints.queueTitle');
+  const lead = isInvestigator
+    ? t('complaints.leadInvestigator')
+    : committeeView
+      ? t('complaints.leadCommittee')
+      : t('complaints.queueLead');
+  const summary = showing
+    ? showing.count === 0
+      ? t('complaints.noneFound')
+      : t('complaints.showing', showing)
+    : complaints.isPending
+      ? t('common.loading')
+      : '';
+
   return (
     <>
       <PageHeader
-        title={
-          isInvestigator
-            ? t('staffNav.myCases')
-            : committeeView
-              ? t('staffNav.myCommitteeCases')
-              : t('complaints.title')
+        eyebrow={t('pageGroups.operations')}
+        title={title}
+        description={lead}
+        actions={
+          user &&
+          can(user, 'VIEW_REPORTS') && (
+            <Link
+              to="/reports"
+              className="border-line bg-surface hover:border-brand !text-ink inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold !no-underline"
+            >
+              <Icon name="download" className="size-4" />
+              {t('complaints.export')}
+            </Link>
+          )
         }
-        description={
-          isInvestigator
-            ? t('complaints.leadInvestigator')
-            : committeeView
-              ? t('complaints.leadCommittee')
-              : t('complaints.lead')
-        }
       />
 
-      <QuickViews
-        current={currentView}
-        views={views}
-        onChange={(view) => update({ assignee: '', due: '', status: '', ...VIEWS[view] })}
-      />
+      <Panel label={title}>
+        <QuickViews
+          current={currentView}
+          views={views}
+          onChange={(view) =>
+            update({ assignee: '', due: '', status: '', flag: '', ...VIEWS[view] })
+          }
+        />
 
-      <PageToolbar
-        search={{
-          label: t('complaints.search'),
-          placeholder: t('complaints.searchPlaceholder'),
-          value: list.search,
-          onChange: list.setSearch,
-          onSubmit: list.onSearch,
-        }}
-        filters={toolbarFilters}
-      />
+        <PageToolbar
+          pinned={['status', 'channel', 'priority', 'workUnitId']}
+          search={{
+            label: t('complaints.search'),
+            placeholder: t('complaints.searchPlaceholder'),
+            value: list.search,
+            onChange: list.setSearch,
+            onSubmit: list.onSearch,
+          }}
+          filters={toolbarFilters}
+        />
 
-      <ResultBar
-        summary={
-          showing
-            ? showing.count === 0
-              ? t('complaints.noneFound')
-              : t('complaints.showing', showing)
-            : complaints.isPending
-              ? t('common.loading')
-              : ''
-        }
-        onClear={list.hasFilters ? list.clear : undefined}
-        chips={chips}
-      />
+        {(chips.length > 0 || !data?.items.length) && (
+          <ResultBar
+            summary={data && data.items.length > 0 ? '' : summary}
+            onClear={list.hasFilters ? list.clear : undefined}
+            chips={chips}
+          />
+        )}
 
-      {complaints.isError && (
-        <QueryError error={complaints.error} onRetry={() => void complaints.refetch()} />
-      )}
+        {complaints.isError && (
+          <QueryError error={complaints.error} onRetry={() => void complaints.refetch()} />
+        )}
 
-      {data && data.items.length > 0 && (
-        <div className={complaints.isPlaceholderData ? 'opacity-60' : ''}>
-          {/* Phones: one block per complaint */}
-          <ul className="border-line-soft border-t xl:hidden">
-            {data.items.map((complaint) => (
-              <li key={complaint.id} className="border-line-soft border-b py-3">
-                <Link to={`/complaints/${complaint.id}`} className="font-bold">
-                  {complaint.referenceNumber}
-                </Link>
-                <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
-                <TypeLine complaint={complaint} />
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                  <StatusTag status={complaint.status} />
-                  <PriorityTag priority={complaint.priority} />
-                  {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
-                  {complaint.workUnit && (
-                    <span>{localized(complaint.workUnit.name, i18n.language)}</span>
-                  )}
-                  {complaint.assignee && <span>· {complaint.assignee.name}</span>}
-                  <span>· {t(`channels.${complaint.channel}`)}</span>
-                  <span className="text-ink-muted">
-                    {formatDateTime(complaint.receivedAt, i18n.language)}
-                  </span>
-                </div>
-                <Flags complaint={complaint} />
-              </li>
-            ))}
-          </ul>
+        {data && data.items.length > 0 && (
+          <div className={complaints.isPlaceholderData ? 'opacity-60' : ''}>
+            {/* Phones: one block per complaint */}
+            <ul className="border-line-soft border-t xl:hidden">
+              {data.items.map((complaint) => (
+                <li key={complaint.id} className="border-line-soft border-b py-3">
+                  <Link to={`/complaints/${complaint.id}`} className="font-bold">
+                    {complaint.referenceNumber}
+                  </Link>
+                  <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
+                  <TypeLine complaint={complaint} />
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <StatusTag status={complaint.status} />
+                    <PriorityTag priority={complaint.priority} />
+                    {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
+                    {complaint.workUnit && (
+                      <span>{localized(complaint.workUnit.name, i18n.language)}</span>
+                    )}
+                    {complaint.assignee && <span>· {complaint.assignee.name}</span>}
+                    <span>· {t(`channels.${complaint.channel}`)}</span>
+                    <span className="text-ink-muted">
+                      {formatDateTime(complaint.receivedAt, i18n.language)}
+                    </span>
+                  </div>
+                  <Flags complaint={complaint} />
+                </li>
+              ))}
+            </ul>
 
-          {/* Wide screens (sidebar plus seven columns): a table, one short row per case */}
-          <div className="hidden overflow-x-auto xl:block">
-            <table className={tableClass}>
-              <thead>
-                <tr>
-                  <th className={thClass}>{t('complaints.reference')}</th>
-                  <th className={thClass}>{t('complaints.subject')}</th>
-                  <th className={thClass}>{t('complaints.workUnit')}</th>
-                  <th className={thClass}>{t('complaints.assignedTo')}</th>
-                  <th className={thClass}>{t('priority.label')}</th>
-                  <th className={thClass}>{t('complaints.status')}</th>
-                  <th className={thClass}>{t('priority.due')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((complaint) => (
-                  <tr key={complaint.id} className={rowClass}>
-                    <td className={`${tdClass} whitespace-nowrap`}>
-                      <Link to={`/complaints/${complaint.id}`} className="font-bold">
-                        {complaint.referenceNumber}
-                      </Link>
-                      <span className="text-ink-muted block text-sm">
-                        {formatMediumDate(complaint.receivedAt, i18n.language)},{' '}
-                        {formatTime(complaint.receivedAt, i18n.language)} ·{' '}
-                        {t(`channels.${complaint.channel}`)}
-                      </span>
-                    </td>
-                    <td className={tdClass}>
-                      {/* One line keeps rows short; the full text is on the case page. */}
-                      <div className="min-w-56">
-                        <span className="line-clamp-1 break-words" title={complaint.summary}>
-                          {complaint.summary}
-                        </span>
-                        <TypeLine complaint={complaint} />
-                        <Flags complaint={complaint} />
-                      </div>
-                    </td>
-                    <td className={tdClass}>
-                      {complaint.workUnit ? (
-                        localized(complaint.workUnit.name, i18n.language)
-                      ) : (
-                        <span className="text-ink-muted">—</span>
-                      )}
-                    </td>
-                    <td className={tdClass}>
-                      {complaint.assignee?.name ?? (
-                        <span className="text-ink-muted" title={t('complaints.notAssigned')}>
-                          —
-                        </span>
-                      )}
-                    </td>
-                    <td className={tdClass}>
-                      {complaint.priority ? (
-                        <PriorityTag priority={complaint.priority} />
-                      ) : (
-                        <span className="text-ink-muted">—</span>
-                      )}
-                    </td>
-                    <td className={tdClass}>
-                      <StatusTag status={complaint.status} />
-                    </td>
-                    <td className={`${tdClass} text-sm`}>
-                      <DueDate complaint={complaint} compact />
-                    </td>
+            {/* Wide screens: a table, one short row per case */}
+            <div className="hidden overflow-x-auto xl:block">
+              <table className={tableClass}>
+                <thead>
+                  <tr>
+                    <th className={thClass}>{t('complaints.reference')}</th>
+                    <th className={thClass}>{t('complaints.subject')}</th>
+                    <th className={thClass}>{t('complaints.channel')}</th>
+                    <th className={thClass}>{t('complaints.workUnit')}</th>
+                    <th className={thClass}>{t('priority.label')}</th>
+                    <th className={thClass}>{t('complaints.status')}</th>
+                    <th className={thClass}>{t('complaints.slaTarget')}</th>
+                    <th className={thClass}>{t('complaints.open')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.items.map((complaint) => {
+                    const restricted = complaint.tipTypes.some((type) => type.isSensitive);
+                    return (
+                      <tr key={complaint.id} className={rowClass}>
+                        <td className={`${cell} whitespace-nowrap`}>
+                          <Link
+                            to={`/complaints/${complaint.id}`}
+                            className="!text-brand font-bold !no-underline hover:!underline"
+                          >
+                            {complaint.referenceNumber}
+                          </Link>
+                        </td>
+                        <td className={cell}>
+                          {/* One line keeps rows short; the full text is on the case page. */}
+                          <span
+                            className="line-clamp-1 max-w-[28rem] min-w-48 font-semibold break-words"
+                            title={complaint.summary}
+                          >
+                            {complaint.summary}
+                          </span>
+                        </td>
+                        <td className={`${cell} whitespace-nowrap`}>
+                          {t(`channels.${complaint.channel}`)}
+                        </td>
+                        <td className={cell}>
+                          {complaint.workUnit ? (
+                            localized(complaint.workUnit.name, i18n.language)
+                          ) : (
+                            <span className="text-ink-muted">—</span>
+                          )}
+                        </td>
+                        <td className={cell}>
+                          {complaint.priority ? (
+                            <PriorityTag priority={complaint.priority} />
+                          ) : (
+                            <span className="text-ink-muted">—</span>
+                          )}
+                        </td>
+                        <td className={cell}>
+                          <StatusTag status={complaint.status} />
+                        </td>
+                        <td className={`${cell} text-sm`}>
+                          <SlaTarget complaint={complaint} />
+                        </td>
+                        <td className={cell}>
+                          <Link
+                            to={`/complaints/${complaint.id}`}
+                            aria-label={t(
+                              restricted ? 'complaints.openRestricted' : 'complaints.openCase',
+                              { reference: complaint.referenceNumber },
+                            )}
+                            className="!text-ink hover:bg-ghost-hover inline-flex size-8 items-center justify-center rounded-[var(--radius-control)]"
+                          >
+                            <Icon name={restricted ? 'lock' : 'arrowRight'} className="size-4" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-          <Pagination info={data} onPage={list.setPage} />
-        </div>
-      )}
+            <Pagination info={data} onPage={list.setPage} summary={summary} />
+          </div>
+        )}
+      </Panel>
     </>
   );
 }
