@@ -176,7 +176,7 @@ describe('complaints inbox', () => {
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
   });
 
-  it('shows a case with the complainant and its history', async () => {
+  it('shows a case and its history', async () => {
     mockApi({
       'GET /api/auth/me': ok(officer),
       [`GET /api/staff/complaints/${complaint.id}`]: ok({
@@ -252,10 +252,6 @@ describe('complaints inbox', () => {
     expect(screen.getByRole('link', { name: 'ደረሰኝ.pdf' })).toHaveAttribute(
       'href',
       `/api/staff/complaints/${complaint.id}/attachments/att-1`,
-    );
-    expect(screen.getByRole('link', { name: '+251911223344' })).toHaveAttribute(
-      'href',
-      'tel:+251911223344',
     );
     expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();

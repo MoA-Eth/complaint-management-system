@@ -171,7 +171,10 @@ function ActionForm({
         action,
         note: values.note.trim() || undefined,
         ...(action === 'assign'
-          ? { assigneeId: handledBy === 'committee' ? chairmanId : values.assigneeId, memberIds: members }
+          ? {
+              assigneeId: handledBy === 'committee' ? chairmanId : values.assigneeId,
+              memberIds: members,
+            }
           : {}),
         ...(action === 'register' ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
@@ -234,7 +237,7 @@ function ActionForm({
       )}
 
       {action === 'assign' && (
-        <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border bg-surface-muted p-4 text-sm">
+        <div className="border-line-soft bg-surface-muted mb-6 rounded-[var(--radius-control)] border p-4 text-sm">
           <RadioGroup
             id="case-handledBy"
             label={t('committee.handledBy')}
@@ -668,7 +671,6 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           </div>
         )}
       </dl>
-
 
       <Dialog
         title={t('priority.changeTitle')}

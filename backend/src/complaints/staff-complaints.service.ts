@@ -16,7 +16,6 @@ import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { can, CASE_MANAGERS } from '../auth/permissions.js';
-import { RolePermissionsService } from '../auth/role-permissions.service.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -221,7 +220,6 @@ export class StaffComplaintsService {
     private readonly levels: ServiceLevelsService,
     private readonly notifications: NotificationsService,
     private readonly evidencePolicy: EvidencePolicy,
-    private readonly permissions: RolePermissionsService,
     private readonly complainantUpdates: ComplainantUpdates,
   ) {}
 
