@@ -9,8 +9,8 @@ import { chooseLanguage, LANGUAGES } from '@/i18n';
  */
 export const headerControlClass =
   'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 ' +
-  'text-base font-semibold whitespace-nowrap !text-brand !no-underline transition-colors ' +
-  'hover:bg-[#f2f8f4] hover:!text-brand-dark ' +
+  'text-[0.9375rem] font-semibold whitespace-nowrap !text-[#33413a] !no-underline transition-colors ' +
+  'hover:bg-[#f2f8f4] hover:!text-brand ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 /**
@@ -26,11 +26,8 @@ export function LanguageSwitcher() {
         aria-label={`${t('language.label')}: ${t(`language.${current}`)}`}
         className={`${headerControlClass} data-[focus-visible]:!bg-focus data-[focus-visible]:!text-ink outline-none`}
       >
-        <Icon name="globe" className="size-5" />
-        {/* Phones show just the globe; the button's name still says the language. */}
-        <span lang={current} className="hidden sm:inline">
-          {t(`language.${current}`)}
-        </span>
+        <Icon name="globe" className="hidden size-5 sm:block" />
+        <span lang={current}>{t(`language.${current}`)}</span>
         <Icon name="chevronDown" className="size-4" />
       </Button>
       <Popover

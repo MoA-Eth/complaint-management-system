@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatches } from 'react-router';
 import type { Me } from '@/api/auth';
@@ -7,17 +7,6 @@ import { ME_KEY } from '@/api/keys';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { storedLanguage } from '@/i18n';
 import { PublicFooter } from './PublicFooter';
-
-/** The three bands of the MoA logo, as a thin stripe across the top of every page. */
-function BrandStripe() {
-  return (
-    <div aria-hidden className="flex h-1.5">
-      <span className="bg-logo-yellow flex-1" />
-      <span className="bg-logo-green flex-1" />
-      <span className="bg-logo-blue flex-1" />
-    </div>
-  );
-}
 
 /** Pages that draw their own full-width bands mark their route with handle: { fullBleed: true }. */
 function useFullBleed(): boolean {
@@ -30,18 +19,53 @@ function useFullBleed(): boolean {
   );
 }
 
-/** The header's main links; the one for the page in view gets a light green tint. */
+function NavIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** The header's main links, each with its icon; the one for the page in view is green and underlined. */
 const NAV = [
-  { to: '/', label: 'header.home' },
-  { to: '/complaints/new/complaint', label: 'header.complaint' },
-  { to: '/complaints/new/tip', label: 'header.tip' },
-  { to: '/complaints/track', label: 'header.track' },
+  {
+    to: '/',
+    label: 'header.home',
+    icon: <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
+  },
+  {
+    to: '/complaints/new/complaint',
+    label: 'header.complaint',
+    icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />,
+  },
+  {
+    to: '/complaints/new/tip',
+    label: 'header.tip',
+    icon: (
+      <path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" />
+    ),
+  },
+  {
+    to: '/complaints/track',
+    label: 'header.track',
+    icon: <path d="M5 20v-6M10 20V9M15 20v-7M20 20V5" />,
+  },
 ] as const;
 
 const navClass =
-  'inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-base whitespace-nowrap ' +
-  '!no-underline transition-colors hover:bg-[#f2f8f4] ' +
-  'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
+  'relative inline-flex min-h-[4.75rem] items-center gap-2 px-3 text-[0.9375rem] font-semibold ' +
+  'whitespace-nowrap !no-underline transition-colors after:absolute after:inset-x-3 after:bottom-3.5 ' +
+  'after:h-[3px] after:rounded-full focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 /**
  * Staff sign in from the header; signed-in staff go straight to their workspace. Read only from the
@@ -54,11 +78,20 @@ function SignInLink() {
     <Link
       to={me ? '/dashboard' : '/login'}
       className={
-        'border-brand !text-brand-darker inline-flex min-h-10 items-center rounded-[var(--radius-control)] ' +
-        'border px-2 text-base font-semibold whitespace-nowrap !no-underline transition-colors sm:px-3 ' +
-        'focus-visible:!bg-focus focus-visible:!text-ink hover:bg-[#f2f8f4] focus-visible:outline-none'
+        'bg-brand hover:bg-brand-dark inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] ' +
+        'px-3 text-[0.9375rem] font-semibold whitespace-nowrap !text-white !no-underline transition-colors sm:px-5 ' +
+        'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none'
       }
     >
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className="hidden size-5 shrink-0 sm:block"
+        fill="currentColor"
+      >
+        <circle cx="12" cy="8" r="4.5" />
+        <path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z" />
+      </svg>
       {me ? t('header.workspace') : t('header.signIn')}
     </Link>
   );
@@ -80,29 +113,40 @@ export function PublicLayout() {
       >
         {t('common.skipToContent')}
       </a>
-      <BrandStripe />
       <header className="border-line bg-surface border-b">
-        <div className="wide-width flex min-h-16 items-center gap-2 py-2 sm:gap-4">
-          <Link to="/" className="!text-ink flex items-center gap-2 no-underline sm:gap-3">
-            <img src="/moa-logo.png" alt="" width={40} height={40} className="size-10" />
-            <span className="leading-tight">
-              <span className="text-brand-darker block text-base font-bold sm:text-lg sm:whitespace-nowrap">
+        <div className="wide-width flex min-h-16 items-center gap-2 sm:min-h-[4.75rem] sm:gap-4">
+          <Link to="/" className="!text-ink flex min-w-0 items-center gap-2 no-underline sm:gap-3">
+            <img
+              src="/moa-logo.png"
+              alt=""
+              width={56}
+              height={56}
+              className="size-10 shrink-0 sm:size-14"
+            />
+            <span className="min-w-0 leading-tight">
+              <span className="text-ink block text-[0.9375rem] font-bold text-balance sm:text-[1.25rem] sm:whitespace-nowrap">
+                {t('common.ministry')}
+              </span>
+              <span className="text-ink-muted hidden text-[0.9375rem] whitespace-nowrap sm:block">
                 {t('header.title')}
               </span>
-              <span className="text-ink-muted hidden text-sm sm:block">{t('common.ministry')}</span>
             </span>
           </Link>
-          <div className="ml-auto flex items-center gap-1">
-            <nav aria-label={t('header.nav')} className="hidden items-center gap-1 lg:flex">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
+            <nav
+              aria-label={t('header.nav')}
+              className="mr-3 hidden items-center gap-1 lg:flex xl:gap-3"
+            >
               {NAV.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
-                    `${navClass} ${isActive ? '!text-brand-darker bg-[#e6f2ea] font-semibold' : '!text-ink-muted hover:!text-brand-darker'}`
+                    `${navClass} ${isActive ? 'after:bg-brand !text-brand' : 'hover:after:bg-brand/30 hover:!text-brand !text-[#33413a]'}`
                   }
                 >
+                  <NavIcon>{item.icon}</NavIcon>
                   {t(item.label)}
                 </NavLink>
               ))}

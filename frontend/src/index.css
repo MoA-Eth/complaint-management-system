@@ -194,10 +194,10 @@
     }
   }
 
-  /* The start page and the public header and footer use the full width of wide screens. */
+  /* The start page and the public header and footer: wider than a form, centred on large screens. */
   .wide-width {
     margin-inline: auto;
-    max-width: 90rem;
+    max-width: 76rem;
     padding-inline: 1rem;
   }
 

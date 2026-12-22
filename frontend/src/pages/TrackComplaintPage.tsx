@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ApiError, NetworkError } from '@/api/client';
 import { useTrackComplaint, type PublicComplaintStatus } from '@/api/complaints';
 import { Button } from '@/components/ui/Button';
@@ -10,6 +10,7 @@ import { TextField } from '@/components/ui/TextField';
 import { AppealForm } from '@/features/tracking/AppealForm';
 import { FeedbackForm, ratingKey } from '@/features/tracking/FeedbackForm';
 import { InfoRequestReply } from '@/features/tracking/InfoRequestReply';
+import { isRecord } from '@/lib/guards';
 import { formatDateTime, formatTime, localized } from '@/lib/format';
 
 type Field = 'trackingCode';
@@ -23,7 +24,16 @@ const helpBox = 'rounded-[var(--radius-card)] bg-[#e6f2ea] p-4';
 export function TrackComplaintPage() {
   const { t, i18n } = useTranslation();
   const track = useTrackComplaint();
-  const [trackingCode, setTrackingCode] = useState('');
+  // A code typed on the start page arrives in router state (memory only, never in the address).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [handedCode] = useState(() => {
+    const state: unknown = location.state;
+    return isRecord(state) && typeof state.trackingCode === 'string'
+      ? state.trackingCode.trim()
+      : '';
+  });
+  const [trackingCode, setTrackingCode] = useState(handedCode);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [message, setMessage] = useState<string>();
   const [result, setResult] = useState<PublicComplaintStatus>();
@@ -33,21 +43,40 @@ export function TrackComplaintPage() {
   const [rated, setRated] = useState(false);
   const [appealed, setAppealed] = useState(false);
 
+  // Look a handed-over code up at once, and drop it from the history entry so going back or
+  // reloading does not keep it.
+  const handedOver = useRef(false);
+  useEffect(() => {
+    if (handedOver.current || !handedCode) return;
+    handedOver.current = true;
+    void navigate('.', { replace: true, state: null });
+    send(handedCode);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- only once, on arrival
+  }, [handedCode, navigate]);
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    lookUp(trackingCode);
+  }
+
+  function lookUp(entered: string) {
+    const code = entered.trim();
     const found: Partial<Record<Field, string>> = {};
-    if (!CODE.test(trackingCode.replace(/[\s-]/g, '')))
-      found.trackingCode = t('errors.trackingCode');
+    if (!CODE.test(code.replace(/[\s-]/g, ''))) found.trackingCode = t('errors.trackingCode');
     setErrors(found);
     setMessage(undefined);
     if (Object.keys(found).length > 0) return;
+    send(code);
+  }
 
+  /** Asks for the report; the server checks the code too, so a handed-over one needs no check. */
+  function send(code: string) {
     track.mutate(
-      { trackingCode: trackingCode.trim() },
+      { trackingCode: code },
       {
         onSuccess: (status) => {
           setResult(status);
-          setVerifiedCode(trackingCode.trim());
+          setVerifiedCode(code);
           setAnswered(false);
           setRated(false);
           setAppealed(false);

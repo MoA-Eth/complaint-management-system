@@ -10,13 +10,13 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Complaints and tips',
+        name: 'Complaints and tip-offs',
       }),
     ).toBeInTheDocument();
     // The two kinds go straight to their forms, from the cards and from the header.
     for (const [name, href] of [
-      [/Make a complaint/, '/complaints/new/complaint'],
-      [/Give a tip/, '/complaints/new/tip'],
+      [/^Complaint(?!s)/, '/complaints/new/complaint'],
+      [/^Tip-off/, '/complaints/new/tip'],
     ] as const) {
       const links = screen.getAllByRole('link', { name });
       expect(links.length).toBeGreaterThan(0);

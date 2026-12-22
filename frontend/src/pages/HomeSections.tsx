@@ -16,8 +16,8 @@ const KIND_ICONS = {
 const KIND_WORDS = { complaint: 'ቅሬታ', tip: 'ጥቆማ' };
 
 /**
- * The two ways in: a complaint about a service (ቅሬታ) or a whistleblower tip (ጥቆማ). On the
- * green band of the start page, and on the choice page.
+ * The two ways in: a complaint about a service (ቅሬታ) or a whistleblower tip (ጥቆማ). Two cards, on
+ * the start page and the choice page.
  */
 export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -55,7 +55,7 @@ export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
                 <span className="text-ink text-lg font-semibold">{t(`home.${kind}`)}</span>
                 {showWord && (
                   <span lang="am" className="text-ink-muted text-sm">
-                    {KIND_WORDS[kind]}
+                    ({KIND_WORDS[kind]})
                   </span>
                 )}
               </span>
