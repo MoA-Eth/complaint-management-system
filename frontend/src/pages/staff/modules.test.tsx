@@ -402,7 +402,7 @@ describe('users and roles', () => {
     await user.type(within(dialog).getByLabelText('Full name'), 'Sara Haile');
     await user.type(within(dialog).getByLabelText('Work email address'), 'sara@moa.test');
     await user.click(within(dialog).getByRole('button', { name: /Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
+    await user.click(await screen.findByRole('option', { name: 'Team lead' }));
     await user.click(within(dialog).getByRole('button', { name: 'Add user' }));
 
     const issued = await screen.findByRole('dialog', { name: 'Temporary password' });
@@ -438,7 +438,7 @@ describe('users and roles', () => {
     await user.click(await screen.findByRole('button', { name: 'Change Other Admin' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change user' });
     await user.click(within(dialog).getByRole('button', { name: /Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Complaints officer' }));
+    await user.click(await screen.findByRole('option', { name: 'Team lead' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'This is the only active administrator',
@@ -593,7 +593,7 @@ describe('audit log', () => {
     await user.click(within(row!).getByRole('button', { name: /Details/ }));
     expect(screen.getByText('10.0.0.5')).toBeInTheDocument();
     const change = screen.getByRole('rowheader', { name: 'Role' }).closest('tr')!;
-    expect(within(change).getByText('Complaints officer')).toBeInTheDocument();
+    expect(within(change).getByText('Team lead')).toBeInTheDocument();
     expect(within(change).getByText('Administrator')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
   });

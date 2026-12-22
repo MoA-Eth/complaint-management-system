@@ -282,7 +282,7 @@
     "APPEALED": "Under appeal"
   },
   "statusDetail": {
-    "SUBMITTED": "We have received your complaint. A complaints officer will review it.",
+    "SUBMITTED": "We have received your complaint. A team lead will review it.",
     "AWAITING_INFORMATION": "We need more information from you to continue."
   },
   "notFound": {
@@ -331,8 +331,8 @@
     "roles": "Roles and permissions"
   },
   "roles": {
-    "OFFICER": "Complaints officer",
-    "INVESTIGATOR": "Investigator",
+    "OFFICER": "Team lead",
+    "INVESTIGATOR": "Officer",
     "ADMIN": "Administrator",
     "AUDITOR": "Auditor",
     "VIEWER": "Senior manager",
@@ -341,7 +341,7 @@
   "roleHints": {
     "OFFICER": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
     "INVESTIGATOR": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
-    "ADMIN": "Everything a complaints officer can do, plus users, settings and the audit log.",
+    "ADMIN": "Everything a team lead can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
     "VIEWER": "Dashboard and reports only. Never sees a complaint or who reported it.",
     "LAWYER": "Sits on case committees and sees only those complaints: gives a legal opinion and adds notes. Never leads an investigation."
@@ -387,7 +387,7 @@
   },
   "staffAuth": {
     "headline": "Handle reports of corruption and misconduct",
-    "lead": "The Ministry of Agriculture complaints workspace: where officers review, assign and follow up every report.",
+    "lead": "The Ministry of Agriculture complaints workspace: where team leads and officers review, assign and follow up every report.",
     "points": {
       "reports": {
         "title": "Every report in one place",
@@ -484,17 +484,17 @@
   },
   "committee": {
     "handledBy": "Who handles it",
-    "individual": "One investigator",
+    "individual": "One officer",
     "committee": "Committee",
     "committeeHint": "Choose a chairman and members; the chairman leads the investigation and has full case handling privileges.",
     "chairman": "Committee chairman",
     "chooseChairman": "Choose a selected committee member",
     "chairmanError": "Choose the committee chairman from the selected members",
     "members": "Committee members",
-    "membersHint": "Investigators, legal officers or auditors. Up to 9 besides the lead.",
-    "membersError": "Choose at least one committee member, or choose “One investigator”",
+    "membersHint": "Officers, legal officers or auditors. Up to 9 besides the lead.",
+    "membersError": "Choose at least one committee member, or choose “One officer”",
     "tooMany": "A committee has at most 10 people, including the lead",
-    "lead": "Lead investigator",
+    "lead": "Lead officer",
     "youAreMember": "You are on this committee.",
     "tag": "Committee",
     "memberTag": "Committee member",
@@ -505,7 +505,7 @@
       "DISAGREE": "Disagrees"
     },
     "yourOpinion": "Your opinion as a committee member",
-    "yourOpinionLead": "After your review, say whether you agree. The lead investigator, complaints officers and the senior managers see it. You can change it until the case is decided.",
+    "yourOpinionLead": "After your review, say whether you agree. The lead officer, team leads and the senior managers see it. You can change it until the case is decided.",
     "opinionLabel": "Your opinion",
     "opinionError": "Choose your opinion",
     "reason": "Reason",
@@ -522,7 +522,7 @@
   },
   "caseActions": {
     "choose": "Choose…",
-    "assignee": "Investigator",
+    "assignee": "Officer",
     "assigneeError": "Choose who will investigate",
     "note": "Note",
     "noteHint": "Internal: only staff see it.",
@@ -540,14 +540,14 @@
     "register": {
       "label": "Register",
       "title": "Register this complaint",
-      "body": "Confirms it is a report the Ministry will handle. Next, assign it to an investigator.",
+      "body": "Confirms it is a report the Ministry will handle. Next, assign it to an officer.",
       "confirm": "Register",
       "done": "Registered"
     },
     "assign": {
       "label": "Assign",
       "title": "Assign the investigation",
-      "body": "Choose the investigator. They will see it under My cases.",
+      "body": "Choose the officer. They will see it under My cases.",
       "confirm": "Assign",
       "done": "Assigned"
     },
@@ -579,7 +579,7 @@
     "propose": {
       "label": "Propose resolution",
       "title": "Propose a resolution",
-      "body": "A complaints officer checks it and sends it to the senior managers for the final decision.",
+      "body": "A team lead checks it and sends it to the senior managers for the final decision.",
       "confirm": "Send for review",
       "done": "Resolution proposed"
     },
@@ -593,7 +593,7 @@
     "return": {
       "label": "Send back",
       "title": "Send back for more work",
-      "body": "The investigator continues the investigation.",
+      "body": "The officer continues the investigation.",
       "noteLabel": "What still needs to be done?",
       "confirm": "Send back",
       "done": "Sent back for more work"
@@ -608,7 +608,7 @@
     "decide": {
       "label": "Record decision",
       "title": "Record the final decision",
-      "body": "The complaints officer carries out the decision and resolves the case.",
+      "body": "The team lead carries out the decision and resolves the case.",
       "noteLabel": "Reason for the decision",
       "confirm": "Record decision",
       "done": "Decision recorded"
@@ -616,9 +616,9 @@
     "more_investigation": {
       "label": "Ask for more investigation",
       "title": "Ask for more investigation",
-      "body": "The case goes back to the investigator.",
+      "body": "The case goes back to the officer.",
       "noteLabel": "What still needs to be investigated?",
-      "confirm": "Send back to investigator",
+      "confirm": "Send back to officer",
       "done": "Sent back for more investigation"
     },
     "resolve": {
@@ -660,7 +660,7 @@
       "confirm": "Reopen",
       "done": "Reopened"
     },
-    "nobodyToAssign": "No active investigators yet. An administrator adds them in Settings."
+    "nobodyToAssign": "No active officers yet. An administrator adds them in Settings."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -716,7 +716,7 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "Reference number, words, or the reporter’s name or phone",
-    "leadInvestigator": "The complaints you lead or sit on the committee of. Only the people handling them and the complaints officers can see them.",
+    "leadInvestigator": "The complaints you lead or sit on the committee of. Only the people handling them and the team leads can see them.",
     "leadCommittee": "The complaints whose committee you sit on. You can add notes and files to them.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me (lead or committee)",
@@ -743,7 +743,7 @@
   "caseView": {
     "handling": "Handling",
     "responsibleUnit": "Handled by (department)",
-    "assignee": "Investigator",
+    "assignee": "Officer",
     "notAssigned": "Not assigned yet",
     "resolvedAt": "Resolved",
     "closedAt": "Closed",
@@ -751,7 +751,7 @@
     "resolution": "Resolution",
     "earlierProposal": "Earlier proposal",
     "showAllHistory": "Show all {{count}} steps",
-    "earlierProposalLead": "This was proposed before the case was sent back or reopened. It is not the current outcome; the investigator will propose a new resolution.",
+    "earlierProposalLead": "This was proposed before the case was sent back or reopened. It is not the current outcome; the officer will propose a new resolution.",
     "findings": "Findings and action taken (internal)",
     "response": "Response to the complainant",
     "notes": "Internal notes",
@@ -827,7 +827,7 @@
       "priority_changed": "Priority changed",
       "reply_received": "Complainant answered a request for information",
       "opinion_given": "Committee member gave an opinion",
-      "due_soon": "Target date close: investigator warned",
+      "due_soon": "Target date close: officer warned",
       "escalated": "Past target date: escalated",
       "feedback_given": "Complainant rated the handling",
       "tracking_code_reissued": "New tracking code given"
@@ -1028,7 +1028,7 @@
     "lead": "What administrators can change without a developer.",
     "users": {
       "title": "Users and roles",
-      "body": "Add officers and administrators, change roles, disable accounts and reset passwords."
+      "body": "Add team leads, officers and administrators, change roles, disable accounts and reset passwords."
     },
     "categories": {
       "title": "Complaint categories",
@@ -1206,10 +1206,10 @@
     "referredToHint": "The body that will take the case on.",
     "referredToError": "Say who the case is referred to",
     "reasonError": "Give the reason for the decision",
-    "responseHint": "You can reword the investigator’s draft. The complainant sees this once the case is resolved.",
+    "responseHint": "You can reword the officer’s draft. The complainant sees this once the case is resolved.",
     "decidedBy": "Decided by {{name}} on {{date}}",
     "reason": "Reason",
-    "proposal": "Investigator’s proposal"
+    "proposal": "Officer’s proposal"
   },
   "notifications": {
     "title": "Notifications",
@@ -1246,7 +1246,7 @@
     "caption": "Permissions for each role",
     "permission": "Permission",
     "cellLabel": "{{role}}: {{permission}}",
-    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and officers and senior managers must see every case to register, assign and decide them.",
+    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and team leads and senior managers must see every case to register, assign and decide them.",
     "save": "Save changes",
     "undo": "Undo changes",
     "saved": "Permissions saved",
@@ -1282,8 +1282,8 @@
     },
     "fixedTitle": "Case steps that stay with their role",
     "fixed": {
-      "officer": "Complaints officers (and administrators) register, reject, assign, close and reopen cases.",
-      "investigator": "Investigators lead the cases assigned to them and propose a resolution.",
+      "officer": "Team leads (and administrators) register, reject, assign, close and reopen cases.",
+      "investigator": "Officers lead the cases assigned to them and propose a resolution.",
       "executive": "Senior managers make the final decision on each case.",
       "admin": "Administrators manage users, categories, service levels and these permissions."
     }
@@ -1319,7 +1319,7 @@
     "removed": "Removed: {{list}}",
     "step": "Step",
     "status": "Status",
-    "assigneeId": "Investigator",
+    "assigneeId": "Officer",
     "memberIds": "Committee members",
     "responsibleUnitId": "Handling department",
     "priority": "Priority",

@@ -163,7 +163,7 @@ describe('handling a case', () => {
     await user.click(within(dialog).getByRole('button', { name: /^Assign$/ }));
     expect(within(dialog).getAllByText('Choose who will investigate')[0]).toBeVisible();
 
-    await user.click(within(dialog).getByRole('button', { name: /Investigator/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Officer/ }));
     await user.click(await screen.findByRole('option', { name: 'Meron Alemu' }));
     await user.type(within(dialog).getByLabelText(/^Note/), 'Start this week.');
     await user.click(within(dialog).getByRole('button', { name: /^Assign$/ }));
