@@ -551,7 +551,7 @@ export class StaffComplaintsService {
     const previousMembers = complaint.members.map((member) => member.staffId);
     let memberIds = previousMembers;
     if (dto.action === 'assign') {
-      handlingUnitId = await this.checkAssignment(dto, errors);
+      handlingUnitId = await this.checkAssignment(dto, errors, complaint.responsibleUnitId);
       data.responsibleUnitId = handlingUnitId;
       data.assigneeId = dto.assigneeId;
       memberIds = await this.checkCommittee(dto, errors);
@@ -685,20 +685,26 @@ export class StaffComplaintsService {
   private async checkAssignment(
     dto: CaseActionDto,
     errors: Record<string, string[]>,
+    fallbackUnitId: string | null,
   ): Promise<string | null> {
     if (!dto.assigneeId) {
       errors.assigneeId = ['Choose who will investigate'];
       return null;
     }
+    const committeeChair = (dto.memberIds?.length ?? 0) > 0;
     const assignee = await this.prisma.staffUser.findFirst({
-      where: { id: dto.assigneeId, isActive: true, role: 'INVESTIGATOR' },
+      where: {
+        id: dto.assigneeId,
+        isActive: true,
+        ...(committeeChair ? { id: { in: dto.memberIds } } : {}),
+      },
       select: { workUnitId: true },
     });
     if (!assignee) {
-      errors.assigneeId = ['Choose an active investigator'];
+      errors.assigneeId = ['Choose an active selected committee member as chairman'];
       return null;
     }
-    return assignee.workUnitId;
+    return assignee.workUnitId ?? fallbackUnitId;
   }
 
   /**
@@ -712,7 +718,7 @@ export class StaffComplaintsService {
     const ids = [...new Set(dto.memberIds ?? [])].filter((id) => id !== dto.assigneeId);
     if (ids.length === 0) return [];
     const found = await this.prisma.staffUser.count({
-      where: { id: { in: ids }, isActive: true, role: { in: await this.committeeRoles() } },
+      where: { id: { in: ids }, isActive: true },
     });
     if (found !== ids.length) {
       errors.memberIds = ['Choose committee members from the people allowed to sit on committees'];
@@ -1018,24 +1024,20 @@ export class StaffComplaintsService {
     });
   }
 
-  private committeeRoles() {
-    return this.permissions.rolesWith('JOIN_COMMITTEE');
-  }
-
-  /** Who can sit on a case committee: active staff whose role has JOIN_COMMITTEE. */
+  /** Every active staff member can sit on a case committee. */
   async committeeCandidates(): Promise<CommitteeCandidate[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { isActive: true, role: { in: await this.committeeRoles() } },
+      where: { isActive: true },
       select: { id: true, fullName: true, role: true, jobTitle: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
     return users.map((staff) => committeeView({ staff }));
   }
 
-  /** Who a case can be assigned to: every active investigator. */
+  /** Who a case can be assigned to: every active staff member. */
   async assignees(): Promise<StaffPersonRef[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { isActive: true, role: 'INVESTIGATOR' },
+      where: { isActive: true },
       select: { id: true, fullName: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });

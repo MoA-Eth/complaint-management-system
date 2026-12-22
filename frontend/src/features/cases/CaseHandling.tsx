@@ -288,11 +288,11 @@ function ActionForm({
                       id="case-chairmanId"
                       label={t('committee.chairman')}
                       placeholder={t('committee.chooseChairman')}
-                      options={(assignees.data ?? [])
+                      options={(candidates.data ?? [])
                         .filter((person) => memberIds.includes(person.id))
                         .map((person) => ({
                           value: person.id,
-                          label: person.name,
+                          label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
                         }))}
                       value={chairmanId || null}
                       onChange={setChairmanId}
