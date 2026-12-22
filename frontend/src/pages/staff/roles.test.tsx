@@ -215,9 +215,7 @@ describe('handling a case', () => {
     });
     renderRoute(`/complaints/${base.id}`);
 
-    expect(
-      await screen.findByText('There is nothing for you to do on this case now.'),
-    ).toBeVisible();
+    expect(await screen.findByText('Waiting for a team lead to assign it.')).toBeVisible();
     expect(screen.queryByLabelText('Add a note')).not.toBeInTheDocument();
     expect(screen.queryByText('Almaz Tesfaye')).not.toBeInTheDocument();
   });
