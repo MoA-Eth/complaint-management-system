@@ -220,56 +220,82 @@ function ActionForm({
       )}
 
       {action === 'assign' && (
-        <Select
-          id="case-assigneeId"
-          label={t('caseActions.assignee')}
-          placeholder={
-            assignees.data && assignees.data.length === 0
-              ? t('caseActions.nobodyToAssign')
-              : t('caseActions.choose')
-          }
-          options={(assignees.data ?? []).map((person) => ({
-            value: person.id,
-            label: person.name,
-          }))}
-          value={values.assigneeId || null}
-          onChange={set('assigneeId')}
-          error={errors.assigneeId}
-        />
-      )}
-      {action === 'assign' && (
-        <RadioGroup
-          id="case-handledBy"
-          label={t('committee.handledBy')}
-          labelSize="normal"
-          options={[
-            { value: 'individual', label: t('committee.individual') },
-            {
-              value: 'committee',
-              label: t('committee.committee'),
-              hint: t('committee.committeeHint'),
-              reveal: (
-                <CheckboxGroup
-                  id="case-memberIds"
-                  label={t('committee.members')}
-                  hint={t('committee.membersHint')}
-                  labelSize="normal"
-                  options={(candidates.data ?? [])
-                    .filter((person) => person.id !== values.assigneeId)
-                    .map((person) => ({
+        <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border bg-surface-muted p-4 text-sm">
+          <RadioGroup
+            id="case-handledBy"
+            label={t('committee.handledBy')}
+            labelSize="normal"
+            options={[
+              {
+                value: 'individual',
+                label: t('committee.individual'),
+                reveal: (
+                  <Select
+                    id="case-assigneeId"
+                    label={t('caseActions.assignee')}
+                    placeholder={
+                      assignees.data && assignees.data.length === 0
+                        ? t('caseActions.nobodyToAssign')
+                        : t('caseActions.choose')
+                    }
+                    options={(assignees.data ?? []).map((person) => ({
                       value: person.id,
-                      label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
+                      label: person.name,
                     }))}
-                  value={memberIds}
-                  onChange={setMemberIds}
-                  error={errors.memberIds}
-                />
-              ),
-            },
-          ]}
-          value={handledBy}
-          onChange={(value) => setHandledBy(value === 'committee' ? 'committee' : 'individual')}
-        />
+                    value={values.assigneeId || null}
+                    onChange={set('assigneeId')}
+                    error={errors.assigneeId}
+                  />
+                ),
+              },
+              {
+                value: 'committee',
+                label: t('committee.committee'),
+                hint: t('committee.committeeHint'),
+                reveal: (
+                  <div className="space-y-4">
+                    <Select
+                      id="case-assigneeId"
+                      label={t('committee.chairman')}
+                      placeholder={
+                        assignees.data && assignees.data.length === 0
+                          ? t('caseActions.nobodyToAssign')
+                          : t('caseActions.choose')
+                      }
+                      options={(assignees.data ?? []).map((person) => ({
+                        value: person.id,
+                        label: person.name,
+                      }))}
+                      value={values.assigneeId || null}
+                      onChange={(value) => {
+                        set('assigneeId')(value);
+                        setMemberIds((ids) => ids.filter((id) => id !== value));
+                      }}
+                      error={errors.assigneeId}
+                    />
+                    <CheckboxGroup
+                      id="case-memberIds"
+                      label={t('committee.members')}
+                      hint={t('committee.membersHint')}
+                      labelSize="normal"
+                      options={(candidates.data ?? [])
+                        .filter((person) => person.id !== values.assigneeId)
+                        .map((person) => ({
+                          value: person.id,
+                          label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
+                        }))}
+                      value={memberIds}
+                      onChange={setMemberIds}
+                      error={errors.memberIds}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+            value={handledBy}
+            onChange={(value) => setHandledBy(value === 'committee' ? 'committee' : 'individual')}
+          />
+        </div>
       )}
 
       {(action === 'propose' || action === 'forward' || action === 'decide') &&
@@ -500,6 +526,48 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       aria-labelledby="case-handling"
       className="border-line-soft rounded-[var(--radius-card)] border p-4"
     >
+      {actions.length > 0 ? (
+        <div className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1">
+          {main.map((action, index) => (
+            <SmallButton
+              key={action}
+              variant={index === 0 ? 'primary' : 'secondary'}
+              onPress={() => setOpen(action)}
+              className="shrink-0"
+            >
+              {label(action)}
+            </SmallButton>
+          ))}
+          {other.map((action) => (
+            <SmallButton
+              key={action}
+              variant="neutral"
+              onPress={() => setOpen(action)}
+              className="shrink-0"
+            >
+              {label(action)}
+            </SmallButton>
+          ))}
+          {complaint.canSetPriority && (
+            <SmallButton
+              variant="neutral"
+              onPress={() => setChangingPriority(true)}
+              className="shrink-0"
+            >
+              {t('priority.change')}
+            </SmallButton>
+          )}
+        </div>
+      ) : complaint.canSetPriority ? (
+        <div className="mb-4">
+          <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
+            {t('priority.change')}
+          </SmallButton>
+        </div>
+      ) : (
+        <p className="text-ink-muted mb-4 text-sm">{t('caseView.noSteps')}</p>
+      )}
+
       <h2 id="case-handling" className="mb-3 text-lg font-bold">
         {t('caseView.handling')}
       </h2>
@@ -591,37 +659,6 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
         )}
       </dl>
 
-      {actions.length > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {main.map((action, index) => (
-            <SmallButton
-              key={action}
-              variant={index === 0 ? 'primary' : 'secondary'}
-              onPress={() => setOpen(action)}
-            >
-              {label(action)}
-            </SmallButton>
-          ))}
-          {other.map((action) => (
-            <SmallButton key={action} variant="neutral" onPress={() => setOpen(action)}>
-              {label(action)}
-            </SmallButton>
-          ))}
-          {complaint.canSetPriority && (
-            <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
-              {t('priority.change')}
-            </SmallButton>
-          )}
-        </div>
-      ) : complaint.canSetPriority ? (
-        <div className="mt-4">
-          <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
-            {t('priority.change')}
-          </SmallButton>
-        </div>
-      ) : (
-        <p className="text-ink-muted mt-4 text-sm">{t('caseView.noSteps')}</p>
-      )}
 
       <Dialog
         title={t('priority.changeTitle')}
