@@ -60,13 +60,21 @@ export function QuickTip() {
       noValidate
       onSubmit={onSubmit}
       aria-labelledby="quick-tip-title"
-      // On the green band: white text, and a lighter red so error messages stay readable.
-      className="bg-brand-darker/35 rounded-[var(--radius-card)] p-5 text-white ring-1 ring-white/20 sm:p-6 [&_.text-error]:!text-[#ffd9d2]"
+      className="text-ink rounded-[var(--radius-card)] bg-white p-5 shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-6"
     >
-      <h2
-        id="quick-tip-title"
-        className="text-sm font-bold tracking-[0.1em] text-[#cde8c0] uppercase"
-      >
+      <h2 id="quick-tip-title" className="flex items-center gap-2 text-lg font-semibold">
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="text-brand size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+        </svg>
         {t('home.quickTitle')}
       </h2>
       <div className="mt-3">
@@ -80,7 +88,7 @@ export function QuickTip() {
           rows={4}
         />
       </div>
-      <p className="-mt-3 text-white/85">{t('home.quickMore')}</p>
+      <p className="text-ink-muted -mt-3 text-[0.9375rem]">{t('home.quickMore')}</p>
       <Button
         variant="secondary"
         onPress={tellMore}
@@ -101,11 +109,7 @@ export function QuickTip() {
           {message}
         </p>
       )}
-      <Button
-        type="submit"
-        isDisabled={submit.isPending}
-        className="!border-brand-darker !bg-brand-darker data-[hovered]:!bg-brand-darker/80 w-full"
-      >
+      <Button type="submit" isDisabled={submit.isPending} className="w-full">
         {submit.isPending ? t('home.quickSending') : t('home.quickSubmit')}
       </Button>
     </form>

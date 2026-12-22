@@ -28,35 +28,53 @@ export function KindChoices({ onBrand = false }: { onBrand?: boolean }) {
         <li key={kind}>
           <Link
             to={`/complaints/new/${kind}`}
-            className={`group focus-visible:!bg-focus flex h-full items-start gap-4 rounded-[var(--radius-card)] p-5 no-underline ${
+            className={`group focus-visible:!bg-focus flex h-full items-start gap-4 rounded-[var(--radius-card)] border bg-white p-5 no-underline transition-[border-color,box-shadow,transform] ${
               onBrand
-                ? 'hover:bg-surface-muted bg-white shadow-[0_2px_0_var(--color-brand-darker)]'
-                : 'border-line hover:border-brand border-2 bg-white'
+                ? 'hover:border-logo-yellow border-transparent shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:-translate-y-0.5'
+                : 'border-line hover:border-brand'
             }`}
           >
+            <span
+              aria-hidden
+              className="bg-brand/10 text-brand inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+            >
+              <svg
+                viewBox="0 0 32 32"
+                className="size-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {KIND_ICONS[kind]}
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-ink text-lg font-semibold">{t(`home.${kind}`)}</span>
+                {showWord && (
+                  <span lang="am" className="text-ink-muted text-sm">
+                    {KIND_WORDS[kind]}
+                  </span>
+                )}
+              </span>
+              <span className="text-ink-muted mt-1 block text-[0.9375rem] leading-relaxed">
+                {t(`home.${kind}Hint`)}
+              </span>
+            </span>
             <svg
               aria-hidden
-              viewBox="0 0 32 32"
-              className="text-brand mt-1 size-9 shrink-0"
+              viewBox="0 0 24 24"
+              className="text-ink-muted group-hover:text-brand mt-1 size-5 shrink-0 transition-transform group-hover:translate-x-0.5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.2"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              {KIND_ICONS[kind]}
+              <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
-            <span>
-              {showWord && (
-                <span lang="am" className="text-brand block text-sm font-bold">
-                  {KIND_WORDS[kind]}
-                </span>
-              )}
-              <span className="!text-brand-darker block text-xl font-bold group-hover:underline sm:text-2xl">
-                {t(`home.${kind}`)}
-              </span>
-              <span className="text-ink mt-1 block">{t(`home.${kind}Hint`)}</span>
-            </span>
           </Link>
         </li>
       ))}
