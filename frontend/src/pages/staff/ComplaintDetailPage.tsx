@@ -20,7 +20,6 @@ import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
 import { AddFiles } from '@/features/cases/AddFiles';
 import { KindTag } from '@/features/cases/KindTag';
-import { NewTrackingCode } from '@/features/cases/NewTrackingCode';
 import {
   CaseHandling,
   CaseNotes,
@@ -193,7 +192,7 @@ export function ComplaintDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-2">
         <div className="min-w-0">
           {/* What was reported comes first; the work on it follows. */}
           <h2 className="mb-2 text-lg font-bold">{t('caseView.description')}</h2>
@@ -261,16 +260,9 @@ export function ComplaintDetailPage() {
               { key: 'witnesses', label: t('caseView.witnesses'), value: yesNo(c.hasWitnesses) },
             ]}
           />
-          {c.canAddFiles && (
-            <section className="border-line-soft mt-6 rounded-[var(--radius-card)] border p-4 [&_form]:mt-0 [&>form>div]:mb-4">
-              <AddFiles complaintId={c.id} />
-            </section>
-          )}
-
           <div className="mt-8">
             <CaseReplies complaint={c} />
             <CaseFeedback complaint={c} />
-            <CaseNotes complaint={c} />
           </div>
 
           <h2 className="mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
@@ -305,43 +297,12 @@ export function ComplaintDetailPage() {
 
         <div className="min-w-0 space-y-8">
           <CaseHandling complaint={c} />
-          <section className="bg-surface-muted rounded-[var(--radius-control)] p-4">
-            <h2 className="mb-2 text-lg font-bold">{t('caseView.complainant')}</h2>
-            {c.complainant ? (
-              <dl className="space-y-2">
-                <div>
-                  <dt className="text-ink-muted text-sm">{t('caseView.name')}</dt>
-                  <dd className="break-words">{c.complainant.name ?? t('caseView.notGiven')}</dd>
-                </div>
-                {c.complainant.phone && (
-                  <div>
-                    <dt className="text-ink-muted text-sm">{t('caseView.phone')}</dt>
-                    <dd>
-                      <a href={`tel:${c.complainant.phone}`}>{c.complainant.phone}</a>
-                    </dd>
-                  </div>
-                )}
-                {c.complainant.email && (
-                  <div>
-                    <dt className="text-ink-muted text-sm">{t('caseView.email')}</dt>
-                    <dd className="break-all">
-                      <a href={`mailto:${c.complainant.email}`}>{c.complainant.email}</a>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            ) : c.identityHidden && !c.isAnonymous ? (
-              <p>{t('caseView.identityHidden')}</p>
-            ) : (
-              <p>{t('caseView.anonymousBody')}</p>
-            )}
-            {c.complainant && (
-              <p className="mt-3 text-sm font-semibold">{t('caseView.confidentialNote')}</p>
-            )}
-            <p className="text-ink-muted mt-3 text-sm">{t('caseView.viewAudited')}</p>
-            <NewTrackingCode complaint={c} />
-          </section>
-
+          {c.canAddFiles && (
+            <section className="border-line-soft rounded-[var(--radius-card)] border p-4 [&_form]:mt-0 [&>form>div]:mb-4">
+              <AddFiles complaintId={c.id} />
+            </section>
+          )}
+          <CaseNotes complaint={c} />
           <section>
             <h2 className="mb-3 text-lg font-bold">{t('caseView.history')}</h2>
             <HistoryList entries={c.history} />
