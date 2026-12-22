@@ -305,7 +305,11 @@ function ActionForm({
                       label={t('committee.chairman')}
                       placeholder={t('committee.chooseChairman')}
                       options={(candidates.data ?? [])
-                        .filter((person) => memberIds.includes(person.id))
+                        // A case officer chairs the committee and leads the investigation.
+                        .filter(
+                          (person) =>
+                            memberIds.includes(person.id) && person.role === 'CASE_OFFICER',
+                        )
                         .map((person) => ({
                           value: person.id,
                           label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
@@ -1046,7 +1050,13 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
       setFiles([]);
       setBody('');
       setInformationSaved(true);
-      toast.success(t('caseView.caseOfficerInformationSaved'));
+      toast.success(
+        t(
+          isAssignedCaseOfficer
+            ? 'caseView.caseOfficerInformationSaved'
+            : 'caseView.notesAndFilesSaved',
+        ),
+      );
     } catch (failed) {
       setErrors({
         files:
@@ -1071,7 +1081,11 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
       className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
       <h2 id="case-officer-information" className="mb-4 text-lg font-bold">
-        {t('caseView.caseOfficerInformation')}
+        {t(
+          complaint.assignee?.id === meId
+            ? 'caseView.caseOfficerInformation'
+            : 'caseView.notesAndFiles',
+        )}
       </h2>
       <form noValidate onSubmit={(event) => void onSubmit(event)}>
         {complaint.canGiveOpinion && (
@@ -1137,9 +1151,11 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
         )}
 
         <SmallButton type="submit" variant="primary" isDisabled={isPending || !hasChanges}>
-          {informationSaved
-            ? t('caseView.updateCaseOfficerInformation')
-            : t('caseView.saveCaseOfficerInformation')}
+          {complaint.assignee?.id !== meId
+            ? t('caseView.saveNotesAndFiles')
+            : informationSaved
+              ? t('caseView.updateCaseOfficerInformation')
+              : t('caseView.saveCaseOfficerInformation')}
         </SmallButton>
       </form>
     </section>

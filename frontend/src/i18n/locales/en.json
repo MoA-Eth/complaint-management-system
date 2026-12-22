@@ -516,7 +516,7 @@
     "committeeHint": "Choose a chairman and members; the chairman leads the investigation and has full case handling privileges.",
     "chairman": "Committee chairman",
     "chooseChairman": "Choose a selected committee member",
-    "chairmanError": "Choose the committee chairman from the selected members",
+    "chairmanError": "Choose a case officer from the selected members as chairman",
     "members": "Committee members",
     "membersHint": "Officers, legal officers or auditors. Up to 9 besides the lead.",
     "membersError": "Choose at least one committee member, or choose “One officer”",
@@ -923,7 +923,10 @@
     "appealedOn": "Appealed on {{date}}",
     "appealReason": "Why they disagree",
     "appealResponse": "Answer to the appeal",
-    "appealWaiting": "Keep the outcome, or reopen the case to look at it again."
+    "appealWaiting": "Keep the outcome, or reopen the case to look at it again.",
+    "notesAndFiles": "Notes and files",
+    "notesAndFilesSaved": "Saved",
+    "saveNotesAndFiles": "Save"
   },
   "actorTypes": {
     "PUBLIC": "Member of the public",

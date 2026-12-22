@@ -16,6 +16,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { actorNames } from '../audit/audit-query.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import { can, CASE_MANAGERS } from '../auth/permissions.js';
+import { RolePermissionsService } from '../auth/role-permissions.service.js';
 import { addisDayStart, DAY_MS } from '../common/addis-time.js';
 import { pageWindow } from '../common/paging.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -107,14 +108,14 @@ const personRef = (user: { id: string; fullName: string }): StaffPersonRef => ({
   name: user.fullName,
 });
 
-/** Cases this person leads as chairman. Committee members do not get direct case access. */
+/** Cases this person leads (as the case officer or committee chairman) or sits on the committee of. */
 const mine = (actor: StaffPrincipal): Prisma.ComplaintWhereInput => ({
-  assigneeId: actor.id,
+  OR: [{ assigneeId: actor.id }, { members: { some: { staffId: actor.id } } }],
 });
 
 /**
  * The cases a staff member may see: every case with the READ_ALL_CASES permission, otherwise
- * only cases they lead as chairman.
+ * only cases they lead or sit on the committee of (members give their opinion on the case page).
  */
 export function caseScope(actor: StaffPrincipal): Prisma.ComplaintWhereInput {
   return can(actor, 'READ_ALL_CASES') ? {} : mine(actor);
@@ -222,6 +223,7 @@ export class StaffComplaintsService {
     private readonly notifications: NotificationsService,
     private readonly evidencePolicy: EvidencePolicy,
     private readonly complainantUpdates: ComplainantUpdates,
+    private readonly permissions: RolePermissionsService,
   ) {}
 
   async list(
@@ -729,17 +731,22 @@ export class StaffComplaintsService {
       errors.assigneeId = ['Choose who will investigate'];
       return null;
     }
+    // A case officer leads every case; with a committee, the chairman is one of its members.
     const committeeChair = (dto.memberIds?.length ?? 0) > 0;
+    if (committeeChair && !dto.memberIds?.includes(dto.assigneeId)) {
+      errors.assigneeId = ['Choose the chairman from the committee members'];
+      return null;
+    }
     const assignee = await this.prisma.staffUser.findFirst({
-      where: {
-        id: dto.assigneeId,
-        isActive: true,
-        ...(committeeChair ? { id: { in: dto.memberIds } } : {}),
-      },
+      where: { id: dto.assigneeId, isActive: true, role: 'CASE_OFFICER' },
       select: { workUnitId: true },
     });
     if (!assignee) {
-      errors.assigneeId = ['Choose an active selected committee member as chairman'];
+      errors.assigneeId = [
+        committeeChair
+          ? 'Choose an active case officer as chairman'
+          : 'Choose an active case officer',
+      ];
       return null;
     }
     return assignee.workUnitId ?? fallbackUnitId;
@@ -756,7 +763,7 @@ export class StaffComplaintsService {
     const ids = [...new Set(dto.memberIds ?? [])].filter((id) => id !== dto.assigneeId);
     if (ids.length === 0) return [];
     const found = await this.prisma.staffUser.count({
-      where: { id: { in: ids }, isActive: true },
+      where: { id: { in: ids }, isActive: true, role: { in: await this.committeeRoles() } },
     });
     if (found !== ids.length) {
       errors.memberIds = ['Choose committee members from the people allowed to sit on committees'];
@@ -1084,20 +1091,25 @@ export class StaffComplaintsService {
     });
   }
 
-  /** Every active staff member can sit on a case committee. */
+  /** The roles that may sit on a committee: those with JOIN_COMMITTEE (Settings > Roles). */
+  private committeeRoles() {
+    return this.permissions.rolesWith('JOIN_COMMITTEE');
+  }
+
+  /** Who can sit on a case committee: active staff whose role has JOIN_COMMITTEE. */
   async committeeCandidates(): Promise<CommitteeCandidate[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { isActive: true },
+      where: { isActive: true, role: { in: await this.committeeRoles() } },
       select: { id: true, fullName: true, role: true, jobTitle: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
     return users.map((staff) => committeeView({ staff }));
   }
 
-  /** Who a case can be assigned to: every active staff member. */
+  /** Who a case can be assigned to: every active case officer. */
   async assignees(): Promise<StaffPersonRef[]> {
     const users = await this.prisma.staffUser.findMany({
-      where: { isActive: true },
+      where: { isActive: true, role: 'CASE_OFFICER' },
       select: { id: true, fullName: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
