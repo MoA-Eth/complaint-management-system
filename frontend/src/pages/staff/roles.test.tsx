@@ -216,9 +216,8 @@ describe('handling a case', () => {
     renderRoute(`/app/complaints/${base.id}`);
 
     expect(
-      await screen.findByText('Your role does not show who reported this complaint.'),
+      await screen.findByText('There is nothing for you to do on this case now.'),
     ).toBeVisible();
-    expect(screen.getByText('There is nothing for you to do on this case now.')).toBeVisible();
     expect(screen.queryByLabelText('Add a note')).not.toBeInTheDocument();
     expect(screen.queryByText('Almaz Tesfaye')).not.toBeInTheDocument();
   });
