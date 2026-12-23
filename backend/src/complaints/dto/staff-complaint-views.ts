@@ -102,6 +102,7 @@ export interface HistoryEntry {
 export interface StaffAttachment {
   id: string;
   name: string;
+  label: string | null;
   mediaType: string;
   sizeBytes: number;
   sha256: string;
@@ -142,6 +143,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   preferredLanguage: string;
   /** True when this user may not see who reported it (auditors). */
   identityHidden: boolean;
+  decisionRecommendation: string | null;
   resolution: {
     summary: string | null;
     response: string | null;

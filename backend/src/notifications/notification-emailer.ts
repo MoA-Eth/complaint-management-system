@@ -60,7 +60,8 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
   private readonly logger = new Logger(NotificationEmailer.name);
   private transport: Transporter | null = null;
   private timer: NodeJS.Timeout | null = null;
-  private running = false;
+  private currentRound: Promise<void> | null = null;
+  private runAgain = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -102,8 +103,29 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
 
   /** One pass: email everything new, one email per person. */
   async round(): Promise<void> {
-    if (this.running || !this.transport) return;
-    this.running = true;
+    if (!this.transport) return;
+    if (this.currentRound) {
+      this.runAgain = true;
+      await this.currentRound;
+      return;
+    }
+    const currentRound = this.drain();
+    this.currentRound = currentRound;
+    try {
+      await currentRound;
+    } finally {
+      if (this.currentRound === currentRound) this.currentRound = null;
+    }
+  }
+
+  private async drain(): Promise<void> {
+    do {
+      this.runAgain = false;
+      await this.sendPending();
+    } while (this.runAgain);
+  }
+
+  private async sendPending(): Promise<void> {
     try {
       const rows = await this.prisma.notification.findMany({
         where: {
@@ -134,8 +156,6 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
       for (const person of byPerson.values()) await this.send(person);
     } catch (error) {
       this.logger.error({ err: error }, 'Could not look for notifications to email');
-    } finally {
-      this.running = false;
     }
   }
 

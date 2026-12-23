@@ -18,6 +18,7 @@ import {
   type CommitteeMemberView,
   type Opinion,
   useSetPriority,
+  useSaveDecisionRecommendation,
   type CaseAction,
   type DecisionAction,
   type DecisionOutcome,
@@ -706,6 +707,8 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
         title={open ? t(`caseActions.${open}.title`) : ''}
         isOpen={open !== null}
         onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+        compact
+        size="wide"
       >
         {open && <ActionForm complaint={complaint} action={open} onDone={() => setOpen(null)} />}
       </Dialog>
@@ -795,7 +798,7 @@ const REWORK_STATUSES = new Set<string>([
 export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
   const { summary, response } = complaint.resolution;
-  if (!summary && !response && !complaint.decision) return null;
+  if (!summary && !response && !complaint.decisionRecommendation && !complaint.decision) return null;
   const earlier = REWORK_STATUSES.has(complaint.status);
   return (
     <section aria-labelledby="case-resolution" className="mb-8">
@@ -815,6 +818,16 @@ export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail 
         <>
           <p className="text-ink-muted text-sm font-semibold">{t('caseView.findings')}</p>
           <p className="mb-4 break-words whitespace-pre-wrap">{summary}</p>
+        </>
+      )}
+      {complaint.decisionRecommendation && (
+        <>
+          <p className="text-ink-muted text-sm font-semibold">
+            {t('caseView.decisionRecommendation')}
+          </p>
+          <p className="mb-4 break-words whitespace-pre-wrap">
+            {complaint.decisionRecommendation}
+          </p>
         </>
       )}
       {response && (
@@ -1003,63 +1016,58 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const meId = useMe().data?.user.id;
-  const mine = complaint.committee.find((member) => member.id === meId);
-  const give = useGiveOpinion(complaint.id);
   const addFiles = useAddFiles(complaint.id);
   const addNote = useAddNote(complaint.id);
+  const saveRecommendation = useSaveDecisionRecommendation(complaint.id);
   const submitForDecision = useCaseAction(complaint.id);
   const canSubmitForDecision = complaint.allowedActions.includes('submit_for_decision');
+  const canEditRecommendation = complaint.assignee?.id === meId;
   const limits = useUploadLimits();
-  const [opinion, setOpinion] = useState<Opinion | null>(mine?.opinion ?? null);
-  const [opinionNote, setOpinionNote] = useState(mine?.opinionNote ?? '');
   const [files, setFiles] = useState<File[]>([]);
+  const [fileLabels, setFileLabels] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
+  const [recommendation, setRecommendation] = useState(complaint.decisionRecommendation ?? '');
   const [confirmingSave, setConfirmingSave] = useState(false);
-  const [informationSaved, setInformationSaved] = useState(
-    complaint.canGiveOpinion && Boolean(mine?.opinion),
-  );
+  const [informationSaved, setInformationSaved] = useState(Boolean(complaint.decisionRecommendation));
   const [errors, setErrors] = useState<{
-    opinion?: string;
-    opinionNote?: string;
     files?: string;
     body?: string;
+    recommendation?: string;
   }>({});
   const [submitError, setSubmitError] = useState<string | undefined>();
+  const fileKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}`;
+  const setSelectedFiles = (next: File[]) => {
+    setFiles(next);
+    setFileLabels((current) =>
+      Object.fromEntries(next.map((file) => [fileKey(file), current[fileKey(file)] ?? ''])),
+    );
+  };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const found: typeof errors = {};
-    if (complaint.canGiveOpinion) {
-      if (!opinion) found.opinion = t('committee.opinionError');
-      if (opinion && opinion !== 'AGREE' && !opinionNote.trim()) {
-        found.opinionNote = t('committee.reasonError');
-      }
-    }
-    setErrors(found);
+    setErrors({});
     setSubmitError(undefined);
-    if (Object.keys(found).length > 0) return;
     setConfirmingSave(true);
   };
 
   const saveInformation = async () => {
     setConfirmingSave(false);
-    const reason = opinionNote.trim();
-    const recordOpinionReason =
-      complaint.canGiveOpinion && reason.length > 0 && reason !== (mine?.opinionNote?.trim() ?? '');
+    const currentRecommendation = complaint.decisionRecommendation ?? '';
+    const updatedRecommendation = recommendation.trim();
     let submittingForDecision = false;
     try {
-      if (complaint.canGiveOpinion && opinion) {
-        await give.mutateAsync({ opinion, note: opinionNote.trim() || undefined });
-      }
-      if (recordOpinionReason) {
-        await addNote.mutateAsync(reason);
+      if (canEditRecommendation && updatedRecommendation !== currentRecommendation) {
+        await saveRecommendation.mutateAsync(updatedRecommendation);
       }
       if (complaint.canAddFiles && files.length > 0) {
-        await addFiles.mutateAsync(files);
+        await addFiles.mutateAsync({
+          files,
+          labels: files.map((file) => fileLabels[fileKey(file)]?.trim() ?? ''),
+        });
       }
-      const internalNote = body.trim();
-      if (complaint.canAddNote && internalNote && internalNote !== reason) {
-        await addNote.mutateAsync(internalNote);
+      const findingNotes = body.trim();
+      if (complaint.canAddNote && findingNotes) {
+        await addNote.mutateAsync(findingNotes);
       }
       if (canSubmitForDecision) {
         submittingForDecision = true;
@@ -1071,6 +1079,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
         refetchType: 'active',
       });
       setFiles([]);
+      setFileLabels({});
       setBody('');
       setInformationSaved(true);
       toast.success(
@@ -1088,19 +1097,29 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
         files:
           files.length > 0 ? fieldErrorsFor(failed, { files: 'files' }).byField.files : undefined,
         body: body.trim() ? fieldErrorsFor(failed, { body: 'body' }).byField.body : undefined,
+        recommendation:
+          recommendation.trim() !== (complaint.decisionRecommendation ?? '')
+            ? fieldErrorsFor(failed, { recommendation: 'recommendation' }).byField.recommendation
+            : undefined,
       });
     }
   };
 
-  if (!complaint.canGiveOpinion && !complaint.canAddFiles && !complaint.canAddNote) return null;
+  if (!complaint.canAddFiles && !complaint.canAddNote && !canEditRecommendation && !canSubmitForDecision) {
+    return null;
+  }
 
   const isPending =
-    give.isPending || addFiles.isPending || addNote.isPending || submitForDecision.isPending;
+    addFiles.isPending ||
+    addNote.isPending ||
+    saveRecommendation.isPending ||
+    submitForDecision.isPending;
+  const recommendationChanged =
+    canEditRecommendation && recommendation.trim() !== (complaint.decisionRecommendation ?? '');
   const hasChanges =
-    (complaint.canGiveOpinion && opinion !== null) ||
     (complaint.canAddFiles && files.length > 0) ||
-    (complaint.canAddNote && body.trim().length > 0);
-  const missingOpinion = complaint.canGiveOpinion && opinion === null;
+    (complaint.canAddNote && body.trim().length > 0) ||
+    recommendationChanged;
 
   return (
     <section
@@ -1118,33 +1137,6 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
         <ErrorSummary
           errors={submitError ? [{ id: 'submit-for-decision', message: submitError }] : []}
         />
-        {complaint.canGiveOpinion && (
-          <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
-            <h3 className="mb-3 font-bold">{t('committee.yourOpinion')}</h3>
-            <RadioGroup
-              id="case-officer-opinion"
-              label={t('committee.opinionLabel')}
-              labelSize="normal"
-              options={OPINIONS.map((value) => ({ value, label: t(`committee.opinion.${value}`) }))}
-              value={opinion}
-              onChange={(value) => setOpinion(OPINIONS.find((item) => item === value) ?? null)}
-              error={errors.opinion}
-            />
-            <TextField
-              id="case-officer-opinion-note"
-              label={t('committee.reason')}
-              hint={t('committee.reasonHint')}
-              optional={opinion === 'AGREE'}
-              value={opinionNote}
-              onChange={setOpinionNote}
-              multiline
-              rows={3}
-              maxLength={2000}
-              error={errors.opinionNote}
-            />
-          </div>
-        )}
-
         {complaint.canAddFiles && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <FileUpload
@@ -1156,20 +1148,33 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
               }
               hint={t('caseView.addFilesHint', limitsText(limits))}
               files={files}
-              onChange={setFiles}
+              onChange={setSelectedFiles}
               accept={limits.extensions.join(',')}
               maxFiles={limits.files}
               error={errors.files}
             />
+            {files.map((file) => (
+              <TextField
+                key={fileKey(file)}
+                id={`case-file-label-${fileKey(file)}`}
+                label={t('caseView.attachmentLabel', { name: file.name })}
+                value={fileLabels[fileKey(file)] ?? ''}
+                onChange={(value) =>
+                  setFileLabels((current) => ({ ...current, [fileKey(file)]: value }))
+                }
+                maxLength={500}
+                optional
+              />
+            ))}
           </div>
         )}
 
         {complaint.canAddNote && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
-            <h3 className="mb-3 font-bold">{t('caseView.notes')}</h3>
+            <h3 className="mb-3 font-bold">{t('caseView.findingNotes')}</h3>
             <TextField
               id="case-officer-note"
-              label={t('caseView.addNote')}
+              label={t('caseView.addFindingNote')}
               value={body}
               onChange={setBody}
               multiline
@@ -1180,10 +1185,26 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
           </div>
         )}
 
+        {canEditRecommendation && (
+          <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
+            <TextField
+              id="case-decision-recommendation"
+              label={t('caseView.decisionRecommendation')}
+              value={recommendation}
+              onChange={setRecommendation}
+              multiline
+              rows={4}
+              maxLength={4000}
+              optional
+              error={errors.recommendation}
+            />
+          </div>
+        )}
+
         <SmallButton
           type="submit"
           variant="primary"
-          isDisabled={isPending || missingOpinion || (!hasChanges && !canSubmitForDecision)}
+          isDisabled={isPending || (!hasChanges && !canSubmitForDecision)}
         >
           {complaint.assignee?.id !== meId
             ? t('caseView.saveNotesAndFiles')

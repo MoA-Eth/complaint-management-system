@@ -13,6 +13,7 @@ import { CategoriesService } from '../categories/categories.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed, type FieldErrors } from '../common/validation.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationEmailer } from '../notifications/notification-emailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
 import { WorkUnitsService } from '../work-units/work-units.service.js';
@@ -75,6 +76,7 @@ export class ComplaintsService {
     private readonly workUnits: WorkUnitsService,
     private readonly store: EvidenceStore,
     private readonly notifications: NotificationsService,
+    private readonly emailer: NotificationEmailer,
     private readonly evidencePolicy: EvidencePolicy,
     private readonly levels: ServiceLevelsService,
   ) {}
@@ -198,7 +200,7 @@ export class ComplaintsService {
         });
         await this.notifications.notify(
           tx,
-          await this.notifications.leaders(tx),
+          await this.notifications.submissionRecipients(tx),
           'NEW_COMPLAINT',
           created,
         );
@@ -210,6 +212,7 @@ export class ComplaintsService {
       throw error;
     }
 
+    await this.emailer.round();
     this.logger.log(
       { referenceNumber: complaint.referenceNumber, attachments: stored.length },
       'Web report submitted',
@@ -286,13 +289,14 @@ export class ComplaintsService {
       });
       await this.notifications.notify(
         tx,
-        await this.notifications.leaders(tx),
+        await this.notifications.submissionRecipients(tx),
         'NEW_COMPLAINT',
         created,
       );
       return created;
     });
 
+    await this.emailer.round();
     this.logger.log({ referenceNumber: complaint.referenceNumber }, 'SMS report submitted');
     return {
       id: complaint.id,

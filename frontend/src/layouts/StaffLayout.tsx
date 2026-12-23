@@ -26,7 +26,6 @@ import {
   SENIOR_MANAGERS,
   hasCommitteeMenu,
   homeFor,
-  ownCasesOnly,
 } from '@/features/staff/permissions';
 import { isRecord } from '@/lib/guards';
 import { PageLoading } from '@/pages/PageLoading';
@@ -104,7 +103,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
         ? [
             {
               to: '/complaints',
-              label: t(ownCasesOnly(user) ? 'staffNav.myCases' : 'staffNav.complaints'),
+              label: t('staffNav.complaints'),
               icon: 'inbox' as const,
             },
           ]

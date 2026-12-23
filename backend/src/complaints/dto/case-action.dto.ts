@@ -129,3 +129,10 @@ export class AddNoteDto {
   @MaxLength(4000)
   body: string;
 }
+
+export class DecisionRecommendationDto {
+  @ApiProperty({ description: "The assigned investigator's recommendation to decision-makers" })
+  @IsString({ message: 'Write the decision recommendation' })
+  @MaxLength(4000)
+  recommendation: string;
+}

@@ -12,6 +12,7 @@ import {
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
 import { fieldStates } from '@/components/ui/fieldStyles';
+import { useCompactFields } from '@/components/ui/fieldSize';
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -180,8 +181,12 @@ export function SmallButton({
   children: ReactNode;
   className?: string;
 }) {
+  const compact = useCompactFields();
   return (
-    <AriaButton {...props} className={`${smallBase} ${smallVariants[variant]} ${className}`}>
+    <AriaButton
+      {...props}
+      className={`${smallBase} ${smallVariants[variant]} ${compact ? '!h-9 !px-3 !text-sm' : ''} ${className}`}
+    >
       {icon && <Icon name={icon} className="size-4" />}
       {children}
     </AriaButton>

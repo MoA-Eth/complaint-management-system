@@ -121,6 +121,7 @@ function Attachments({ complaint }: { complaint: StaffComplaintDetail }) {
             <span className="text-ink-muted text-sm">
               ({formatFileSize(file.sizeBytes, i18n.language)})
             </span>
+            {file.label && <span className="text-ink block text-sm">{file.label}</span>}
             <span className="text-ink-muted block text-sm">
               {file.uploadedBy
                 ? t('caseView.fileAddedBy', {

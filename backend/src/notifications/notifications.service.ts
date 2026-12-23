@@ -30,6 +30,13 @@ const view = (row: Notification): StaffNotification => ({
 /** How many recent notifications the bell shows. */
 const SHOWN = 30;
 
+export function mergeSubmissionRecipients(
+  leaders: readonly string[],
+  officers: readonly { id: string }[],
+): string[] {
+  return [...new Set([...leaders, ...officers.map((officer) => officer.id)])];
+}
+
 type Tx = Prisma.TransactionClient;
 
 /**
@@ -88,6 +95,18 @@ export class NotificationsService {
   /** Team leads and senior managers, who follow every case from submission and assignment. */
   async leaders(tx: Tx): Promise<string[]> {
     return [...(await this.caseManagers(tx)), ...(await this.seniorManagers(tx))];
+  }
+
+  /** Existing leaders plus active case officers, who need to know when a report arrives. */
+  async submissionRecipients(tx: Tx): Promise<string[]> {
+    const [leaders, officers] = await Promise.all([
+      this.leaders(tx),
+      tx.staffUser.findMany({
+        where: { role: 'CASE_OFFICER', isActive: true },
+        select: { id: true },
+      }),
+    ]);
+    return mergeSubmissionRecipients(leaders, officers);
   }
 
   /** This person's notifications newer than the given one (or time), oldest first. */

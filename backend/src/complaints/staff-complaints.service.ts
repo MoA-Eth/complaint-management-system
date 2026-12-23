@@ -66,6 +66,13 @@ type ListRow = Prisma.ComplaintGetPayload<{ include: typeof listInclude }>;
 const workUnitRef = (unit: { id: string; nameEn: string; nameAm: string | null }) =>
   ({ id: unit.id, name: { en: unit.nameEn, am: unit.nameAm } }) satisfies StaffWorkUnitRef;
 
+const isFileLabelList = (value: unknown, fileCount: number): value is string[] =>
+  Array.isArray(value) &&
+  value.length === fileCount &&
+  value.every(
+    (label: unknown): label is string => typeof label === 'string' && label.length <= 500,
+  );
+
 function summarize(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length <= SUMMARY_LENGTH ? flat : `${flat.slice(0, SUMMARY_LENGTH - 1).trimEnd()}…`;
@@ -349,6 +356,7 @@ export class StaffComplaintsService {
 
     // A committee member works on the case, so an auditor on the committee sees who reported it.
     const isCommitteeMember = complaint.members.some((member) => member.staffId === actor.id);
+    const isCommitteeChairman = complaint.assigneeId === actor.id && complaint.members.length > 0;
     const identityHidden = !can(actor, 'SEE_REPORTER_IDENTITY') && !isCommitteeMember;
     return {
       ...listItem(complaint),
@@ -366,6 +374,7 @@ export class StaffComplaintsService {
       attachments: complaint.attachments.map((file) => ({
         id: file.id,
         name: file.originalName,
+        label: file.label,
         mediaType: file.mediaType,
         sizeBytes: file.sizeBytes,
         sha256: file.sha256,
@@ -390,6 +399,7 @@ export class StaffComplaintsService {
             },
       preferredLanguage: complaint.preferredLanguage,
       identityHidden,
+      decisionRecommendation: complaint.decisionRecommendation,
       resolution: {
         summary: complaint.resolutionSummary,
         response: complaint.publicResponse,
@@ -441,7 +451,7 @@ export class StaffComplaintsService {
         createdAt: entry.createdAt.toISOString(),
       })),
       allowedActions: allowedActions(actor, complaint),
-      canAddNote: can(actor, 'ADD_NOTES') || isCommitteeMember,
+      canAddNote: isCommitteeChairman || (can(actor, 'ADD_NOTES') && !isCommitteeMember),
       committee: complaint.members.map((member) => ({
         ...committeeView(member),
         opinion: member.opinion,
@@ -449,10 +459,7 @@ export class StaffComplaintsService {
         opinionAt: member.opinionAt?.toISOString() ?? null,
       })),
       isCommitteeMember,
-      canGiveOpinion:
-        (isCommitteeMember ||
-          (complaint.assigneeId === actor.id && complaint.members.length > 0)) &&
-        OPINION_STATUSES.includes(complaint.status),
+      canGiveOpinion: isCommitteeChairman && OPINION_STATUSES.includes(complaint.status),
       canReissueTrackingCode: CASE_MANAGERS.includes(actor.role),
       canSetPriority:
         CASE_MANAGERS.includes(actor.role) &&
@@ -928,6 +935,7 @@ export class StaffComplaintsService {
   async addFiles(
     id: string,
     files: UploadedEvidence[],
+    labelsJson: string | undefined,
     actor: StaffPrincipal,
     meta: RequestMeta,
   ): Promise<void> {
@@ -948,6 +956,15 @@ export class StaffComplaintsService {
       });
     }
     if (files.length === 0) throw validationFailed({ files: ['Choose at least one file'] });
+    let labels: unknown;
+    try {
+      labels = labelsJson ? JSON.parse(labelsJson) : files.map(() => '');
+    } catch {
+      throw validationFailed({ labels: ['Enter one label for each file'] });
+    }
+    if (!isFileLabelList(labels, files.length)) {
+      throw validationFailed({ labels: ['Enter one label of up to 500 characters for each file'] });
+    }
     const checked = await this.evidencePolicy.check(files);
     if (checked.errors.length > 0) throw validationFailed({ files: checked.errors });
 
@@ -955,16 +972,18 @@ export class StaffComplaintsService {
     try {
       const saved: {
         name: string;
+        label: string | null;
         mediaType: string;
         size: number;
         sha256: string;
         storageKey: string;
       }[] = [];
-      for (const file of checked.files) {
+      for (const [index, file] of checked.files.entries()) {
         const result = await this.store.save(file.bytes);
         stored.push(result);
         saved.push({
           name: file.originalName,
+          label: (labels[index] ?? '').trim() || null,
           mediaType: file.kind.mediaType,
           size: file.bytes.length,
           ...result,
@@ -976,6 +995,7 @@ export class StaffComplaintsService {
             data: {
               complaintId: id,
               originalName: file.name,
+              label: file.label,
               mediaType: file.mediaType,
               sizeBytes: file.size,
               sha256: file.sha256,
@@ -1000,10 +1020,35 @@ export class StaffComplaintsService {
     }
   }
 
-  /**
-   * A committee member's sign-off: agree, agree with conditions, or disagree, with the reason
-   * unless they simply agree. They can change it until the case is decided. The lead is told.
-   */
+  async saveRecommendation(
+    id: string,
+    recommendation: string,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { id, assigneeId: actor.id },
+      select: { id: true, decisionRecommendation: true },
+    });
+    if (!complaint) throw notFound();
+    const value = recommendation.trim() || null;
+    if (value === complaint.decisionRecommendation) return;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.complaint.update({ where: { id }, data: { decisionRecommendation: value } });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.recommendation_updated',
+        entityType: 'complaint',
+        entityId: id,
+        before: { hasRecommendation: Boolean(complaint.decisionRecommendation) },
+        after: { hasRecommendation: Boolean(value) },
+        meta,
+      });
+    });
+  }
+
+  /** The committee chairman's sign-off, changeable until the case is decided. */
   async giveOpinion(
     id: string,
     dto: GiveOpinionDto,
@@ -1024,10 +1069,10 @@ export class StaffComplaintsService {
     if (!complaint) throw notFound();
     const member = complaint.members[0];
     const isChairman = complaint.assigneeId === actor.id && complaint._count.members > 0;
-    if (!member && !isChairman) {
+    if (!isChairman) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
-        message: 'Only the committee chairman or committee members give an opinion on this case.',
+        message: 'Only the committee chairman can submit investigation information on this case.',
       });
     }
     if (!OPINION_STATUSES.includes(complaint.status)) {
@@ -1082,10 +1127,20 @@ export class StaffComplaintsService {
     if (!body) throw validationFailed({ body: ['Write the note'] });
     const complaint = await this.prisma.complaint.findFirst({
       where: { AND: [{ id }, caseScope(actor)] },
-      select: { id: true, members: { where: { staffId: actor.id }, select: { staffId: true } } },
+      select: {
+        id: true,
+        assigneeId: true,
+        _count: { select: { members: true } },
+        members: { where: { staffId: actor.id }, select: { staffId: true } },
+      },
     });
     if (!complaint) throw notFound();
-    if (!can(actor, 'ADD_NOTES') && complaint.members.length === 0) {
+    const isCommitteeMember = complaint.members.length > 0;
+    const isCommitteeChairman = complaint.assigneeId === actor.id && complaint._count.members > 0;
+    if (
+      (isCommitteeMember && !isCommitteeChairman) ||
+      (!can(actor, 'ADD_NOTES') && !isCommitteeChairman)
+    ) {
       throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You cannot add notes.' });
     }
     await this.prisma.$transaction(async (tx) => {
@@ -1195,21 +1250,17 @@ export class StaffComplaintsService {
   }
 }
 
-/**
- * The case officer on their own case, a committee member, or a team lead, while the case
- * is registered and not yet finished.
- */
+/** The assigned investigator or a team lead may add files while the case is open. */
 function canAddFiles(
   actor: StaffPrincipal,
   complaint: { status: ComplaintStatus; assigneeId: string | null },
   isCommitteeMember: boolean,
 ): boolean {
+  if (isCommitteeMember && complaint.assigneeId !== actor.id) return false;
   if (complaint.status === 'SUBMITTED' || FINISHED_STATUSES.includes(complaint.status)) {
     return false;
   }
-  return (
-    complaint.assigneeId === actor.id || isCommitteeMember || CASE_MANAGERS.includes(actor.role)
-  );
+  return complaint.assigneeId === actor.id || CASE_MANAGERS.includes(actor.role);
 }
 
 function isCaseAction(value: string | null): value is CaseAction {

@@ -193,6 +193,8 @@ model Complaint {
   assignee          StaffUser?          @relation("Assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
   /// Findings and what was done (BR-13). Internal.
   resolutionSummary String?             @map("resolution_summary")
+  /// The assigned investigator's recommendation to the decision-makers. Internal.
+  decisionRecommendation String?        @map("decision_recommendation") @db.VarChar(4000)
   /// The organization's response, shown to the complainant when tracking.
   publicResponse    String?             @map("public_response") @db.VarChar(2000)
   // The senior managers' decision (who decided is in the audit log and decidedById).
@@ -254,6 +256,7 @@ model ComplaintAttachment {
   complaintId  String     @map("complaint_id") @db.Uuid
   complaint    Complaint  @relation(fields: [complaintId], references: [id], onDelete: Restrict)
   originalName String     @map("original_name") @db.VarChar(255)
+  label        String?    @db.VarChar(500)
   mediaType    String     @map("media_type") @db.VarChar(100)
   sizeBytes    Int        @map("size_bytes")
   sha256       String     @db.Char(64)

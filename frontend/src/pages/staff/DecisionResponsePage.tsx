@@ -181,6 +181,16 @@ export function DecisionResponsePage() {
                 </h3>
                 <p className="break-words whitespace-pre-wrap">{detail.description}</p>
               </section>
+              {detail.decisionRecommendation && (
+                <section aria-labelledby="decision-case-recommendation">
+                  <h3 id="decision-case-recommendation" className="mb-1 font-semibold">
+                    {t('decisionResponse.recommendation')}
+                  </h3>
+                  <p className="break-words whitespace-pre-wrap">
+                    {detail.decisionRecommendation}
+                  </p>
+                </section>
+              )}
               <SummaryList
                 rows={[
                   {

@@ -22,6 +22,7 @@ import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
 import {
   AddNoteDto,
   CaseActionDto,
+  DecisionRecommendationDto,
   GiveOpinionDto,
   SetPriorityDto,
 } from './dto/case-action.dto.js';
@@ -141,10 +142,22 @@ export class StaffComplaintsController {
     return this.complaints.addNote(id, dto.body, actor, meta);
   }
 
+  @Post(':id/recommendation')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Save the assigned investigator’s internal decision recommendation' })
+  saveRecommendation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecisionRecommendationDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.complaints.saveRecommendation(id, dto.recommendation, actor, meta);
+  }
+
   @Post(':id/opinion')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: "A committee member's opinion on the case (agree, with conditions, or not)",
+    summary: "The committee chairman's opinion on the case (agree, with conditions, or not)",
   })
   giveOpinion(
     @Param('id', ParseUUIDPipe) id: string,
@@ -167,10 +180,11 @@ export class StaffComplaintsController {
   addFiles(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFiles() files: UploadedEvidence[] | undefined,
+    @Body('labels') labels: string | undefined,
     @CurrentStaff() actor: StaffPrincipal,
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
-    return this.complaints.addFiles(id, files ?? [], actor, meta);
+    return this.complaints.addFiles(id, files ?? [], labels, actor, meta);
   }
 
   @Get(':id/attachments/:attachmentId')

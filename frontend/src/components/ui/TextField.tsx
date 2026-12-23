@@ -58,7 +58,7 @@ export function TextField({
   const remaining = maxLength === undefined ? undefined : maxLength - value.length;
 
   return (
-    <div id={`${id}-field`} className={`${fieldGroup(invalid)} ${className}`}>
+    <div id={`${id}-field`} className={`${compact ? 'mb-4' : fieldGroup(invalid)} ${className}`}>
       <AriaTextField
         value={value}
         onChange={onChange}
@@ -67,7 +67,7 @@ export function TextField({
         inputMode={inputMode}
         autoComplete={autoComplete}
       >
-        <Label className={labelClass}>
+        <Label className={compact ? 'block text-sm font-semibold' : labelClass}>
           {label} {optional && <span className="font-normal">{t('common.optional')}</span>}
         </Label>
         {hint && (
@@ -80,16 +80,21 @@ export function TextField({
         )}
         <FieldError className={errorClass}>
           <span className="sr-only">{t('common.errorPrefix')}</span>
-          {error}
+          <span className={compact ? 'mt-1 block text-sm font-semibold text-error' : undefined}>
+            {error}
+          </span>
         </FieldError>
         {multiline ? (
           <TextArea
             rows={rows}
             spellCheck={spellCheck}
-            className={`${inputClass(invalid)} resize-y`}
+            className={`${inputClass(invalid)} resize-y ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
           />
         ) : (
-          <Input spellCheck={spellCheck} className={`${inputClass(invalid)} ${widths[width]}`} />
+          <Input
+            spellCheck={spellCheck}
+            className={`${inputClass(invalid)} ${widths[width]} ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
+          />
         )}
         {remaining !== undefined && (
           <p

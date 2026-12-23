@@ -109,7 +109,7 @@ describe('menus and landing page per role', () => {
     expect(await screen.findByRole('heading', { name: 'My cases', level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe('/complaints');
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
-    expect(within(menu).getByRole('link', { name: 'My cases' })).toBeVisible();
+      expect(within(menu).getByRole('link', { name: 'Complaint management' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: 'Decision response' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('menus and landing page per role', () => {
     expect(within(menu).getByRole('link', { name: 'Dashboard' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: 'Reports' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: /Awaiting decision/ })).toBeVisible();
-    expect(within(menu).getByRole('link', { name: 'Complaints' })).toBeVisible();
+      expect(within(menu).getByRole('link', { name: 'Complaint management' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 

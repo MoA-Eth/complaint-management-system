@@ -16,6 +16,7 @@ export const AUDIT_ACTIONS = [
   'complaint.assigned',
   'complaint.status_changed',
   'complaint.note_added',
+  'complaint.recommendation_updated',
   'complaint.opinion_given',
   'complaint.decision_response_recorded',
   'complaint.feedback_given',

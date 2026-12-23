@@ -8,6 +8,7 @@ import {
   Text,
 } from 'react-aria-components';
 import { errorClass, fieldGroup, hintClass, legendClass, choiceBoxClass } from './fieldStyles';
+import { useCompactFields } from './fieldSize';
 
 export interface CheckboxOption {
   value: string;
@@ -39,28 +40,35 @@ export function CheckboxGroup({
   labelSize = 'large',
 }: CheckboxGroupProps) {
   const { t } = useTranslation();
+  const compact = useCompactFields();
   const invalid = Boolean(error);
   const revealed = options.filter((option) => option.reveal && value.includes(option.value));
   return (
-    <div id={`${id}-field`} className={fieldGroup(invalid)}>
+    <div id={`${id}-field`} className={compact ? 'mb-4' : fieldGroup(invalid)}>
       <AriaCheckboxGroup value={value} onChange={onChange} isInvalid={invalid}>
         <Label
           className={
-            labelSize === 'large' ? legendClass : 'mb-1 block text-base font-semibold sm:text-lg'
+            compact
+              ? 'mb-1 block text-sm font-semibold'
+              : labelSize === 'large'
+                ? legendClass
+                : 'mb-1 block text-base font-semibold sm:text-lg'
           }
         >
           {label}
         </Label>
         {hint && (
-          <Text slot="description" className={hintClass}>
+          <Text slot="description" className={compact ? 'mt-1 block text-sm text-ink-muted' : hintClass}>
             {hint}
           </Text>
         )}
         <FieldError className={errorClass}>
           <span className="sr-only">{t('common.errorPrefix')}</span>
-          {error}
+          <span className={compact ? 'mt-1 block text-sm font-semibold text-error' : undefined}>
+            {error}
+          </span>
         </FieldError>
-        <div className="mt-3 flex flex-col gap-2.5">
+        <div className={`mt-2 flex flex-col ${compact ? 'gap-1.5' : 'gap-2.5'}`}>
           {options.map((option) => (
             <Checkbox
               key={option.value}
@@ -71,12 +79,12 @@ export function CheckboxGroup({
                 <>
                   <span
                     aria-hidden
-                    className={choiceBoxClass({ invalid, isSelected, isFocusVisible, isHovered })}
+                    className={`${choiceBoxClass({ invalid, isSelected, isFocusVisible, isHovered })} ${compact ? 'size-5' : ''}`}
                   >
                     {isSelected && (
                       <svg
                         viewBox="0 0 24 24"
-                        className="size-5"
+                        className={compact ? 'size-4' : 'size-5'}
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="3.5"
@@ -85,7 +93,7 @@ export function CheckboxGroup({
                       </svg>
                     )}
                   </span>
-                  <span className="pt-1">{option.label}</span>
+                  <span className={`pt-1 ${compact ? 'text-sm' : ''}`}>{option.label}</span>
                 </>
               )}
             </Checkbox>

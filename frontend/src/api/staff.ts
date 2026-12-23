@@ -284,6 +284,7 @@ export interface HistoryEntry {
 export interface StaffAttachment {
   id: string;
   name: string;
+  label: string | null;
   mediaType: string;
   sizeBytes: number;
   sha256: string;
@@ -322,6 +323,7 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
   preferredLanguage: string;
   /** This user may not see who reported it (auditors). */
   identityHidden: boolean;
+  decisionRecommendation: string | null;
   resolution: {
     summary: string | null;
     response: string | null;
@@ -560,11 +562,26 @@ export function useCaseAction(id: string) {
 export function useAddFiles(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (files: File[]) => {
+    mutationFn: (input: File[] | { files: File[]; labels: string[] }) => {
+      const files = Array.isArray(input) ? input : input.files;
+      const labels = Array.isArray(input) ? files.map(() => '') : input.labels;
       const form = new FormData();
       for (const file of files) form.append('files', file);
+      form.append('labels', JSON.stringify(labels));
       return api.postForm<void>(`/staff/complaints/${encodeURIComponent(id)}/attachments`, form);
     },
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: ['staff', 'complaint', id], refetchType: 'active' }),
+  });
+}
+
+export function useSaveDecisionRecommendation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (recommendation: string) =>
+      api.post<void>(`/staff/complaints/${encodeURIComponent(id)}/recommendation`, {
+        recommendation,
+      }),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: ['staff', 'complaint', id], refetchType: 'active' }),
   });
