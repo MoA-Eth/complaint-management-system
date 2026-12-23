@@ -233,9 +233,13 @@ export function ComplaintDetailPage() {
               </h2>
               <ol className="space-y-4">
                 {c.decisionResponses.map((response) => (
-                  <li key={response.id} className="border-rule border-t pt-3 first:border-0 first:pt-0">
+                  <li
+                    key={response.id}
+                    className="border-rule border-t pt-3 first:border-0 first:pt-0"
+                  >
                     <p className="text-ink-muted text-sm">
-                      {t('decisionResponse.decisionDate')}: {formatCalendarDate(response.decisionDate, lang)}
+                      {t('decisionResponse.decisionDate')}:{' '}
+                      {formatCalendarDate(response.decisionDate, lang)}
                       {' · '}
                       {response.recordedBy.name}
                     </p>

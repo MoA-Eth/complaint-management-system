@@ -1118,7 +1118,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
             : 'caseView.notesAndFiles',
         )}
       </h2>
-      <form noValidate onSubmit={(event) => void onSubmit(event)}>
+      <form noValidate onSubmit={onSubmit}>
         <ErrorSummary
           errors={submitError ? [{ id: 'submit-for-decision', message: submitError }] : []}
         />
@@ -1218,7 +1218,11 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
           <SmallButton variant="secondary" onPress={() => setConfirmingSave(false)}>
             {t('common.cancel')}
           </SmallButton>
-          <SmallButton variant="primary" isDisabled={isPending} onPress={() => void saveInformation()}>
+          <SmallButton
+            variant="primary"
+            isDisabled={isPending}
+            onPress={() => void saveInformation()}
+          >
             {canSubmitForDecision
               ? t('caseView.saveAndSubmitCaseOfficerInformation')
               : informationSaved

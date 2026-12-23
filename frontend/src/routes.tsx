@@ -114,7 +114,8 @@ export const routes: RouteObject[] = [
               {
                 path: 'decision-response',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/DecisionResponsePage')).DecisionResponsePage,
+                  Component: (await import('@/pages/staff/DecisionResponsePage'))
+                    .DecisionResponsePage,
                 }),
               },
             ],

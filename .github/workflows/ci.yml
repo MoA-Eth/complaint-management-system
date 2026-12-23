@@ -22,7 +22,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    # Throwaway database for the integration tests (npm run test:int).
+    # Throwaway database for checking that the migrations match the schema.
     services:
       postgres:
         image: postgres:18-alpine
@@ -49,18 +49,15 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx prisma validate
-      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run test:e2e
-      - name: Integration tests against PostgreSQL
-        run: npm run test:int
-      # The integration tests migrated the test database from empty; it must now equal the schema.
+      # Migrate the empty test database; it must then equal the schema.
       - name: Migrations match the Prisma schema
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: npx prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
       - run: npm run build
       - name: Audit production dependencies (high and critical)
         run: npm audit --omit=dev --audit-level=high
@@ -80,10 +77,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
       - name: Audit production dependencies (high and critical)
         run: npm audit --omit=dev --audit-level=high

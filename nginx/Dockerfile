@@ -9,7 +9,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ .
 ARG APP_VERSION=0.1.0
 ARG APP_COMMIT=dev
-RUN VITE_APP_VERSION=$APP_VERSION VITE_APP_COMMIT=$APP_COMMIT npm run build
+# Vite only: the type check (tsc -b) runs in lint and CI, and would double the build time.
+RUN VITE_APP_VERSION=$APP_VERSION VITE_APP_COMMIT=$APP_COMMIT npx vite build
 
 FROM nginx:1.30-alpine
 

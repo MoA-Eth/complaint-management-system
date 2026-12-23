@@ -14,7 +14,8 @@ RUN npx prisma generate
 
 COPY tsconfig*.json nest-cli.json ./
 COPY src ./src/
-RUN npm run build
+# Compile only: the type check runs in lint and CI, and it is the slowest part of the build.
+RUN npx tsc -p tsconfig.build.json --noCheck --incremental false
 
 # Stage 2: runtime
 FROM node:26-alpine AS runner
