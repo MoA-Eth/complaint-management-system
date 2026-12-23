@@ -39,7 +39,15 @@
     "submit": "ውሳኔውን መዝግብ",
     "saved": "ውሳኔው ተመዝግቦ ቅሬታው ተዘግቷል",
     "noEligibleCases": "የመጨረሻ ውሳኔ የሚጠብቅ የተመደበልዎት ቅሬታ የለም።",
-    "recordedDecisions": "የወረቀት ውሳኔ መዝገቦች"
+    "recordedDecisions": "የወረቀት ውሳኔ መዝገቦች",
+    "casePreview": "የተመረጠው ቅሬታ",
+    "selectCasePreview": "ዝርዝሩን ለማየት ቅሬታ ይምረጡ።",
+    "descriptionLabel": "መግለጫ",
+    "received": "የደረሰበት ቀን",
+    "workUnit": "የተከሰተበት ቦታ",
+    "responsibleUnit": "ኃላፊነት የተሰጠው ክፍል",
+    "caseOfficer": "የተመደበለት ኃላፊ",
+    "targetDate": "የመጨረሻ ቀን"
   },
   "footer": {
     "quickLinks": "ፈጣን ማስፈንጠሪያዎች",

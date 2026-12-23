@@ -8,7 +8,7 @@ import { CASE_MANAGERS, SENIOR_MANAGERS } from '../auth/permissions.js';
  *   Submitted -> Registered -> Assigned -> Under investigation <-> Awaiting information
  *     -> Resolution proposed -> Awaiting decision -> Decision made -> Resolved (or Referred) -> Closed
  *
- * A team lead checks the case officer's proposal and sends it to the senior managers, who make the final
+ * A team lead checks the assignee's proposal and sends it to the senior managers, who make the final
  * decision; the team lead then carries it out. Rejected and Duplicate happen at review; a proposal can
  * be sent back for more work, by the team lead or the senior managers; finished cases can be reopened.
  */
@@ -21,7 +21,7 @@ export const CASE_ACTIONS = [
   'await_info',
   'resume',
   'propose',
-  /** The case officer sends the finished investigation straight to the final decision. */
+  /** The assignee sends the finished investigation straight to the final decision. */
   'submit_for_decision',
   /** No longer offered: senior managers decide (see decide). Kept so older history still reads. */
   'approve',
@@ -84,7 +84,7 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['manager'],
     noteRequired: false,
   },
-  // A reopened case stays with its case officer, who can take it up again straight away;
+  // A reopened case stays with its assignee, who can take it up again straight away;
   // the team lead can still reassign it.
   start: {
     from: ['ASSIGNED', 'REOPENED'],

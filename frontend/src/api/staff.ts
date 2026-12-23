@@ -388,13 +388,13 @@ export interface ComplaintFilters {
 
 export const COMPLAINTS_PAGE_SIZE = 25;
 
-export function useStaffComplaints(filters: ComplaintFilters) {
+export function useStaffComplaints(filters: ComplaintFilters, pageSize = COMPLAINTS_PAGE_SIZE) {
   return useQuery({
     queryKey: ['staff', 'complaints', filters],
     queryFn: () =>
       api.get<Page<StaffComplaintListItem>>('/staff/complaints', {
         ...filters,
-        pageSize: COMPLAINTS_PAGE_SIZE,
+        pageSize,
       }),
     placeholderData: keepPreviousData,
   });
@@ -485,10 +485,11 @@ export function useAwaitingDecisionCount(enabled: boolean) {
 export const attachmentUrl = (complaintId: string, attachmentId: string) =>
   `/api/staff/complaints/${encodeURIComponent(complaintId)}/attachments/${encodeURIComponent(attachmentId)}`;
 
-export function useStaffComplaint(id: string) {
+export function useStaffComplaint(id: string, enabled = true) {
   return useQuery({
     queryKey: ['staff', 'complaint', id],
     queryFn: () => api.get<StaffComplaintDetail>(`/staff/complaints/${encodeURIComponent(id)}`),
+    enabled,
     // Each fetch is an audited view; do not refetch silently.
     staleTime: Infinity,
   });

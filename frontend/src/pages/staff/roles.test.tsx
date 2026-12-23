@@ -164,6 +164,11 @@ describe('handling a case', () => {
         page: 1,
         pageSize: 25,
       }),
+      [CASE]: ok({
+        ...base,
+        status: 'AWAITING_DECISION',
+        assignee: { id: caseOfficer.user.id, name: caseOfficer.user.fullName },
+      }),
       'POST /api/staff/complaints/decision-responses': (body) => {
         submitted = body;
         return { status: 200, body: { status: 'CLOSED' } };
@@ -173,6 +178,8 @@ describe('handling a case', () => {
 
     await user.click(await screen.findByRole('button', { name: /Select a complaint/ }));
     await user.click(await screen.findByRole('option', { name: /CMP-2026-00000099/ }));
+    const preview = screen.getByRole('region', { name: 'Selected complaint' });
+    expect(within(preview).getByText(base.description)).toBeVisible();
     await user.type(screen.getByLabelText('Decision taken'), 'Release the withheld payment.');
     fireEvent.change(screen.getByLabelText('Date of the decision'), {
       target: { value: '2026-12-23' },
@@ -187,6 +194,62 @@ describe('handling a case', () => {
       decisionDate: '2026-12-23',
       remark: 'Signed paper copy received.',
     });
+  });
+
+  it('clears a prior submit error when the selected complaint changes', async () => {
+    const caseOfficer = as('CASE_OFFICER', 'wu-finance');
+    const secondId = '0193f0aa-0000-7000-8000-000000000008';
+    mockApi({
+      'GET /api/auth/me': ok(caseOfficer),
+      'GET /api/staff/complaints': ok({
+        items: [
+          {
+            ...base,
+            status: 'AWAITING_DECISION',
+            assignee: { id: caseOfficer.user.id, name: caseOfficer.user.fullName },
+          },
+          {
+            ...base,
+            id: secondId,
+            referenceNumber: 'CMP-2026-00000098',
+            status: 'AWAITING_DECISION',
+            assignee: { id: caseOfficer.user.id, name: caseOfficer.user.fullName },
+          },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 25,
+      }),
+      [CASE]: ok({ ...base, status: 'AWAITING_DECISION' }),
+      [`GET /api/staff/complaints/${secondId}`]: ok({
+        ...base,
+        id: secondId,
+        referenceNumber: 'CMP-2026-00000098',
+        status: 'AWAITING_DECISION',
+      }),
+      'POST /api/staff/complaints/decision-responses': () => ({
+        status: 500,
+        body: { message: 'Temporary failure' },
+      }),
+    });
+    const { user } = renderRoute('/decision-response');
+
+    await user.click(await screen.findByRole('button', { name: /Select a complaint/ }));
+    await user.click(await screen.findByRole('option', { name: /CMP-2026-00000099/ }));
+    await user.type(screen.getByLabelText('Decision taken'), 'Decision text');
+    fireEvent.change(screen.getByLabelText('Date of the decision'), {
+      target: { value: '2026-12-23' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Submit decision' }));
+    expect(
+      await screen.findByText('Sorry, something went wrong on our side. Try again in a few minutes.'),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /CMP-2026-00000099/ }));
+    await user.click(await screen.findByRole('option', { name: /CMP-2026-00000098/ }));
+    expect(
+      screen.queryByText('Sorry, something went wrong on our side. Try again in a few minutes.'),
+    ).not.toBeInTheDocument();
   });
 
   it('lets a team lead assign a registered case to a case officer', async () => {

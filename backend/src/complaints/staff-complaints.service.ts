@@ -577,7 +577,7 @@ export class StaffComplaintsService {
     }
     const data: Prisma.ComplaintUncheckedUpdateInput = { status: to, statusChangedAt: new Date() };
 
-    // The case is handled where the case officer works.
+    // The case is handled where the assignee works.
     let handlingUnitId = complaint.responsibleUnitId;
     const previousMembers = complaint.members.map((member) => member.staffId);
     let memberIds = previousMembers;
@@ -732,8 +732,8 @@ export class StaffComplaintsService {
   }
 
   /**
-   * The case goes to an active case officer. Returns the case officer's department, which becomes
-   * the case's handling unit.
+  * Individual cases go to active case officers; committees go to an active selected chairman.
+  * Returns the assignee's department as the case's handling unit.
    */
   private async checkAssignment(
     dto: CaseActionDto,
@@ -744,20 +744,20 @@ export class StaffComplaintsService {
       errors.assigneeId = ['Choose who will investigate'];
       return null;
     }
-    // A case officer leads every case; with a committee, the chairman is one of its members.
+    // Committee payloads contain members besides the chairman; individual assignments go to officers.
     const committeeChair = (dto.memberIds?.length ?? 0) > 0;
-    if (committeeChair && !dto.memberIds?.includes(dto.assigneeId)) {
-      errors.assigneeId = ['Choose the chairman from the committee members'];
-      return null;
-    }
     const assignee = await this.prisma.staffUser.findFirst({
-      where: { id: dto.assigneeId, isActive: true, role: 'CASE_OFFICER' },
+      where: {
+        id: dto.assigneeId,
+        isActive: true,
+        role: committeeChair ? { in: await this.committeeRoles() } : 'CASE_OFFICER',
+      },
       select: { workUnitId: true },
     });
     if (!assignee) {
       errors.assigneeId = [
         committeeChair
-          ? 'Choose an active case officer as chairman'
+          ? 'Choose an active committee member as chairman'
           : 'Choose an active case officer',
       ];
       return null;

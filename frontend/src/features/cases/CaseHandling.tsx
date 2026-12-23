@@ -143,7 +143,7 @@ function ActionForm({
         : [];
     if (action === 'assign') {
       if (handledBy === 'committee') {
-        if (memberIds.length === 0) found.memberIds = t('committee.membersError');
+        if (memberIds.length < 2) found.memberIds = t('committee.membersError');
         if (!chairmanId || !memberIds.includes(chairmanId)) {
           found.assigneeId = t('committee.chairmanError');
         }
@@ -307,11 +307,7 @@ function ActionForm({
                       label={t('committee.chairman')}
                       placeholder={t('committee.chooseChairman')}
                       options={(candidates.data ?? [])
-                        // A case officer chairs the committee and leads the investigation.
-                        .filter(
-                          (person) =>
-                            memberIds.includes(person.id) && person.role === 'CASE_OFFICER',
-                        )
+                        .filter((person) => memberIds.includes(person.id))
                         .map((person) => ({
                           value: person.id,
                           label: `${person.name} · ${person.jobTitle ?? t(`roles.${person.role}`)}`,
