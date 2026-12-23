@@ -53,8 +53,16 @@ export class KannelController {
       // It then sends the reply over its existing SMPP connection.
       await this.sms.recordReply([], toParts(reply).length);
     }
-    // Without this Kannel sends the reply in the GSM alphabet, and Amharic arrives as "???".
-    if (reply && needsUnicode(reply)) response.setHeader('X-Kannel-Coding', '2');
+    if (reply && needsUnicode(reply)) {
+      // Unicode replies go as UTF-16BE, already the UCS-2 Kannel sends: given UTF-8 with
+      // X-Kannel-Coding 2, Kannel converted the text twice and phones showed "?T?I?P".
+      response
+        .status(200)
+        .setHeader('X-Kannel-Coding', '2')
+        .type('text/plain; charset=UTF-16BE')
+        .send(Buffer.from(reply, 'utf16le').swap16());
+      return;
+    }
     response
       .status(200)
       .type('text/plain; charset=utf-8')

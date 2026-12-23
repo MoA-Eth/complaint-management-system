@@ -41,6 +41,17 @@ import { UsersModule } from './users/users.module.js';
           },
           redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
           autoLogging: { ignore: (req) => req.url?.startsWith('/api/health') ?? false },
+          serializers: {
+            // Kannel's callback carries its token, the sender's number and the message in the
+            // query string: keep them out of the logs (tips are anonymous).
+            req: (req: { url?: string; query?: unknown }) => {
+              if (req.url?.startsWith('/api/sms/kannel/')) {
+                req.url = req.url.split('?')[0];
+                req.query = undefined;
+              }
+              return req;
+            },
+          },
           // Readable logs on a developer machine, JSON everywhere else.
           transport:
             config.get('NODE_ENV') === 'development'
