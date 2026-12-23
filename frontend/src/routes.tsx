@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { StaffLanguage } from '@/layouts/StaffLanguage';
 import { HomePage } from '@/pages/HomePage';
@@ -19,12 +19,8 @@ export const routes: RouteObject[] = [
     children: [
       // The start page draws its own full-width bands, so the layout leaves its width alone.
       { index: true, element: <HomePage />, handle: { fullBleed: true } },
-      {
-        path: 'complaints/new',
-        lazy: async () => ({
-          Component: (await import('@/pages/ReportChoicePage')).ReportChoicePage,
-        }),
-      },
+      // The start page offers both kinds; old links to the choice page land there.
+      { path: 'complaints/new', element: <Navigate to="/" replace /> },
       {
         path: 'complaints/new/:kind',
         // The form draws its own header band and cards.

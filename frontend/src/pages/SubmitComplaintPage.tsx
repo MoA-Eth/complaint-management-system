@@ -68,7 +68,7 @@ const KIND_BY_PATH: Record<string, ReportKind> = { complaint: 'COMPLAINT', tip: 
 export function SubmitComplaintPage() {
   const { kind } = useParams();
   const reportKind = kind ? KIND_BY_PATH[kind] : undefined;
-  if (!reportKind) return <Navigate to="/complaints/new" replace />;
+  if (!reportKind) return <Navigate to="/" replace />;
   return <ReportForm key={reportKind} kind={reportKind} />;
 }
 
@@ -141,7 +141,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   }
 
   function onBack() {
-    if (index === 0) void navigate('/complaints/new');
+    if (index === 0) void navigate('/');
     else goTo(steps[index - 1]);
   }
 
@@ -741,7 +741,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
               ) : (
                 <p>{t('common.loading')}</p>
               )}
-              <Link to="/complaints/new" className={`${secondaryLinkClass} mt-6`}>
+              <Link to="/" className={`${secondaryLinkClass} mt-6`}>
                 <BackArrow />
                 {t('common.back')}
               </Link>

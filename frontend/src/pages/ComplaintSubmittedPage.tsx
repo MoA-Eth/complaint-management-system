@@ -193,7 +193,7 @@ export function ComplaintSubmittedPage() {
         <Link to="/complaints/track">{t('submitted.trackLink')}</Link>
       </p>
       <p className="mt-3 print:hidden">
-        <Link to="/complaints/new">{t('submitted.another')}</Link>
+        <Link to="/">{t('submitted.another')}</Link>
       </p>
     </div>
   );
