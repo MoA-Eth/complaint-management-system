@@ -5,11 +5,9 @@ only SMPP client.
 
 ## Incoming SMS
 
-Kannel's `sms-service` `get-url` calls `GET /api/sms/kannel/incoming` with `from`, `text`, and a
-shared `token`. The backend checks the token, calls `SmsService.handle(from, text)`, and returns the
-reply as `text/plain`; Kannel uses that response body as the SMS reply to the original sender.
+Kannel's `sms-service` `get-url` calls `GET /api/sms/kannel/incoming` with `from`, `text`, and a shared `token`. The backend validates the token, calls `SmsService.handle(from, text)`, and returns the reply as `text/plain`. Kannel uses the response body as the SMS reply to the original sender.
 
-Example Kannel service (replace the host/port and token with the real values):
+Example Kannel service:
 
 ```ini
 group = sms-service
@@ -17,11 +15,11 @@ keyword = default
 get-url = "http://127.0.0.1:5010/api/sms/kannel/incoming?token=REPLACE_WITH_LONG_RANDOM_TOKEN&from=%p&text=%a"
 ```
 
-The URL above is only suitable when the backend port is reachable from the Kannel host. In the
-production Docker Compose file, the backend port is currently exposed only to the Docker network;
-publish it to host loopback (for example `127.0.0.1:5010:5010`) or route through the existing Nginx
-service. Do not publish port 5010 publicly.
+Replace `REPLACE_WITH_LONG_RANDOM_TOKEN` with the same strong secret configured in the backend's `KANNEL_CALLBACK_TOKEN` environment variable.
 
+The Docker Compose configuration publishes the backend port on host loopback using `127.0.0.1:5010:5010`. Since Kannel runs on the same Ubuntu host, it can reach the callback at `http://127.0.0.1:5010/api/sms/kannel/incoming`.
+
+Port 5010 must remain restricted to host loopback. Do not expose it publicly or change the mapping to `0.0.0.0:5010:5010`.
 ## Outgoing SMS
 
 The backend sends case updates by POSTing form data to Kannel's configured `sendsms-port` URL.
