@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -52,6 +53,14 @@ export class CreateCategoryDto {
   @Length(1, 120, { message: 'The Amharic name must be 120 characters or fewer' })
   nameAm?: string | null;
 
+  @ApiPropertyOptional({
+    description: 'Names in Afaan Oromo (om), Tigrinya (ti), Somali (so) and Afar (aa)',
+    example: { om: '...', ti: '...' },
+  })
+  @IsOptional()
+  @IsObject()
+  nameI18n?: Record<string, string | null>;
+
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
@@ -85,6 +94,14 @@ export class UpdateCategoryDto {
   @IsString()
   @Length(1, 120, { message: 'The Amharic name must be 120 characters or fewer' })
   nameAm?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Names in Afaan Oromo (om), Tigrinya (ti), Somali (so) and Afar (aa)',
+    example: { om: '...', ti: '...' },
+  })
+  @IsOptional()
+  @IsObject()
+  nameI18n?: Record<string, string | null>;
 
   @ApiPropertyOptional()
   @IsOptional()

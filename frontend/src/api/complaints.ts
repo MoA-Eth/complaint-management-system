@@ -1,3 +1,4 @@
+import type { Language } from '@/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 
@@ -26,6 +27,11 @@ export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
 export interface LocalizedName {
   en: string;
   am: string | null;
+  /** Afaan Oromo, Tigrinya, Somali and Afar, where an administrator has entered them. */
+  om?: string | null;
+  ti?: string | null;
+  so?: string | null;
+  aa?: string | null;
 }
 
 export interface Category {
@@ -124,7 +130,7 @@ export interface SubmitComplaintRequest {
   complainantPhone?: string;
   complainantEmail?: string;
   declaredTruthful: true;
-  preferredLanguage?: 'en' | 'am';
+  preferredLanguage?: Language;
 }
 
 export interface SubmittedComplaint {

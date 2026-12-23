@@ -15,7 +15,9 @@
     "lint": "oxlint --type-aware --deny-warnings src",
     "lint:fix": "oxlint --type-aware --fix src",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "i18n:export": "node scripts/i18n-export.mjs",
+    "i18n:import": "node scripts/i18n-import.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans": "^5.3.1",

@@ -246,8 +246,8 @@ export class SubmitComplaintDto {
   @Equals(true, { message: 'Confirm that the information you have given is true' })
   declaredTruthful!: boolean;
 
-  @ApiPropertyOptional({ enum: ['en', 'am'], default: 'en' })
+  @ApiPropertyOptional({ enum: ['en', 'am', 'om', 'ti', 'so', 'aa'], default: 'en' })
   @IsOptional()
-  @IsIn(['en', 'am'], { message: 'Choose a supported language' })
-  preferredLanguage?: 'en' | 'am';
+  @IsIn(['en', 'am', 'om', 'ti', 'so', 'aa'], { message: 'Choose a supported language' })
+  preferredLanguage?: 'en' | 'am' | 'om' | 'ti' | 'so' | 'aa';
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { namesForApi, OtherLanguageNames, otherNames } from '@/features/i18n/OtherLanguageNames';
 import { useTranslation } from 'react-i18next';
 import {
   WORK_UNIT_LEVELS,
@@ -114,6 +115,7 @@ function UnitForm({
     : (mode.kind === 'create' && mode.parent?.id) || null;
   const [nameEn, setNameEn] = useState(existing?.name.en ?? '');
   const [nameAm, setNameAm] = useState(existing?.name.am ?? '');
+  const [others, setOthers] = useState(otherNames(existing?.name));
   const [level, setLevel] = useState<WorkUnitLevel>(
     existing?.level ?? nextLevel(mode.kind === 'create' ? mode.parent?.level : undefined),
   );
@@ -154,6 +156,7 @@ function UnitForm({
     const input = {
       nameEn: nameEn.trim(),
       nameAm: nameAm.trim() || null,
+      nameI18n: namesForApi(others),
       level,
       parentId: parent === TOP ? null : parent,
       sortOrder: order,
@@ -207,6 +210,7 @@ function UnitForm({
         onChange={setNameAm}
         error={fieldError('unit-name-am')}
       />
+      <OtherLanguageNames idPrefix="unit" value={others} onChange={setOthers} />
       <Select
         id="unit-level"
         label={t('workUnits.level')}

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react';
+import { isLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ApiError, NetworkError } from '@/api/client';
@@ -35,7 +36,7 @@ export function QuickTip() {
           kind: 'TIP',
           description: text,
           declaredTruthful: true,
-          preferredLanguage: i18n.language === 'am' ? 'am' : 'en',
+          preferredLanguage: isLanguage(i18n.language) ? i18n.language : 'en',
         },
         files: [],
       },

@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -39,6 +40,14 @@ export class CreateWorkUnitDto {
   @Length(1, 150, { message: 'The Amharic name must be 150 characters or fewer' })
   nameAm?: string | null;
 
+  @ApiPropertyOptional({
+    description: 'Names in Afaan Oromo (om), Tigrinya (ti), Somali (so) and Afar (aa)',
+    example: { om: '...', ti: '...' },
+  })
+  @IsOptional()
+  @IsObject()
+  nameI18n?: Record<string, string | null>;
+
   @ApiProperty({ enum: WORK_UNIT_LEVELS })
   @IsIn(WORK_UNIT_LEVELS, { message: LEVEL_MESSAGE })
   level: WorkUnitLevel;
@@ -72,6 +81,14 @@ export class UpdateWorkUnitDto {
   @IsString()
   @Length(1, 150, { message: 'The Amharic name must be 150 characters or fewer' })
   nameAm?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Names in Afaan Oromo (om), Tigrinya (ti), Somali (so) and Afar (aa)',
+    example: { om: '...', ti: '...' },
+  })
+  @IsOptional()
+  @IsObject()
+  nameI18n?: Record<string, string | null>;
 
   @ApiPropertyOptional({ enum: WORK_UNIT_LEVELS })
   @IsOptional()

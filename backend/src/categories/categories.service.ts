@@ -2,9 +2,48 @@ import { Injectable } from '@nestjs/common';
 import type { ReportKind } from '../../generated/prisma/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+/** The other federal working languages, stored together in a name_i18n column. */
+export const EXTRA_LANGUAGES = ['om', 'ti', 'so', 'aa'] as const;
+export type ExtraLanguage = (typeof EXTRA_LANGUAGES)[number];
+
 export interface LocalizedName {
   en: string;
   am: string | null;
+  om?: string | null;
+  ti?: string | null;
+  so?: string | null;
+  aa?: string | null;
+}
+
+/**
+ * Cleans names sent by an administrator: only the four languages, trimmed, at most `max`
+ * characters; empty ones are dropped (shown in English).
+ */
+export function cleanNameI18n(value: unknown, max: number): Partial<Record<ExtraLanguage, string>> {
+  const clean: Partial<Record<ExtraLanguage, string>> = {};
+  if (!value || typeof value !== 'object') return clean;
+  for (const language of EXTRA_LANGUAGES) {
+    const text = (value as Record<string, unknown>)[language];
+    if (typeof text === 'string' && text.trim()) clean[language] = text.trim().slice(0, max);
+  }
+  return clean;
+}
+
+/** A row's name in every language; languages without a name are left out (shown in English). */
+export function localizedName(row: {
+  nameEn: string;
+  nameAm: string | null;
+  nameI18n?: unknown;
+}): LocalizedName {
+  const name: LocalizedName = { en: row.nameEn, am: row.nameAm };
+  const extra = row.nameI18n;
+  if (extra && typeof extra === 'object') {
+    for (const language of EXTRA_LANGUAGES) {
+      const value = (extra as Record<string, unknown>)[language];
+      if (typeof value === 'string' && value.trim()) name[language] = value;
+    }
+  }
+  return name;
 }
 
 export interface PublicCategory {
@@ -42,11 +81,11 @@ export class CategoriesService {
     return roots.map((root) => ({
       id: root.id,
       code: root.code,
-      name: { en: root.nameEn, am: root.nameAm },
+      name: localizedName(root),
       children: root.children.map((child) => ({
         id: child.id,
         code: child.code,
-        name: { en: child.nameEn, am: child.nameAm },
+        name: localizedName(child),
         children: [],
       })),
     }));
@@ -69,12 +108,12 @@ export class CategoriesService {
       id: category.id,
       code: category.code,
       isSensitive: category.isSensitive || (category.parent?.isSensitive ?? false),
-      name: { en: category.nameEn, am: category.nameAm },
+      name: localizedName(category),
       parent: category.parent
         ? {
             id: category.parent.id,
             code: category.parent.code,
-            name: { en: category.parent.nameEn, am: category.parent.nameAm },
+            name: localizedName(category.parent),
           }
         : null,
     };

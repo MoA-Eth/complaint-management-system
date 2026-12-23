@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { isLanguage } from '@/i18n';
 import {
   EVIDENCE_LIMITS,
   limitsText,
@@ -306,7 +307,7 @@ export function toRequest(
     kind: form.kind,
     description: form.description.trim(),
     declaredTruthful: true,
-    preferredLanguage: language === 'am' ? 'am' : 'en',
+    preferredLanguage: isLanguage(language) ? language : 'en',
   };
   if (complaint || more) {
     report.tipTypeIds = form.tipTypeIds;

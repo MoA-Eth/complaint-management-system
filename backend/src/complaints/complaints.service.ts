@@ -9,7 +9,7 @@ import {
 import type { ComplaintStatus, ReportKind } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { addisDate } from '../common/addis-time.js';
-import { CategoriesService } from '../categories/categories.service.js';
+import { CategoriesService, localizedName } from '../categories/categories.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed, type FieldErrors } from '../common/validation.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -372,14 +372,9 @@ export class ComplaintsService {
       status: complaint.status,
       submittedAt: complaint.receivedAt.toISOString(),
       lastUpdatedAt: complaint.statusChangedAt.toISOString(),
-      tipTypes: complaint.tipTypes.map(({ category }) => ({
-        en: category.nameEn,
-        am: category.nameAm,
-      })),
+      tipTypes: complaint.tipTypes.map(({ category }) => localizedName(category)),
       otherTipType: complaint.otherTipType,
-      workUnit: complaint.workUnit
-        ? { en: complaint.workUnit.nameEn, am: complaint.workUnit.nameAm }
-        : null,
+      workUnit: complaint.workUnit ? localizedName(complaint.workUnit) : null,
       // Shown once the case is decided; internal notes and findings never are.
       response: PUBLIC_RESPONSE_STATUSES.includes(complaint.status)
         ? complaint.publicResponse

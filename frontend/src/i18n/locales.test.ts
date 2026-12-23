@@ -1,5 +1,9 @@
+import aa from './locales/aa.json';
 import am from './locales/am.json';
 import en from './locales/en.json';
+import om from './locales/om.json';
+import so from './locales/so.json';
+import ti from './locales/ti.json';
 import { isRecord } from '@/lib/guards';
 
 /** "submit.incident.ONGOING" style paths to every string. */
@@ -54,6 +58,29 @@ describe('translations', () => {
         typeof english === 'string' &&
         typeof amharic === 'string' &&
         placeholders(english).join() !== placeholders(amharic).join()
+      );
+    });
+    expect(mismatched).toEqual([]);
+  });
+
+  // Afaan Oromo, Tigrinya, Somali and Afar are filled in by translators; missing text shows in
+  // English, so they only must not invent keys or lose placeholders.
+  it.each([
+    ['om', om],
+    ['ti', ti],
+    ['so', so],
+    ['aa', aa],
+  ])('keeps %s in step with English', (_language, strings) => {
+    const english = new Set(enKeys);
+    const own = keys(strings).filter((key) => key !== '');
+    expect(own.filter((key) => !english.has(key))).toEqual([]);
+    const mismatched = own.filter((key) => {
+      const source = lookup(en, key);
+      const text = lookup(strings, key);
+      return (
+        typeof source === 'string' &&
+        typeof text === 'string' &&
+        placeholders(source).join() !== placeholders(text).join()
       );
     });
     expect(mismatched).toEqual([]);

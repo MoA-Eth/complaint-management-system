@@ -2,7 +2,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, WorkUnit } from '../../generated/prisma/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { StaffPrincipal } from '../auth/auth.decorators.js';
-import type { LocalizedName } from '../categories/categories.service.js';
+import {
+  cleanNameI18n,
+  localizedName,
+  type LocalizedName,
+} from '../categories/categories.service.js';
 import { codeFromName } from '../categories/category-admin.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
@@ -45,7 +49,7 @@ export class WorkUnitsService {
     return units.map((unit) => ({
       id: unit.id,
       code: unit.code,
-      name: { en: unit.nameEn, am: unit.nameAm },
+      name: localizedName(unit),
     }));
   }
 
@@ -65,7 +69,7 @@ export class WorkUnitsService {
     return units.map((unit) => ({
       id: unit.id,
       code: unit.code,
-      name: { en: unit.nameEn, am: unit.nameAm },
+      name: localizedName(unit),
       level: unit.level,
       parentId: unit.parentId,
       isActive: unit.isActive,
@@ -100,6 +104,7 @@ export class WorkUnitsService {
           code,
           nameEn: dto.nameEn,
           nameAm: dto.nameAm ?? null,
+          nameI18n: cleanNameI18n(dto.nameI18n, 150),
           level: dto.level,
           parentId: dto.parentId ?? null,
           sortOrder: dto.sortOrder ?? 0,
@@ -151,6 +156,7 @@ export class WorkUnitsService {
       const data: Prisma.WorkUnitUncheckedUpdateInput = {};
       if (dto.nameEn !== undefined) data.nameEn = dto.nameEn;
       if (dto.nameAm !== undefined) data.nameAm = dto.nameAm;
+      if (dto.nameI18n !== undefined) data.nameI18n = cleanNameI18n(dto.nameI18n, 150);
       if (dto.level !== undefined) data.level = dto.level;
       if (dto.parentId !== undefined) data.parentId = dto.parentId;
       if (dto.isActive !== undefined) data.isActive = dto.isActive;
@@ -181,17 +187,21 @@ const SNAPSHOT_FIELDS = [
   'code',
   'nameEn',
   'nameAm',
+  'names',
   'level',
   'parentId',
   'isActive',
   'sortOrder',
 ] as const;
 
-function snapshot(unit: WorkUnit): Pick<WorkUnit, (typeof SNAPSHOT_FIELDS)[number]> {
+function snapshot(
+  unit: WorkUnit,
+): Pick<WorkUnit, Exclude<(typeof SNAPSHOT_FIELDS)[number], 'names'>> & { names: string } {
   return {
     code: unit.code,
     nameEn: unit.nameEn,
     nameAm: unit.nameAm,
+    names: JSON.stringify(unit.nameI18n ?? {}),
     level: unit.level,
     parentId: unit.parentId,
     isActive: unit.isActive,

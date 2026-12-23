@@ -12,6 +12,8 @@ model Category {
   children           Category[]         @relation("CategoryTree")
   nameEn             String             @map("name_en") @db.VarChar(120)
   nameAm             String?            @map("name_am") @db.VarChar(120)
+  /// Names in the other federal languages, e.g. {"om": "...", "ti": "..."}; missing ones show in English.
+  nameI18n           Json               @default("{}") @map("name_i18n")
   /// Sensitive categories (fraud, corruption, harassment...) get restricted handling later.
   isSensitive        Boolean            @default(false) @map("is_sensitive")
   /// Usually handled by a committee: the assign step starts on "Committee" (US-016).

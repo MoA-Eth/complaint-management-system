@@ -1,4 +1,5 @@
 import { Fragment, useState, type FormEvent } from 'react';
+import { namesForApi, OtherLanguageNames, otherNames } from '@/features/i18n/OtherLanguageNames';
 import { useTranslation } from 'react-i18next';
 import {
   useAdminCategories,
@@ -54,6 +55,7 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
   const existing = mode.kind === 'edit' ? mode.category : null;
   const [nameEn, setNameEn] = useState(existing?.name.en ?? '');
   const [nameAm, setNameAm] = useState(existing?.name.am ?? '');
+  const [others, setOthers] = useState(otherNames(existing?.name));
   const [isSensitive, setIsSensitive] = useState(existing?.isSensitive ?? false);
   const [committeeByDefault, setCommitteeByDefault] = useState(
     existing?.committeeByDefault ?? false,
@@ -82,6 +84,7 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
     const input = {
       nameEn: nameEn.trim(),
       nameAm: nameAm.trim() || null,
+      nameI18n: namesForApi(others),
       isSensitive,
       committeeByDefault,
       sortOrder: order,
@@ -158,6 +161,7 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
         onChange={setNameAm}
         error={fieldError('cat-name-am')}
       />
+      <OtherLanguageNames idPrefix="cat" value={others} onChange={setOthers} />
       <TextField
         id="cat-order"
         label={t('categories.order')}

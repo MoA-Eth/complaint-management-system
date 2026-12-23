@@ -831,6 +831,8 @@ export function useAdminCategories() {
 export interface CategoryInput {
   nameEn: string;
   nameAm: string | null;
+  /** Names in Afaan Oromo, Tigrinya, Somali and Afar. */
+  nameI18n?: Partial<Record<'om' | 'ti' | 'so' | 'aa', string>>;
   isSensitive: boolean;
   committeeByDefault: boolean;
   sortOrder: number;
@@ -908,6 +910,7 @@ export function useAdminWorkUnits() {
 export interface WorkUnitInput {
   nameEn?: string;
   nameAm?: string | null;
+  nameI18n?: Partial<Record<'om' | 'ti' | 'so' | 'aa', string>>;
   level?: WorkUnitLevel;
   parentId?: string | null;
   isActive?: boolean;

@@ -19,7 +19,11 @@
   "language": {
     "label": "Language",
     "en": "English",
-    "am": "አማርኛ"
+    "am": "አማርኛ",
+    "om": "Afaan Oromoo",
+    "ti": "ትግርኛ",
+    "so": "Soomaali",
+    "aa": "Qafaraf"
   },
   "footer": {
     "quickLinks": "Quick links",
@@ -1619,5 +1623,9 @@
     "daysLeft_other": "{{count}} days left",
     "overdueBy_one": "Overdue by {{count}} day",
     "overdueBy_other": "Overdue by {{count}} days"
+  },
+  "otherLanguages": {
+    "title": "Names in other federal languages",
+    "hint": "Optional. Shown on the public pages to people using that language; until filled in, they see the English name."
   }
 }

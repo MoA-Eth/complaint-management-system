@@ -19,7 +19,11 @@
   "language": {
     "label": "ቋንቋ",
     "en": "English",
-    "am": "አማርኛ"
+    "am": "አማርኛ",
+    "om": "Afaan Oromoo",
+    "ti": "ትግርኛ",
+    "so": "Soomaali",
+    "aa": "Qafaraf"
   },
   "staffNav": {
     "decisionResponse": "የውሳኔ መዝገብ"

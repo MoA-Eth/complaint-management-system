@@ -5,7 +5,7 @@ import type { StaffPrincipal } from '../auth/auth.decorators.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { validationFailed } from '../common/validation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { LocalizedName } from './categories.service.js';
+import { cleanNameI18n, localizedName, type LocalizedName } from './categories.service.js';
 import type { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto.js';
 
 export interface AdminCategory {
@@ -57,7 +57,7 @@ export class CategoryAdminService {
       id: category.id,
       code: category.code,
       kind: category.kind,
-      name: { en: category.nameEn, am: category.nameAm },
+      name: localizedName(category),
       isSensitive: category.isSensitive,
       committeeByDefault: category.committeeByDefault,
       isActive: category.isActive,
@@ -114,6 +114,7 @@ export class CategoryAdminService {
           parentId: dto.parentId ?? null,
           nameEn: dto.nameEn,
           nameAm: dto.nameAm ?? null,
+          nameI18n: cleanNameI18n(dto.nameI18n, 120),
           isSensitive: dto.isSensitive ?? false,
           committeeByDefault: dto.committeeByDefault ?? false,
           sortOrder: dto.sortOrder ?? 0,
@@ -141,6 +142,7 @@ export class CategoryAdminService {
       const data: Prisma.CategoryUpdateInput = {};
       if (dto.nameEn !== undefined) data.nameEn = dto.nameEn;
       if (dto.nameAm !== undefined) data.nameAm = dto.nameAm;
+      if (dto.nameI18n !== undefined) data.nameI18n = cleanNameI18n(dto.nameI18n, 120);
       if (dto.isSensitive !== undefined) data.isSensitive = dto.isSensitive;
       if (dto.committeeByDefault !== undefined) data.committeeByDefault = dto.committeeByDefault;
       if (dto.isActive !== undefined) data.isActive = dto.isActive;
@@ -172,18 +174,22 @@ const SNAPSHOT_FIELDS = [
   'kind',
   'nameEn',
   'nameAm',
+  'names',
   'isSensitive',
   'committeeByDefault',
   'isActive',
   'sortOrder',
 ] as const;
 
-function snapshot(category: Category): Pick<Category, (typeof SNAPSHOT_FIELDS)[number]> {
+function snapshot(
+  category: Category,
+): Pick<Category, Exclude<(typeof SNAPSHOT_FIELDS)[number], 'names'>> & { names: string } {
   return {
     code: category.code,
     kind: category.kind,
     nameEn: category.nameEn,
     nameAm: category.nameAm,
+    names: JSON.stringify(category.nameI18n ?? {}),
     isSensitive: category.isSensitive,
     committeeByDefault: category.committeeByDefault,
     isActive: category.isActive,

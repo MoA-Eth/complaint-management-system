@@ -29,3 +29,6 @@ ssl/*.p12
 backups/
 *.dump
 *.sql.gz
+
+# Exported for translators (npm run i18n:export)
+frontend/translations.csv

@@ -4,7 +4,7 @@ import type { LocalizedName } from '@/api/complaints';
 const TIME_ZONE = 'Africa/Addis_Ababa';
 
 export function formatDateTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+  return new Intl.DateTimeFormat(locale(language), {
     dateStyle: 'long',
     timeStyle: 'short',
     timeZone: TIME_ZONE,
@@ -13,20 +13,24 @@ export function formatDateTime(iso: string, language: string): string {
 
 /** "23 Dec 2026", in Ethiopian local time: for lists, where a long date wraps. */
 export function formatMediumDate(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+  return new Intl.DateTimeFormat(locale(language), {
     dateStyle: 'medium',
     timeZone: TIME_ZONE,
   }).format(new Date(iso));
 }
 
 export function formatTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+  return new Intl.DateTimeFormat(locale(language), {
     timeStyle: 'short',
     timeZone: TIME_ZONE,
   }).format(new Date(iso));
 }
 
-const locale = (language: string) => (language === 'en' ? 'en-GB' : language);
+/** The browser's formatting rules for the language, or British English where it has none. */
+const locale = (language: string) =>
+  language !== 'en' && Intl.DateTimeFormat.supportedLocalesOf(language).length > 0
+    ? language
+    : 'en-GB';
 
 export function formatNumber(value: number, language: string): string {
   return new Intl.NumberFormat(locale(language)).format(value);
@@ -72,5 +76,6 @@ export function formatCalendarDate(date: string, language: string): string {
 
 /** The name in the current language, falling back to English until a translation exists. */
 export function localized(name: LocalizedName, language: string): string {
-  return (language === 'am' ? name.am : null) ?? name.en;
+  const translated = language === 'en' ? null : name[language as keyof LocalizedName];
+  return translated || name.en;
 }

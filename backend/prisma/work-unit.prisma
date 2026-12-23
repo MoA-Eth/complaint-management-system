@@ -19,6 +19,8 @@ model WorkUnit {
   code      String        @unique @db.VarChar(80)
   nameEn    String        @map("name_en") @db.VarChar(150)
   nameAm    String?       @map("name_am") @db.VarChar(150)
+  /// Names in the other federal languages, e.g. {"om": "...", "ti": "..."}; missing ones show in English.
+  nameI18n  Json          @default("{}") @map("name_i18n")
   level     WorkUnitLevel @default(DEPARTMENT)
   /// The unit above this one; null at the top of the structure.
   parentId  String?       @map("parent_id") @db.Uuid
