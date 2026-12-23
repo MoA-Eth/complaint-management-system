@@ -167,9 +167,9 @@ function CheckStatus() {
 }
 
 const heroButton =
-  'inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-6 text-[1rem] ' +
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] ' +
   'font-semibold !no-underline transition-colors focus-visible:!bg-focus focus-visible:!text-ink ' +
-  'focus-visible:outline-none sm:min-h-14 sm:px-7';
+  'focus-visible:outline-none sm:min-h-12 sm:px-6';
 
 const STEPS = [
   {
@@ -217,18 +217,18 @@ export function HomePage() {
 
         <section
           aria-labelledby="home-title"
-          className="relative col-start-2 row-start-1 py-10 text-white sm:py-14 lg:self-center lg:py-14 lg:pr-4"
+          className="relative col-start-2 row-start-1 py-8 text-white sm:py-10 lg:self-center lg:py-10 lg:pr-4"
         >
           <h1
             id="home-title"
-            className="text-[2rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-white sm:text-[2.625rem] lg:text-[3.25rem]"
+            className="text-[1.625rem] leading-tight font-bold text-balance text-white sm:text-[2rem] lg:text-[2.25rem]"
           >
             {t('home.titleStart')} <span className="text-logo-yellow">{t('home.titleEnd')}</span>
           </h1>
-          <p className="mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-white/95 sm:text-[1.25rem]">
+          <p className="mt-3 max-w-lg text-[0.9375rem] leading-relaxed text-white/95 sm:text-base">
             {t('home.lead')}
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
             <Link
               to="/complaints/new/complaint"
               className={`${heroButton} !text-brand bg-white shadow-[0_6px_18px_rgba(0,0,0,0.15)] hover:bg-[#eaf4ee]`}
@@ -241,20 +241,8 @@ export function HomePage() {
                 {CHEVRON}
               </LineIcon>
             </Link>
-            <Link
-              to="/complaints/new/tip"
-              className={`${heroButton} border-2 border-white/90 !text-white hover:bg-white/10`}
-            >
-              <LineIcon className="size-6" strokeWidth={1.9}>
-                <path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" />
-              </LineIcon>
-              {t('home.submitTip')}
-              <LineIcon className="size-5" strokeWidth={2.4}>
-                {CHEVRON}
-              </LineIcon>
-            </Link>
           </div>
-          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem] text-white/90">
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/90 sm:text-[0.9375rem]">
             {(['trustAnonymous', 'trustTrack', 'trustSms'] as const).map((key) => (
               <li key={key} className="flex items-center gap-2">
                 <LineIcon className="text-logo-yellow size-4" strokeWidth={3}>
@@ -277,14 +265,14 @@ export function HomePage() {
 
       <section
         aria-labelledby="home-how"
-        className="border-line-soft bg-surface mt-8 flex-1 border-t py-10 sm:py-12"
+        className="border-line-soft bg-surface mt-6 flex-1 border-t py-8 sm:mt-8 sm:py-10"
       >
         <div className="wide-width">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
             <span aria-hidden className="bg-brand/40 hidden h-px flex-1 sm:block" />
             <h2
               id="home-how"
-              className="text-brand-darker text-[1.5rem] leading-tight font-bold tracking-tight sm:text-[1.75rem]"
+              className="text-brand-darker text-[1.25rem] leading-tight font-bold sm:text-[1.375rem]"
             >
               {t('home.howTitle')}
             </h2>

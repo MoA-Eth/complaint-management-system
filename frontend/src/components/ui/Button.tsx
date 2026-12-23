@@ -1,4 +1,5 @@
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components';
+import { useCompactFields } from './fieldSize';
 
 type Variant = 'primary' | 'secondary';
 
@@ -28,7 +29,13 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'className'> {
 }
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
-  return <AriaButton {...props} className={`${base} ${variants[variant]} ${className}`} />;
+  const compact = useCompactFields();
+  return (
+    <AriaButton
+      {...props}
+      className={`${base} ${variants[variant]} ${compact ? '!min-h-9 !px-4 !py-1.5 !text-sm sm:!text-sm' : ''} ${className}`}
+    />
+  );
 }
 
 /** A link that looks like a secondary button, such as "Back" to another page. */

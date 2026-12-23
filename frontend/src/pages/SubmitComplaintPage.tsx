@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { CompactFieldsContext } from '@/components/ui/fieldSize';
 import { ApiError, NetworkError } from '@/api/client';
 import {
   EVIDENCE_OPTIONS,
@@ -47,7 +48,15 @@ const YES_NO = ['yes', 'no'] as const;
  * A page's heading. Shown for a new page, it takes focus and the page scrolls to the top, for
  * screen readers and for people on small screens.
  */
-function StepHeading({ focus, children }: { focus: boolean; children: ReactNode }) {
+function StepHeading({
+  focus,
+  compact,
+  children,
+}: {
+  focus: boolean;
+  compact: boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!focus) return;
@@ -55,7 +64,11 @@ function StepHeading({ focus, children }: { focus: boolean; children: ReactNode 
     window.scrollTo({ top: 0 });
   }, [focus]);
   return (
-    <h2 ref={ref} tabIndex={-1} className="heading-m mb-6 outline-none">
+    <h2
+      ref={ref}
+      tabIndex={-1}
+      className={`${compact ? 'mb-4 text-lg leading-tight font-bold sm:text-xl' : 'heading-m mb-6'} outline-none`}
+    >
       {children}
     </h2>
   );
@@ -710,18 +723,20 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   const last = step === 'review';
   const title = complaint ? t('submit.complaintTitle') : t('submit.tipTitle');
   return (
-    <div className="bg-page flex-1 pb-14">
+    <CompactFieldsContext value={complaint}>
+      <div className={`bg-page flex-1 pb-14 ${complaint ? 'text-sm' : ''}`}>
       <PublicPageBand
         title={title}
+        compact={complaint}
         lead={
           index === 0 ? (complaint ? t('submit.complaintLead') : t('submit.tipLead')) : undefined
         }
       >
-        {ready && <Stepper steps={steps} index={index} />}
+        {ready && <Stepper steps={steps} index={index} compact={complaint} />}
       </PublicPageBand>
 
       <div className="wide-width mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className={publicCard}>
+        <div className={`${publicCard} ${complaint ? 'text-sm' : ''}`}>
           {!ready && (
             <div className="p-5 sm:p-8">
               {failed ? (
@@ -755,7 +770,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
                 <p className="text-ink-muted mb-1 text-sm font-semibold">
                   {t('submit.stepOf', { current: index + 1, total: steps.length })}
                 </p>
-                <StepHeading key={step} focus={focusHeading}>
+                <StepHeading key={step} focus={focusHeading} compact={complaint}>
                   {t(`submit.steps.${step}`)}
                 </StepHeading>
                 {content}
@@ -777,8 +792,10 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           )}
         </div>
 
-        <aside className={`${publicCard} p-6 lg:sticky lg:top-6`}>
-          <h2 className="text-lg font-bold">{t('home.howTitle')}</h2>
+        <aside className={`${publicCard} p-5 lg:sticky lg:top-6 sm:p-6`}>
+          <h2 className={`${complaint ? 'text-base' : 'text-lg'} font-bold`}>
+            {t('home.howTitle')}
+          </h2>
           <ol className="mt-4 space-y-4">
             {(['step1', 'step2', 'step3'] as const).map((key, i) => (
               <li key={key} className="flex gap-3">
@@ -789,8 +806,8 @@ function ReportForm({ kind }: { kind: ReportKind }) {
                   {i + 1}
                 </span>
                 <span>
-                  <span className="block font-semibold">{t(`home.${key}Title`)}</span>
-                  <span className="text-ink-muted block text-[0.9375rem]">
+                  <span className="block text-sm font-semibold">{t(`home.${key}Title`)}</span>
+                  <span className="text-ink-muted block text-[0.8125rem] sm:text-sm">
                     {t(`home.${key}Body`)}
                   </span>
                 </span>
@@ -799,12 +816,21 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           </ol>
         </aside>
       </div>
-    </div>
+      </div>
+    </CompactFieldsContext>
   );
 }
 
 /** The pages of the form as numbered steps: done ones ticked, the current one in brand green. */
-function Stepper({ steps, index }: { steps: StepId[]; index: number }) {
+function Stepper({
+  steps,
+  index,
+  compact,
+}: {
+  steps: StepId[];
+  index: number;
+  compact: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <ol aria-hidden className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
@@ -825,7 +851,7 @@ function Stepper({ steps, index }: { steps: StepId[]; index: number }) {
               {done ? '✓' : i + 1}
             </span>
             <span
-              className={`text-sm ${current ? 'text-ink font-semibold' : 'text-ink-muted hidden sm:inline'}`}
+              className={`${compact ? 'text-xs' : 'text-sm'} ${current ? 'text-ink font-semibold' : 'text-ink-muted hidden sm:inline'}`}
             >
               {t(`submit.steps.${id}`)}
             </span>
