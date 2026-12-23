@@ -94,6 +94,16 @@ export const envSchema = z.object({
   SMS_SHORT_CODE_NPI: z.coerce.number().int().min(0).max(18).default(0),
   /** Messages a phone number may send in an hour before it is ignored. */
   SMS_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(10),
+  /** Kannel HTTP interface used by the backend for outgoing SMS. */
+  KANNEL_SENDSMS_URL: optionalText,
+  KANNEL_USERNAME: optionalText,
+  KANNEL_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  KANNEL_FROM: optionalText,
+  /** Shared secret appended to Kannel's incoming callback URL. */
+  KANNEL_CALLBACK_TOKEN: optionalText,
   /**
    * Email copies of staff notifications. Off unless SMTP_HOST and MAIL_FROM are set. Port 587 with
    * STARTTLS by default; SMTP_SECURE=true for port 465.
