@@ -1,4 +1,3 @@
-
 import { Public } from '../auth/auth.decorators.js';
 import { Controller, Get, Logger, Query, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -50,7 +49,10 @@ export class KannelController {
       // It then sends the reply over its existing SMPP connection.
       await this.sms.recordReply([], toParts(reply).length);
     }
-    response.status(200).type('text/plain; charset=utf-8').send(reply ?? '');
+    response
+      .status(200)
+      .type('text/plain; charset=utf-8')
+      .send(reply ?? '');
   }
 
   private sameSecret(received: string, expected: string): boolean {
@@ -59,5 +61,3 @@ export class KannelController {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 }
-
-

@@ -97,7 +97,10 @@ export const envSchema = z.object({
   /** Kannel HTTP interface used by the backend for outgoing SMS. */
   KANNEL_SENDSMS_URL: optionalText,
   KANNEL_USERNAME: optionalText,
-  KANNEL_PASSWORD: z.string().optional().transform((value) => value || undefined),
+  KANNEL_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
   KANNEL_FROM: optionalText,
   /** Shared secret appended to Kannel's incoming callback URL. */
   KANNEL_CALLBACK_TOKEN: optionalText,
