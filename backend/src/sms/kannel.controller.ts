@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import type { Env } from '../config/env.js';
+import { KannelGateway } from './kannel-gateway.service.js';
 import { kannelText, needsUnicode } from './kannel-text.js';
 import { SmsService } from './sms.service.js';
 import { toParts } from './sms-parts.js';
@@ -17,6 +18,7 @@ export class KannelController {
   constructor(
     private readonly config: ConfigService<Env, true>,
     private readonly sms: SmsService,
+    private readonly kannel: KannelGateway,
   ) {}
 
   @Public()
@@ -48,25 +50,23 @@ export class KannelController {
       reply = replies.failed(readCommand(text).language);
     }
 
-    if (reply) {
-      // Kannel uses this plain-text HTTP response as the SMS reply to the original sender.
-      // It then sends the reply over its existing SMPP connection.
-      await this.sms.recordReply([], toParts(reply).length);
-    }
-    if (reply && needsUnicode(reply)) {
-      // Unicode replies go as UTF-16BE, already the UCS-2 Kannel sends: given UTF-8 with
-      // X-Kannel-Coding 2, Kannel converted the text twice and phones showed "?T?I?P".
-      response
-        .status(200)
-        .setHeader('X-Kannel-Coding', '2')
-        .type('text/plain; charset=UTF-16BE')
-        .send(Buffer.from(reply, 'utf16le').swap16());
+    if (!reply) {
+      response.status(200).type('text/plain; charset=utf-8').send('');
       return;
     }
-    response
-      .status(200)
-      .type('text/plain; charset=utf-8')
-      .send(reply ?? '');
+    await this.sms.recordReply([], toParts(reply).length);
+
+    // Kannel sends a callback reply in Unicode bytes but labels it as plain text, so Amharic arrives
+    // scrambled ("?T?I?P"). Its sendsms interface labels Unicode correctly: send those replies
+    // there and answer the callback with nothing (Kannel needs omit-empty = true for that).
+    if (needsUnicode(reply) && this.kannel.enabled) {
+      const sent = await this.kannel.send(from, reply);
+      if (!sent) this.logger.warn('Could not send a Unicode SMS reply through Kannel sendsms');
+      response.status(200).type('text/plain; charset=utf-8').send('');
+      return;
+    }
+    // Plain-text replies: Kannel sends this response body back to the sender as the SMS.
+    response.status(200).type('text/plain; charset=utf-8').send(reply);
   }
 
   private sameSecret(received: string, expected: string): boolean {
