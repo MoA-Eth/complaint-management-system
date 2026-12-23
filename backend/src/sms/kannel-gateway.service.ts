@@ -46,26 +46,25 @@ export class KannelGateway implements OnModuleInit {
     const password = this.config.get('KANNEL_PASSWORD', { infer: true });
     const from = this.config.get('KANNEL_FROM', { infer: true });
     if (!endpoint || !username || !password || !from) return false;
+    // Kannel's sendsms reads its fields from the query string: a form POST is refused with
+    // "Invalid content-type". The interface listens only on the host and the Docker network.
     const url = new URL(endpoint);
-    const form = new URLSearchParams({
+    url.search = new URLSearchParams({
       username,
       password,
       from,
       to,
       text,
-      // Kannel coding=2 means UCS-2; required for Amharic and other Unicode replies.
+      // UCS-2, converted by Kannel from UTF-8: required for Amharic.
       coding: '2',
-    });
+      charset: 'UTF-8',
+    }).toString();
 
     try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: form,
-        signal: AbortSignal.timeout(15_000),
-      });
+      const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
       const body = (await response.text()).trim();
-      const accepted = response.ok && /^0\s*:/.test(body);
+      // "0: Accepted for delivery", or "3: Queued for later delivery" while the SMSC link is down.
+      const accepted = response.ok && /^[03]\s*:/.test(body);
       if (!accepted) {
         this.logger.error(
           { status: response.status, response: body.slice(0, 160) },
