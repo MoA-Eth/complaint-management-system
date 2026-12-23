@@ -1,9 +1,10 @@
 import { Public } from '../auth/auth.decorators.js';
-import { Controller, Get, Logger, Query, Res } from '@nestjs/common';
+import { Controller, Get, Logger, Query, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import type { Env } from '../config/env.js';
+import { kannelText, needsUnicode } from './kannel-text.js';
 import { SmsService } from './sms.service.js';
 import { toParts } from './sms-parts.js';
 import { readCommand, replies } from './sms-text.js';
@@ -23,7 +24,9 @@ export class KannelController {
   async incoming(
     @Query('token') token: string | undefined,
     @Query('from') from: string | undefined,
-    @Query('text') text: string | undefined,
+    @Query('coding') coding: string | undefined,
+    @Query('charset') charset: string | undefined,
+    @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
     const expected = this.config.get('KANNEL_CALLBACK_TOKEN', { infer: true });
@@ -31,6 +34,7 @@ export class KannelController {
       response.status(401).type('text/plain').send('Unauthorized');
       return;
     }
+    const text = kannelText(request.originalUrl, coding, charset);
     if (!from?.trim() || typeof text !== 'string') {
       response.status(400).type('text/plain').send('Missing sender or message text');
       return;
@@ -49,6 +53,8 @@ export class KannelController {
       // It then sends the reply over its existing SMPP connection.
       await this.sms.recordReply([], toParts(reply).length);
     }
+    // Without this Kannel sends the reply in the GSM alphabet, and Amharic arrives as "???".
+    if (reply && needsUnicode(reply)) response.setHeader('X-Kannel-Coding', '2');
     response
       .status(200)
       .type('text/plain; charset=utf-8')

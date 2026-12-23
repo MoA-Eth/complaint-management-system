@@ -12,8 +12,12 @@ Example Kannel service:
 ```ini
 group = sms-service
 keyword = default
-get-url = "http://127.0.0.1:5010/api/sms/kannel/incoming?token=REPLACE_WITH_LONG_RANDOM_TOKEN&from=%p&text=%a"
+get-url = "http://127.0.0.1:5010/api/sms/kannel/incoming?token=REPLACE_WITH_LONG_RANDOM_TOKEN&from=%p&text=%a&coding=%c&charset=%C"
 ```
+
+Kannel passes an Amharic SMS (UCS-2) in `%a` as raw UTF-16BE bytes. `coding=%c&charset=%C` tell the
+backend how the text was sent; without them it recognises UTF-16BE by itself. Replies that need
+Unicode carry an `X-Kannel-Coding: 2` header so Kannel sends them as UCS-2 rather than "???".
 
 Replace `REPLACE_WITH_LONG_RANDOM_TOKEN` with the same strong secret configured in the backend's `KANNEL_CALLBACK_TOKEN` environment variable.
 
