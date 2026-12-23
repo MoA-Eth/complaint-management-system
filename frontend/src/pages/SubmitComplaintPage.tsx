@@ -13,11 +13,12 @@ import {
   useWorkUnits,
   type ReportKind,
 } from '@/api/complaints';
-import { Button } from '@/components/ui/Button';
+import { BackArrow, Button, secondaryLinkClass } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { PublicPageBand, publicCard } from '@/components/ui/PublicPage';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Select } from '@/components/ui/Select';
 import { SummaryList, type SummaryRow } from '@/components/ui/SummaryList';
@@ -238,21 +239,45 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     />
   );
 
+  // The hint's last paragraph, when there are two, is the warning about sensitive details.
+  const [descriptionHint, descriptionWarning] = (
+    complaint ? t('submit.complaintDescriptionHint') : t('submit.descriptionHint')
+  ).split(/\n\n(?=[^\n]*$)/);
   const description = (
-    <TextField
-      id="description"
-      label={complaint ? t('submit.complaintDescription') : t('submit.description')}
-      hint={complaint ? t('submit.complaintDescriptionHint') : t('submit.descriptionHint')}
-      value={form.description}
-      onChange={(v) => set('description', v)}
-      error={errors.description}
-      multiline
-      rows={8}
-    />
+    <>
+      <TextField
+        id="description"
+        label={complaint ? t('submit.complaintDescription') : t('submit.description')}
+        hint={descriptionHint}
+        value={form.description}
+        onChange={(v) => set('description', v)}
+        error={errors.description}
+        multiline
+        rows={8}
+      />
+      {descriptionWarning && (
+        <p className="border-logo-yellow/60 -mt-3 mb-8 flex gap-3 rounded-[var(--radius-control)] border bg-[#fff8e1] p-3 text-[0.9375rem] sm:-mt-5">
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="mt-0.5 size-5 shrink-0 text-[#8a6100]"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3 2 20h20L12 3z M12 10v4 M12 17v.5" />
+          </svg>
+          <span>{descriptionWarning}</span>
+        </p>
+      )}
+    </>
   );
 
   const wantsMore = (
     <RadioGroup
+      tiles
       id="wantsMore"
       label={complaint ? t('submit.wantsMore') : t('submit.wantsMoreTip')}
       labelSize="normal"
@@ -282,6 +307,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
 
   const reportedElsewhere = (
     <RadioGroup
+      tiles
       id="reportedElsewhere"
       label={`${t('submit.reportedElsewhere')} ${t('common.optional')}`}
       labelSize="normal"
@@ -409,6 +435,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           {occurredOn}
           <RadioGroup
+            tiles
             id="incidentStatus"
             label={`${t('submit.incidentStatus')} ${t('common.optional')}`}
             labelSize="normal"
@@ -483,6 +510,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
       content = (
         <>
           <RadioGroup
+            tiles
             id="evidence"
             label={`${t('submit.evidence')} ${t('common.optional')}`}
             labelSize="normal"
@@ -532,6 +560,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
             error={errors.evidence}
           />
           <RadioGroup
+            tiles
             id="hasWitnesses"
             label={`${t('submit.hasWitnesses')} ${t('common.optional')}`}
             labelSize="normal"
@@ -543,6 +572,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           {reportedElsewhere}
           <RadioGroup
+            tiles
             id="hasConflictOfInterest"
             label={`${t('submit.conflictOfInterest')} ${t('common.optional')}`}
             labelSize="normal"
@@ -558,6 +588,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     case 'tipYou':
       content = (
         <RadioGroup
+          tiles
           id="isAnonymous"
           label={t('submit.anonymous')}
           labelSize="normal"
@@ -677,71 +708,133 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   }
 
   const last = step === 'review';
+  const title = complaint ? t('submit.complaintTitle') : t('submit.tipTitle');
   return (
-    <div className="max-w-2xl">
-      <ErrorSummary errors={summary} message={formMessage} />
-      <h1 className="heading-l mb-4">
-        {complaint ? t('submit.complaintTitle') : t('submit.tipTitle')}
-      </h1>
-      {index === 0 && (
-        <p className="mb-8 text-lg">
-          {complaint ? t('submit.complaintLead') : t('submit.tipLead')}
-        </p>
-      )}
+    <div className="bg-page flex-1 pb-14">
+      <PublicPageBand
+        title={title}
+        lead={
+          index === 0 ? (complaint ? t('submit.complaintLead') : t('submit.tipLead')) : undefined
+        }
+      >
+        {ready && <Stepper steps={steps} index={index} />}
+      </PublicPageBand>
 
-      {!ready && !failed && <p className="mb-8">{t('common.loading')}</p>}
-      {failed && (
-        <div className="border-error mb-8 border-l-4 pl-4">
-          <p className="font-bold">{t('errors.listsFailed')}</p>
-          <Button
-            variant="secondary"
-            className="mt-3"
-            onPress={() => {
-              void categories.refetch();
-              void workUnits.refetch();
-            }}
-          >
-            {t('common.tryAgain')}
-          </Button>
+      <div className="wide-width mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className={publicCard}>
+          {!ready && (
+            <div className="p-5 sm:p-8">
+              {failed ? (
+                <div className="border-error border-l-4 pl-4">
+                  <p className="font-bold">{t('errors.listsFailed')}</p>
+                  <Button
+                    variant="secondary"
+                    className="mt-3"
+                    onPress={() => {
+                      void categories.refetch();
+                      void workUnits.refetch();
+                    }}
+                  >
+                    {t('common.tryAgain')}
+                  </Button>
+                </div>
+              ) : (
+                <p>{t('common.loading')}</p>
+              )}
+              <Link to="/complaints/new" className={`${secondaryLinkClass} mt-6`}>
+                <BackArrow />
+                {t('common.back')}
+              </Link>
+            </div>
+          )}
+
+          {ready && (
+            <form noValidate onSubmit={onSend}>
+              <div className="px-5 pt-6 pb-2 sm:px-8 sm:pt-8">
+                <ErrorSummary errors={summary} message={formMessage} />
+                <p className="text-ink-muted mb-1 text-sm font-semibold">
+                  {t('submit.stepOf', { current: index + 1, total: steps.length })}
+                </p>
+                <StepHeading key={step} focus={focusHeading}>
+                  {t(`submit.steps.${step}`)}
+                </StepHeading>
+                {content}
+              </div>
+              <div className="border-line-soft flex flex-wrap items-center justify-between gap-4 border-t bg-[#fafbfc] px-5 py-4 sm:px-8">
+                <Button variant="secondary" onPress={onBack} className="gap-2">
+                  <BackArrow />
+                  {t('submit.back')}
+                </Button>
+                <Button type="submit" isDisabled={last && submit.isPending}>
+                  {last
+                    ? submit.isPending
+                      ? t('submit.submitting')
+                      : t('submit.submitButton')
+                    : t('submit.next')}
+                </Button>
+              </div>
+            </form>
+          )}
         </div>
-      )}
 
-      {ready && (
-        <form noValidate onSubmit={onSend}>
-          <p className="text-ink-muted mb-1 font-semibold">
-            {t('submit.stepOf', { current: index + 1, total: steps.length })}
-          </p>
-          <div aria-hidden className="bg-surface-muted mb-6 h-2 overflow-hidden rounded-full">
-            <div
-              className="bg-brand h-full rounded-full transition-[width]"
-              style={{ width: `${((index + 1) / steps.length) * 100}%` }}
-            />
-          </div>
-          <StepHeading key={step} focus={focusHeading}>
-            {t(`submit.steps.${step}`)}
-          </StepHeading>
-
-          {content}
-
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button type="submit" isDisabled={last && submit.isPending}>
-              {last
-                ? submit.isPending
-                  ? t('submit.submitting')
-                  : t('submit.submitButton')
-                : t('submit.next')}
-            </Button>
-            <Button variant="secondary" onPress={onBack}>
-              {t('submit.back')}
-            </Button>
-          </div>
-        </form>
-      )}
-      {!ready && (
-        <Link to="/complaints/new" className="inline-block text-base">
-          ‹ {t('common.back')}
-        </Link>
-      )}
+        <aside className={`${publicCard} p-6 lg:sticky lg:top-6`}>
+          <h2 className="text-lg font-bold">{t('home.howTitle')}</h2>
+          <ol className="mt-4 space-y-4">
+            {(['step1', 'step2', 'step3'] as const).map((key, i) => (
+              <li key={key} className="flex gap-3">
+                <span
+                  aria-hidden
+                  className="bg-brand/10 text-brand inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                >
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block font-semibold">{t(`home.${key}Title`)}</span>
+                  <span className="text-ink-muted block text-[0.9375rem]">
+                    {t(`home.${key}Body`)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </div>
     </div>
+  );
+}
+
+/** The pages of the form as numbered steps: done ones ticked, the current one in brand green. */
+function Stepper({ steps, index }: { steps: StepId[]; index: number }) {
+  const { t } = useTranslation();
+  return (
+    <ol aria-hidden className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
+      {steps.map((id, i) => {
+        const done = i < index;
+        const current = i === index;
+        return (
+          <li key={id} className="flex items-center gap-2">
+            <span
+              className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                done
+                  ? 'bg-brand text-white'
+                  : current
+                    ? 'bg-brand ring-brand/25 text-white ring-4'
+                    : 'border-line bg-surface text-ink-muted border'
+              }`}
+            >
+              {done ? '✓' : i + 1}
+            </span>
+            <span
+              className={`text-sm ${current ? 'text-ink font-semibold' : 'text-ink-muted hidden sm:inline'}`}
+            >
+              {t(`submit.steps.${id}`)}
+            </span>
+            {i < steps.length - 1 && (
+              <span aria-hidden className="bg-line mx-1 hidden h-px w-6 sm:block" />
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

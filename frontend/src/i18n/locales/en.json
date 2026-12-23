@@ -173,7 +173,8 @@
     "moreGiven": "Given",
     "filesCount_one": "{{count}} file",
     "filesCount_other": "{{count}} files",
-    "wantsMoreTip": "Would you like to provide additional details?"
+    "wantsMoreTip": "Would you like to provide additional details?",
+    "breadcrumb": "You are here"
   },
   "errors": {
     "tipTypes": "Choose at least one complaint type, or choose Other and describe it",

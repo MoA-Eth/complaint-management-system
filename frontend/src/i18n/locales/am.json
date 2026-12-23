@@ -211,7 +211,8 @@
     "moreGiven": "ተሰጥቷል",
     "filesCount_one": "{{count}} ፋይል",
     "filesCount_other": "{{count}} ፋይሎች",
-    "wantsMoreTip": "ተጨማሪ ዝርዝር መስጠት ይፈልጋሉ?"
+    "wantsMoreTip": "ተጨማሪ ዝርዝር መስጠት ይፈልጋሉ?",
+    "breadcrumb": "እዚህ ነዎት"
   },
   "errors": {
     "tipTypes": "ቢያንስ አንድ የብልሹ አሠራር ዓይነት ይምረጡ፣ ወይም «ሌላ»ን መርጠው ይግለጹ",

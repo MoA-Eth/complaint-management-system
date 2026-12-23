@@ -27,6 +27,8 @@ export interface RadioGroupProps {
   error?: string;
   /** Smaller label when the group sits inside a larger section. */
   labelSize?: 'large' | 'normal';
+  /** Each option in its own bordered box, side by side on wider screens. */
+  tiles?: boolean;
 }
 
 export function RadioGroup({
@@ -38,6 +40,7 @@ export function RadioGroup({
   hint,
   error,
   labelSize = 'large',
+  tiles = false,
 }: RadioGroupProps) {
   const { t } = useTranslation();
   const invalid = Boolean(error);
@@ -62,14 +65,22 @@ export function RadioGroup({
           <span className="sr-only">{t('common.errorPrefix')}</span>
           {error}
         </FieldError>
-        <div className="mt-3 flex flex-col gap-2.5">
+        <div className={tiles ? 'mt-3 grid gap-3 sm:grid-cols-2' : 'mt-3 flex flex-col gap-2.5'}>
           {options.map((option) => (
             <Radio
               key={option.value}
               value={option.value}
               // The hint describes the option; it is not part of its name.
               aria-describedby={option.hint ? `${baseId}-${option.value}-hint` : undefined}
-              className="group flex cursor-default items-start gap-3 py-1 outline-none"
+              className={({ isSelected }) =>
+                tiles
+                  ? `group flex cursor-default items-start gap-3 rounded-[var(--radius-card)] border p-4 transition-colors outline-none ${
+                      isSelected
+                        ? 'border-brand bg-brand/5 shadow-[inset_0_0_0_1px_var(--color-brand)]'
+                        : 'border-line bg-surface hover:border-field-hover'
+                    }`
+                  : 'group flex cursor-default items-start gap-3 py-1 outline-none'
+              }
             >
               {({ isSelected, isFocusVisible, isHovered }) => (
                 <>
