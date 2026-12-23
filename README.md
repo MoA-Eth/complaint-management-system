@@ -27,7 +27,7 @@ Requirements: [docs/requirements/BRD-Complaint-SMS-Web-v1.0.docx](docs/requireme
 | Logging      | Structured JSON logs (pino) with a request id on every request                             |
 | API docs     | Swagger at `/api/docs` (off in production)                                                 |
 | Runtime      | Docker Compose: `db`, `backend`, `nginx` (serves the app, proxies `/api`, HTTPS)           |
-| CI           | GitHub Actions: lint, typecheck, migrations, build, audit, full Docker stack smoke test     |
+| CI           | GitHub Actions: migrations, build, audit, full Docker stack smoke test                     |
 | Dependencies | Dependabot: weekly grouped updates for npm, Docker images and Actions                      |
 
 ## Layout
@@ -131,7 +131,7 @@ Run in `backend/` or `frontend/`:
 
 From the root: `npm run docker:local` builds and runs all containers.
 
-CI runs lint, typecheck and build on every push and pull request; formatting and tests are run by hand when needed.
+CI runs the migration check, build, audit and Docker smoke test on every push and pull request; lint, typecheck, formatting and tests are run by hand when needed.
 
 ## Deploy to a server
 

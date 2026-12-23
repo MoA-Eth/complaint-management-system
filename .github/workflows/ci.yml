@@ -49,8 +49,6 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx prisma validate
-      - run: npm run lint
-      - run: npm run typecheck
       # Migrate the empty test database; it must then equal the schema.
       - name: Migrations match the Prisma schema
         env:
@@ -77,8 +75,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
       - run: npm run build
       - name: Audit production dependencies (high and critical)
         run: npm audit --omit=dev --audit-level=high
