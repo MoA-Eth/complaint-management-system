@@ -85,6 +85,12 @@ services:
       SMS_SHORT_CODE_TON: ${SMS_SHORT_CODE_TON:-0}
       SMS_SHORT_CODE_NPI: ${SMS_SHORT_CODE_NPI:-0}
       SMS_MAX_PER_HOUR: ${SMS_MAX_PER_HOUR:-10}
+      # SMS through Kannel HTTP gateway
+      KANNEL_SENDSMS_URL: ${KANNEL_SENDSMS_URL:-}
+      KANNEL_USERNAME: ${KANNEL_USERNAME:-}
+      KANNEL_PASSWORD: ${KANNEL_PASSWORD:-}
+      KANNEL_FROM: ${KANNEL_FROM:-}
+      KANNEL_CALLBACK_TOKEN: ${KANNEL_CALLBACK_TOKEN:-}
       # Email copies of staff notifications. Off unless SMTP_HOST and MAIL_FROM are set in .env.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -93,6 +99,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       APP_URL: ${APP_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:5010:5010"
     volumes:
       - cms_uploads:/app/uploads
     expose:

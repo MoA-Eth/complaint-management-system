@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ComplaintsModule } from '../complaints/complaints.module.js';
 import { SmppLink } from './smpp-link.service.js';
+import { KannelGateway } from './kannel-gateway.service.js';
+import { KannelController } from './kannel.controller.js';
 import { SmsController } from './sms.controller.js';
 import { SmsService } from './sms.service.js';
 
@@ -10,7 +12,7 @@ import { SmsService } from './sms.service.js';
  */
 @Module({
   imports: [ComplaintsModule],
-  controllers: [SmsController],
-  providers: [SmsService, SmppLink],
+  controllers: [SmsController, KannelController],
+  providers: [SmsService, SmppLink, KannelGateway],
 })
 export class SmsModule {}

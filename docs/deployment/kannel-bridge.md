@@ -1,0 +1,64 @@
+# Kannel HTTP bridge
+
+This integration keeps the complaint SMS business rules in `SmsService` and makes Kannel the
+only SMPP client.
+
+## Incoming SMS
+
+Kannel's `sms-service` `get-url` calls `GET /api/sms/kannel/incoming` with `from`, `text`, and a
+shared `token`. The backend checks the token, calls `SmsService.handle(from, text)`, and returns the
+reply as `text/plain`; Kannel uses that response body as the SMS reply to the original sender.
+
+Example Kannel service (replace the host/port and token with the real values):
+
+```ini
+group = sms-service
+keyword = default
+get-url = "http://127.0.0.1:5010/api/sms/kannel/incoming?token=REPLACE_WITH_LONG_RANDOM_TOKEN&from=%p&text=%a"
+```
+
+The URL above is only suitable when the backend port is reachable from the Kannel host. In the
+production Docker Compose file, the backend port is currently exposed only to the Docker network;
+publish it to host loopback (for example `127.0.0.1:5010:5010`) or route through the existing Nginx
+service. Do not publish port 5010 publicly.
+
+## Outgoing SMS
+
+The backend sends case updates by POSTing form data to Kannel's configured `sendsms-port` URL.
+
+Set these variables in the root `.env` file:
+
+```env
+KANNEL_SENDSMS_URL=http://172.19.0.1:13013/cgi-bin/sendsms
+KANNEL_USERNAME=
+KANNEL_PASSWORD=
+KANNEL_FROM=6031
+KANNEL_CALLBACK_TOKEN=
+```
+
+- `KANNEL_SENDSMS_URL`: Kannel HTTP sendsms endpoint.
+- `KANNEL_USERNAME` and `KANNEL_PASSWORD`: Kannel HTTP authentication credentials. Supply these privately; never commit actual credentials.
+- `KANNEL_FROM`: Approved SMS sender address/short code (6031, subject to confirmation with Ethio Telecom).
+- `KANNEL_CALLBACK_TOKEN`: Shared secret used to authenticate incoming SMS callbacks.
+
+The request uses `coding=2` for Unicode/Amharic messages.
+
+For the current Ubuntu Docker deployment, the verified Docker host-gateway address is `172.19.0.1`. The backend container has successfully reached Kannel at:
+
+`http://172.19.0.1:13013/cgi-bin/sendsms`
+
+The Compose file also configures `host.docker.internal` as a host-gateway alias. If the Docker network changes, verify connectivity and update the URL accordingly.
+
+Keep Kannel's HTTP listener restricted to the backend host/network. Do not expose port `13013` publicly.
+
+
+## Security and testing
+
+- Generate a long random `KANNEL_CALLBACK_TOKEN`; keep it private and put the same value in the
+  Kannel callback URL and backend `.env`.
+- Keep Kannel's sendsms username/password private and restrict the HTTP listener to the backend
+  host/network. Do not expose port 13013 to the public internet.
+- Do not re-enable `SMPP_HOST`, `SMPP_SYSTEM_ID`, or `SMPP_PASSWORD` in the application. Kannel
+  should be the only SMPP transceiver for the short code.
+- Kannel HTTP acceptance is recorded as `ACCEPTED`; handset delivery confirmation is not yet
+  correlated through Kannel DLR callbacks in this first bridge version.
