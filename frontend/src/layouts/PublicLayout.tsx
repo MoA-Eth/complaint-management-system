@@ -162,7 +162,7 @@ export function PublicLayout() {
         tabIndex={-1}
         className={
           fullBleed
-            ? 'w-full flex-1 outline-none'
+            ? 'flex w-full flex-1 flex-col outline-none'
             : 'page-width w-full flex-1 py-8 outline-none sm:py-12'
         }
       >

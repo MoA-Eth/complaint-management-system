@@ -27,6 +27,8 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'complaints/new/:kind',
+        // The form draws its own header band and cards.
+        handle: { fullBleed: true },
         lazy: async () => ({
           Component: (await import('@/pages/SubmitComplaintPage')).SubmitComplaintPage,
         }),
@@ -39,6 +41,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'complaints/track',
+        handle: { fullBleed: true },
         lazy: async () => ({
           Component: (await import('@/pages/TrackComplaintPage')).TrackComplaintPage,
         }),
