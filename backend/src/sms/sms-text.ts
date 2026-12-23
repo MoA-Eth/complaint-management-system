@@ -11,7 +11,14 @@ export const MAX_DESCRIPTION = 2000;
 
 /** What a person asked for, read from their message. */
 export type SmsCommand =
-  | { type: 'report'; kind: ReportKind; description: string; language: SmsLanguage }
+  | {
+      type: 'report';
+      kind: ReportKind;
+      description: string;
+      language: SmsLanguage;
+      /** No keyword: the whole message is the report. */
+      free?: boolean;
+    }
   | { type: 'status'; trackingCode: string; language: SmsLanguage }
   | { type: 'help'; language: SmsLanguage };
 
@@ -26,7 +33,8 @@ const hasEthiopic = (text: string) => /[ሀ-᎟ⶀ-⷟]/.test(text);
 
 /**
  * "ጥቆማ <what happened>" or "TIP ..." sends a tip; "ቅሬታ ..." or "COMPLAINT ..." a complaint; a
- * tracking code on its own asks for the status. Anything else gets the help text.
+ * tracking code on its own asks for the status. Any other text is a complaint in its own words, so
+ * every message reaches the case queue; only an empty one gets the help text.
  */
 export function readCommand(raw: string): SmsCommand {
   const text = raw.replace(/\s+/g, ' ').trim();
@@ -40,6 +48,10 @@ export function readCommand(raw: string): SmsCommand {
   }
   if (normalizeTrackingCode(text).length === TRACKING_CODE_LENGTH && text.length <= 20) {
     return { type: 'status', trackingCode: text, language };
+  }
+  if (text) {
+    const description = text.slice(0, MAX_DESCRIPTION);
+    return { type: 'report', kind: 'COMPLAINT', description, language, free: true };
   }
   return { type: 'help', language };
 }

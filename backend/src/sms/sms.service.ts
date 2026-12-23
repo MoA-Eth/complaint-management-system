@@ -71,25 +71,27 @@ export class SmsService {
     const lang = command.language;
     switch (command.type) {
       case 'report': {
-        const request: SmsRequest = command.kind === 'TIP' ? 'TIP' : 'COMPLAINT';
+        // A complaint is answered by phone, so it needs a number we can call back. A message with
+        // no keyword from any other number is still kept, as an anonymous tip.
+        const phone = normalizeEthiopianMobile(sender);
+        const kind = command.free && !phone ? 'TIP' : command.kind;
+        const request: SmsRequest = kind === 'TIP' ? 'TIP' : 'COMPLAINT';
         if (command.description.length < MIN_DESCRIPTION) {
           await this.record(request);
           return replies.tooShort(lang);
         }
-        // A complaint is answered by phone, so it needs a number we can call back.
-        const phone = normalizeEthiopianMobile(sender);
-        if (command.kind === 'COMPLAINT' && !phone) {
+        if (kind === 'COMPLAINT' && !phone) {
           await this.record(request);
           return replies.needsMobile(lang);
         }
         const report = await this.complaints.submitSms({
-          kind: command.kind,
+          kind,
           description: command.description,
           phone,
           language: lang,
         });
         // A tip stays anonymous: the message log does not point to it.
-        await this.record(request, command.kind === 'TIP' ? null : report.id);
+        await this.record(request, kind === 'TIP' ? null : report.id);
         return replies.received(lang, report.referenceNumber, report.trackingCode);
       }
       case 'status': {
