@@ -204,7 +204,7 @@ export function HomePage() {
   const { t } = useTranslation();
   return (
     <div className="bg-page flex flex-1 flex-col text-base">
-      <div className="grid grid-cols-[1rem_minmax(0,1fr)_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] lg:grid-cols-[minmax(2.5rem,1fr)_minmax(0,43rem)_2rem_minmax(0,26rem)_minmax(2.5rem,1fr)] min-[100rem]:grid-cols-[minmax(2.5rem,1fr)_minmax(0,54rem)_3rem_minmax(0,28rem)_minmax(2.5rem,1fr)]">
+      <div className="grid grid-cols-[1rem_minmax(0,1fr)_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] lg:grid-cols-[minmax(2.5rem,1fr)_minmax(0,39rem)_6rem_minmax(0,26rem)_minmax(2.5rem,1fr)] min-[100rem]:grid-cols-[minmax(2.5rem,1fr)_minmax(0,49rem)_8rem_minmax(0,28rem)_minmax(2.5rem,1fr)]">
         {/* The green band, edge to edge: behind the heading and the quick tip-off. */}
         <div
           aria-hidden
