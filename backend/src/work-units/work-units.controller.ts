@@ -1,8 +1,10 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Public, Roles } from '../auth/auth.decorators.js';
+import { CurrentStaff, Public, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
 import { CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
+import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
+import { CreateWorkUnitDto, UpdateWorkUnitDto } from './work-unit.dto.js';
 import { WorkUnitsService, type AdminWorkUnit, type PublicWorkUnit } from './work-units.service.js';
 
 @ApiTags('Public portal')
@@ -19,8 +21,7 @@ export class PublicWorkUnitsController {
   }
 }
 
-// The list is read-only: it changes only through a migration, because cases, staff and
-// case officer departments all point at unit ids.
+// Units are hidden, never deleted: cases, staff and case officer departments point at their ids.
 @ApiTags('Work units')
 @ApiCookieAuth(SESSION_COOKIE)
 @Controller('staff/work-units')
@@ -31,8 +32,33 @@ export class WorkUnitAdminController {
   // so does anyone with the dashboard, which filters by it too.
   @Get()
   @Roles(...CASE_READERS)
-  @ApiOperation({ summary: 'All work units, including inactive ones, with report counts' })
+  @ApiOperation({
+    summary: 'All work units, including inactive ones, with their place in the structure',
+  })
   list(): Promise<AdminWorkUnit[]> {
     return this.units.listAll();
+  }
+
+  @Post()
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Add a unit to the organisational structure' })
+  create(
+    @Body() dto: CreateWorkUnitDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.units.create(dto, actor, meta);
+  }
+
+  @Patch(':id')
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Rename, move, change the level of, reorder or hide a unit' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateWorkUnitDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.units.update(id, dto, actor, meta);
   }
 }

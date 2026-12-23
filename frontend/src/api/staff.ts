@@ -873,10 +873,24 @@ export function useToggleCategory() {
 
 // ---- Work units ---------------------------------------------------------------------------
 
+/** Organisational levels, top to bottom (BRD section 9). */
+export const WORK_UNIT_LEVELS = [
+  'ORGANIZATION',
+  'DIRECTORATE',
+  'DEPARTMENT',
+  'REGION',
+  'BRANCH',
+  'UNIT',
+] as const;
+export type WorkUnitLevel = (typeof WORK_UNIT_LEVELS)[number];
+
 export interface AdminWorkUnit {
   id: string;
   code: string;
   name: LocalizedName;
+  level: WorkUnitLevel;
+  /** The unit above this one; null at the top of the structure. */
+  parentId: string | null;
   isActive: boolean;
   sortOrder: number;
   reportCount: number;
@@ -888,6 +902,34 @@ export function useAdminWorkUnits() {
   return useQuery({
     queryKey: WORK_UNITS_KEY,
     queryFn: () => api.get<AdminWorkUnit[]>('/staff/work-units'),
+  });
+}
+
+export interface WorkUnitInput {
+  nameEn?: string;
+  nameAm?: string | null;
+  level?: WorkUnitLevel;
+  parentId?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+export function useSaveWorkUnit() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ({ mode: 'create' } | { mode: 'update'; id: string }) & WorkUnitInput) => {
+      if (input.mode === 'create') {
+        const { mode: _mode, ...body } = input;
+        return api.post<{ id: string; code: string }>('/staff/work-units', body);
+      }
+      const { mode: _mode, id, ...body } = input;
+      return api.patch<{ id: string; code: string }>(`/staff/work-units/${id}`, body);
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: WORK_UNITS_KEY });
+      // The public complaint form caches the list for 5 minutes.
+      void client.invalidateQueries({ queryKey: ['public', 'work-units'] });
+    },
   });
 }
 

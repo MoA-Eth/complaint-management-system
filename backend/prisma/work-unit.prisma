@@ -1,20 +1,38 @@
-// The Ministry's work units (departments, directorates, offices), managed by administrators.
-// The complaint form asks where the act happened (question 2) and where the people involved work
-// (question 5). Later the base of the organisational structure and case routing.
-model WorkUnit {
-  id        String      @id @default(uuid(7)) @db.Uuid
-  /// Stable key for integrations and seed data, e.g. "FINANCE_PROCUREMENT".
-  code      String      @unique @db.VarChar(80)
-  nameEn    String      @map("name_en") @db.VarChar(150)
-  nameAm    String?     @map("name_am") @db.VarChar(150)
-  isActive  Boolean     @default(true) @map("is_active")
-  sortOrder Int         @default(0) @map("sort_order")
-  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  incidents Complaint[] @relation("IncidentWorkUnit")
-  suspects  Complaint[] @relation("SuspectWorkUnit")
-  handling  Complaint[] @relation("ResponsibleUnit")
-  staff     StaffUser[] @relation("StaffWorkUnit")
+// The Ministry's organisational structure (BRD section 9, US-014): units at any level, each with an
+// optional parent, managed by administrators under Settings. The complaint form asks where the act
+// happened (question 2) and where the people involved work (question 5); cases and staff belong to
+// a unit, which later drives routing.
+enum WorkUnitLevel {
+  ORGANIZATION
+  DIRECTORATE
+  DEPARTMENT
+  REGION
+  BRANCH
+  UNIT
 
+  @@map("work_unit_level")
+}
+
+model WorkUnit {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  /// Stable key for integrations and seed data, e.g. "FINANCE_PROCUREMENT".
+  code      String        @unique @db.VarChar(80)
+  nameEn    String        @map("name_en") @db.VarChar(150)
+  nameAm    String?       @map("name_am") @db.VarChar(150)
+  level     WorkUnitLevel @default(DEPARTMENT)
+  /// The unit above this one; null at the top of the structure.
+  parentId  String?       @map("parent_id") @db.Uuid
+  parent    WorkUnit?     @relation("WorkUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  WorkUnit[]    @relation("WorkUnitTree")
+  isActive  Boolean       @default(true) @map("is_active")
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  incidents Complaint[]   @relation("IncidentWorkUnit")
+  suspects  Complaint[]   @relation("SuspectWorkUnit")
+  handling  Complaint[]   @relation("ResponsibleUnit")
+  staff     StaffUser[]   @relation("StaffWorkUnit")
+
+  @@index([parentId])
   @@map("work_unit")
 }

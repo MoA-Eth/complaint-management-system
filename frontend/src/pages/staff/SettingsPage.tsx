@@ -11,14 +11,15 @@ import { SmsStatusCard } from '@/components/staff/SmsStatusCard';
 const AVAILABLE: {
   to: string;
   icon: IconName;
-  key: 'users' | 'categories' | 'serviceLevels' | 'roles';
+  key: 'users' | 'categories' | 'workUnits' | 'serviceLevels' | 'roles';
 }[] = [
   { to: '/settings/users', icon: 'users', key: 'users' },
   { to: '/settings/categories', icon: 'categories', key: 'categories' },
+  { to: '/settings/work-units', icon: 'categories', key: 'workUnits' },
   { to: '/settings/service-levels', icon: 'report', key: 'serviceLevels' },
   { to: '/settings/roles', icon: 'lock', key: 'roles' },
 ];
-const PLANNED = ['organisation', 'escalation', 'templates', 'routing'] as const;
+const PLANNED = ['escalation', 'templates', 'routing'] as const;
 
 export function SettingsPage() {
   const { t } = useTranslation();

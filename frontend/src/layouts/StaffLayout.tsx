@@ -145,6 +145,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
               children: [
                 { to: '/settings/users', label: t('staffNav.users'), badge: requestsBadge },
                 { to: '/settings/categories', label: t('staffNav.categories') },
+                { to: '/settings/work-units', label: t('staffNav.workUnits') },
                 { to: '/settings/service-levels', label: t('staffNav.serviceLevels') },
                 { to: '/settings/roles', label: t('staffNav.roles') },
               ],

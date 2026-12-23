@@ -350,7 +350,7 @@
     "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "workUnits": "Departments",
+    "workUnits": "Organisation structure",
     "details": "Details",
     "publicSite": "Public site",
     "opensInNewTab": "(opens in a new tab)",
@@ -1218,10 +1218,6 @@
     },
     "plannedTitle": "Coming next",
     "planned": {
-      "organisation": {
-        "title": "Organisation structure",
-        "body": "Directorates, departments, regions and branches that complaints are routed to."
-      },
       "escalation": {
         "title": "Escalation",
         "body": "Who is alerted as a case nears and passes its target date."
@@ -1236,8 +1232,8 @@
       }
     },
     "workUnits": {
-      "title": "Departments",
-      "body": "The Ministry’s offices and directorates reporters choose from (questions 2 and 5)."
+      "title": "Organisation structure",
+      "body": "Directorates, departments, regions, branches and units, and which unit sits under which. Reporters choose from them (questions 2 and 5) and cases are assigned to them."
     },
     "serviceLevels": {
       "title": "Service levels",
@@ -1317,18 +1313,55 @@
     "removeFilter": "Remove {{label}}"
   },
   "workUnits": {
-    "title": "Departments",
-    "lead": "The offices and directorates people choose from on the complaint form: where it happened, and where the people involved work.",
-    "howItWorks": "Hiding a department removes it from the form; reports that already name it keep it. Keep “Not sure / other” for reporters who do not know.",
-    "add": "Add department",
-    "addTitle": "Add a department",
-    "editTitle": "Change department",
+    "title": "Organisation structure",
+    "lead": "The Ministry’s directorates, departments, regions, branches and units, arranged under each other.",
+    "howItWorks": "Each unit has a level and can sit under another unit. Hiding a unit removes it from the complaint form and lists; reports and staff that already name it keep it. A unit with units below it can only be hidden once those are hidden or moved.",
+    "addTop": "Add a unit",
+    "addTopTitle": "Add a unit",
+    "addBelow": "Add below",
+    "addBelowTitle": "Add a unit under {{name}}",
+    "add": "Add",
+    "edit": "Change",
+    "editTitle": "Change unit",
+    "save": "Save changes",
+    "hide": "Hide",
+    "show": "Show",
+    "name": "Name",
+    "level": "Level",
+    "status": "Status",
     "reports": "Reports",
+    "order": "Order",
+    "orderHint": "Lower numbers are listed first among units at the same place.",
+    "nameEn": "Name in English",
+    "nameAm": "Name in Amharic",
+    "nameAmHint": "Until this is filled in, Amharic readers see the English name.",
+    "noAmharic": "No Amharic name yet",
+    "parent": "Sits under",
+    "topLevel": "Nothing (top of the structure)",
+    "code": "Code used by other systems: {{code}}",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "hiddenAbove": "A unit above is hidden",
     "nameError": "Enter a name between 2 and 150 characters",
     "nameAmError": "The Amharic name must be 150 characters or fewer",
-    "showing_one": "Showing {{shown}} of {{total}} department",
-    "showing_other": "Showing {{shown}} of {{total}} departments",
-    "noneFound": "No departments match your search."
+    "orderError": "Enter a whole number from 0 to 10000",
+    "added": "{{name}} added",
+    "saved": "Changes to {{name}} saved",
+    "hiddenDone": "{{name}} is hidden",
+    "shownDone": "{{name}} is shown",
+    "search": "Search",
+    "searchPlaceholder": "Name or code",
+    "showing_one": "Showing {{shown}} of {{total}} unit",
+    "showing_other": "Showing {{shown}} of {{total}} units",
+    "noneFound": "No units match your search.",
+    "levels": {
+      "ORGANIZATION": "Organisation",
+      "DIRECTORATE": "Directorate",
+      "DEPARTMENT": "Department",
+      "REGION": "Region",
+      "BRANCH": "Branch",
+      "UNIT": "Unit"
+    }
   },
   "priority": {
     "label": "Priority",
