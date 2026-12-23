@@ -254,7 +254,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   const wantsMore = (
     <RadioGroup
       id="wantsMore"
-      label={t('submit.wantsMore')}
+      label={complaint ? t('submit.wantsMore') : t('submit.wantsMoreTip')}
       labelSize="normal"
       hint={complaint ? t('submit.wantsMoreHintComplaint') : t('submit.wantsMoreHintTip')}
       options={[

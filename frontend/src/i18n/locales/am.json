@@ -210,7 +210,8 @@
     "moreNotGiven": "አልተሰጠም፤ መግለጫው ብቻ",
     "moreGiven": "ተሰጥቷል",
     "filesCount_one": "{{count}} ፋይል",
-    "filesCount_other": "{{count}} ፋይሎች"
+    "filesCount_other": "{{count}} ፋይሎች",
+    "wantsMoreTip": "ተጨማሪ ዝርዝር መስጠት ይፈልጋሉ?"
   },
   "errors": {
     "tipTypes": "ቢያንስ አንድ የብልሹ አሠራር ዓይነት ይምረጡ፣ ወይም «ሌላ»ን መርጠው ይግለጹ",

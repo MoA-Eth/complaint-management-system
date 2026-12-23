@@ -7,7 +7,8 @@ export const fieldGroup = (_invalid: boolean) => 'mb-6 sm:mb-8';
 
 export const labelClass = 'block text-base font-semibold sm:text-lg';
 export const legendClass = 'mb-2 block text-lg font-bold sm:text-2xl';
-export const hintClass = 'mt-1 block text-base text-ink-muted sm:text-lg';
+// pre-line: a hint can hold a second paragraph after a blank line.
+export const hintClass = 'mt-1 block whitespace-pre-line text-base text-ink-muted sm:text-lg';
 export const errorClass = 'mt-1 block text-base font-semibold text-error sm:text-lg';
 
 /** Border and focus states, without size or spacing; for inputs and select buttons. */
