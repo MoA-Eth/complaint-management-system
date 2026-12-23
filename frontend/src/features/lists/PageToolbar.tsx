@@ -139,7 +139,7 @@ export function PageToolbar({
   return <div className="mb-4 flex flex-wrap items-center gap-2">{content}</div>;
 }
 
-const pillClass = (active: boolean) =>
+export const pillClass = (active: boolean) =>
   'inline-flex h-10 shrink-0 cursor-default items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold transition-colors ' +
   'data-[focus-visible]:outline-focus-ring outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ' +
   (active

@@ -1,5 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  Button as AriaButton,
+  ListBox,
+  ListBoxItem,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Select,
+} from 'react-aria-components';
 import { api } from '@/api/client';
 import { Link, useSearchParams } from 'react-router';
 import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
@@ -17,9 +27,14 @@ import {
 } from '@/api/staff';
 import { KindTag } from '@/features/cases/KindTag';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
-import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
+import {
+  PageToolbar,
+  pillClass,
+  useFilterChips,
+  type ToolbarFilter,
+} from '@/features/lists/PageToolbar';
 import { localized } from '@/lib/format';
-import { StatTile } from '@/components/staff/charts';
+import { Icon } from '@/components/staff/Icon';
 import { DateInput, PageHeader, SmallButton, tdClass, thClass } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
 import { toast } from '@/components/staff/Toasts';
@@ -56,6 +71,7 @@ export function ReportsPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [downloading, setDownloading] = useState(false);
+  const [customPeriod, setCustomPeriod] = useState(false);
   const download = (format: (typeof REPORT_FORMATS)[number]) => {
     setDownloading(true);
     api
@@ -190,33 +206,121 @@ export function ReportsPage() {
         })
       : undefined;
 
+  const totals = data?.totals;
+  const custom = customPeriod || !activePreset;
+
   return (
     <>
       <PageHeader
         eyebrow={t('pageGroups.operations')}
         title={t('reports.title')}
-        description={t('reports.description')}
+        description={t('reports.descriptionShort')}
         actions={
-          <div className="flex flex-wrap gap-2 print:hidden">
-            {REPORT_FORMATS.map((format, i) => (
-              <SmallButton
-                key={format}
-                variant={i === 0 ? 'primary' : 'neutral'}
-                icon="download"
-                isDisabled={!data || downloading}
-                onPress={() => download(format)}
-              >
-                {t(`reports.downloadAs.${format}`)}
-              </SmallButton>
-            ))}
-            <SmallButton variant="neutral" isDisabled={!data} onPress={() => window.print()}>
-              {t('reports.print')}
+          <MenuTrigger>
+            <SmallButton
+              variant="primary"
+              icon="download"
+              isDisabled={!data || downloading}
+              className="print:hidden"
+            >
+              {t('reports.export')}
+              <Icon name="chevronDown" className="size-4" />
             </SmallButton>
-          </div>
+            <Popover
+              placement="bottom end"
+              offset={4}
+              className="border-line bg-surface min-w-44 rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]"
+            >
+              <Menu
+                aria-label={t('reports.export')}
+                onAction={(key) => {
+                  if (key === 'print') window.print();
+                  else {
+                    const format = REPORT_FORMATS.find((f) => f === key);
+                    if (format) download(format);
+                  }
+                }}
+                className="outline-none"
+              >
+                {[...REPORT_FORMATS, 'print' as const].map((item) => (
+                  <MenuItem
+                    key={item}
+                    id={item}
+                    className="data-[focused]:bg-ghost-hover cursor-default px-3 py-2 text-base outline-none"
+                  >
+                    {item === 'print' ? t('reports.print') : t(`reports.exportAs.${item}`)}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </Popover>
+          </MenuTrigger>
         }
       />
 
-      <PageToolbar filters={toolbarFilters} />
+      <div className="flex flex-wrap items-start gap-x-2 print:hidden">
+        <div className="mb-4 flex flex-wrap items-end gap-2">
+          <Select
+            aria-label={t('reports.period')}
+            selectedKey={custom ? 'custom' : activePreset}
+            onSelectionChange={(key) => {
+              if (key === 'custom') setCustomPeriod(true);
+              else {
+                const preset = PRESETS.find((p) => p === key);
+                if (preset) {
+                  setCustomPeriod(false);
+                  setPeriod(presetRange(preset, today));
+                }
+              }
+            }}
+            className="shrink-0"
+          >
+            <AriaButton className={pillClass(true)}>
+              <Icon name="calendar" className="size-4" />
+              <span>
+                {t('reports.period')}:{' '}
+                {custom || !activePreset ? t('reports.custom') : t(`reports.${activePreset}`)}
+              </span>
+              <Icon name="chevronDown" className="size-4" />
+            </AriaButton>
+            <Popover className="border-line bg-surface min-w-(--trigger-width) rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]">
+              <ListBox className="outline-none">
+                {[...PRESETS, 'custom' as const].map((item) => (
+                  <ListBoxItem
+                    key={item}
+                    id={item}
+                    className="data-[focused]:bg-ghost-hover data-[selected]:text-brand cursor-default px-3 py-2 text-base outline-none data-[selected]:font-semibold"
+                  >
+                    {item === 'custom' ? t('reports.custom') : t(`reports.${item}`)}
+                  </ListBoxItem>
+                ))}
+              </ListBox>
+            </Popover>
+          </Select>
+          {custom && (
+            <div className="grid grid-cols-2 gap-2">
+              <DateInput
+                id="report-from"
+                label={t('reports.from')}
+                value={from}
+                onChange={(value) => setPeriod({ from: value })}
+              />
+              <DateInput
+                id="report-to"
+                label={t('reports.to')}
+                value={to}
+                onChange={(value) => setPeriod({ to: value })}
+              />
+            </div>
+          )}
+        </div>
+        <PageToolbar filters={toolbarFilters} />
+      </div>
+      {!complete && <p className="text-ink-muted mb-4">{t('reports.pickDates')}</p>}
+      {complete && !ordered && (
+        <p role="alert" className="text-error mb-4 font-semibold">
+          {t('reports.badRange')}
+        </p>
+      )}
       {chips.length > 0 && (
         <ResultBar
           summary={t('reports.filtered')}
@@ -226,113 +330,65 @@ export function ReportsPage() {
         />
       )}
 
-      <section
-        aria-labelledby="report-period"
-        className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 print:hidden"
-      >
-        <h2 id="report-period" className="text-lg font-semibold">
-          {t('reports.period')}
-        </h2>
-        <fieldset className="mt-3 flex flex-wrap gap-2">
-          <legend className="sr-only">{t('reports.presets')}</legend>
-          {PRESETS.map((preset) => (
-            <SmallButton
-              key={preset}
-              variant={activePreset === preset ? 'primary' : 'secondary'}
-              aria-pressed={activePreset === preset}
-              onPress={() => setPeriod(presetRange(preset, today))}
-            >
-              {t(`reports.${preset}`)}
-            </SmallButton>
-          ))}
-        </fieldset>
-        <div className="mt-4 grid max-w-md grid-cols-2 gap-3">
-          <DateInput
-            id="report-from"
-            label={t('reports.from')}
-            value={from}
-            onChange={(value) => setPeriod({ from: value })}
-          />
-          <DateInput
-            id="report-to"
-            label={t('reports.to')}
-            value={to}
-            onChange={(value) => setPeriod({ to: value })}
-          />
-        </div>
-        {!complete && <p className="text-ink-muted mt-3">{t('reports.pickDates')}</p>}
-        {complete && !ordered && (
-          <p role="alert" className="text-error mt-3 font-semibold">
-            {t('reports.badRange')}
-          </p>
-        )}
-      </section>
-
       {ordered && report.isPending && <p>{t('common.loading')}</p>}
       {ordered && report.isError && (
         <QueryError error={report.error} onRetry={() => void report.refetch()} />
       )}
 
-      {data && (
+      {data && totals && (
         <section aria-labelledby="report-heading" aria-busy={report.isFetching}>
-          <h2 id="report-heading" className="text-xl font-semibold">
+          <h2 id="report-heading" className="sr-only">
             {t('reports.heading', {
               from: formatCalendarDate(data.from, i18n.language),
               to: formatCalendarDate(data.to, i18n.language),
             })}
           </h2>
+          <p className="text-ink-muted flex items-center gap-1 text-sm">
+            {t('reports.periodLine', {
+              from: formatCalendarDate(data.from, i18n.language),
+              to: formatCalendarDate(data.to, i18n.language),
+              time: formatDateTime(data.generatedAt, i18n.language),
+            })}
+            <span className="inline-flex" title={t('reports.countsHint')}>
+              <Icon name="info" className="size-4" />
+              <span className="sr-only">{t('reports.countsHint')}</span>
+            </span>
+          </p>
           {data.filters.length > 0 && (
-            <p className="mt-1">
+            <p className="text-ink-muted mt-0.5 text-sm">
               {t('reports.filteredBy', {
                 filters: data.filters.map((f) => filterText(f.key, f.value, f.label)).join('; '),
               })}
             </p>
           )}
-          <p className="text-ink-muted mt-1">
-            {t('reports.generated', { time: formatDateTime(data.generatedAt, i18n.language) })}
-          </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 print:grid-cols-4">
-            <StatTile label={t('reports.received')} value={data.totals.received} />
-            <StatTile
-              label={t('kindsPlural.COMPLAINT')}
-              value={data.totals.complaints}
-              note={percent(data.totals.complaints)}
+          <dl className="border-line-soft bg-surface mt-3 grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border sm:grid-cols-3 lg:grid-cols-5 print:grid-cols-5">
+            <Figure
+              label={t('reports.received')}
+              value={formatNumber(totals.received, i18n.language)}
+              note={t('reports.split', {
+                complaints: formatNumber(totals.complaints, i18n.language),
+                tips: formatNumber(totals.tips, i18n.language),
+              })}
             />
-            <StatTile
-              label={t('kindsPlural.TIP')}
-              value={data.totals.tips}
-              note={percent(data.totals.tips)}
-            />
-            <StatTile
+            <Figure
               label={t('reports.open')}
-              value={data.totals.open}
-              note={percent(data.totals.open)}
+              value={formatNumber(totals.open, i18n.language)}
+              note={percent(totals.open)}
             />
-            <StatTile
+            <Figure
               label={t('reports.resolved')}
-              value={data.totals.resolved}
-              note={percent(data.totals.resolved)}
+              value={formatNumber(totals.resolved, i18n.language)}
+              note={percent(totals.resolved)}
             />
-            <StatTile
+            <Figure
               label={t('reports.rejected')}
-              value={data.totals.rejected}
-              note={percent(data.totals.rejected)}
+              value={formatNumber(totals.rejected, i18n.language)}
+              note={percent(totals.rejected)}
             />
-            <StatTile
-              label={t('reports.anonymous')}
-              value={data.totals.anonymous}
-              note={percent(data.totals.anonymous)}
-            />
-            <StatTile
-              label={t('reports.sensitive')}
-              value={data.totals.sensitive}
-              note={percent(data.totals.sensitive)}
-            />
-            <StatTile
+            <Figure
               label={t('reports.averageDays')}
-              value={data.averageDaysToClose ?? 0}
-              display={
+              value={
                 data.averageDaysToClose === null
                   ? t('reports.notYet')
                   : t('reports.days', {
@@ -340,12 +396,29 @@ export function ReportsPage() {
                     })
               }
             />
-          </div>
+          </dl>
+          <p className="text-ink-muted mt-2 text-sm">
+            {t('reports.alsoCounted', {
+              anonymous: formatNumber(totals.anonymous, i18n.language),
+              sensitive: formatNumber(totals.sensitive, i18n.language),
+            })}
+          </p>
           <CaseTable data={data} />
           <p className="text-ink-muted mt-4 text-sm print:hidden">{t('reports.downloadNote')}</p>
         </section>
       )}
     </>
+  );
+}
+
+/** One figure in the summary strip, with a thin rule between figures. */
+function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="border-line-soft -mt-px -ml-px border-t border-l px-4 py-3">
+      <dt className="text-ink-muted text-sm font-semibold">{label}</dt>
+      <dd className="mt-0.5 text-2xl leading-tight font-semibold">{value}</dd>
+      {note && <dd className="text-ink-muted text-sm">{note}</dd>}
+    </div>
   );
 }
 

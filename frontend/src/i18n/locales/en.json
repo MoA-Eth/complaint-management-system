@@ -502,9 +502,7 @@
     "officer": "Assigned to",
     "filtered": "Counts for complaints matching these filters.",
     "filteredBy": "Filtered by {{filters}}",
-    "description": "Complaints and tip-offs received in a period: the totals, and a list of the cases. Reports never include names, phone numbers or descriptions.",
     "period": "Period",
-    "presets": "Quick periods",
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "lastQuarter": "Last quarter",
@@ -514,13 +512,10 @@
     "badRange": "The “To” date must be on or after the “From” date.",
     "pickDates": "Choose both dates to see the report.",
     "heading": "Complaints received {{from}} to {{to}}",
-    "generated": "Figures as of {{time}}. Open, resolved and rejected count the complaints received in the period, as they stand now.",
     "received": "Received",
     "open": "Still open",
     "resolved": "Resolved or closed",
     "rejected": "Rejected",
-    "anonymous": "Anonymous",
-    "sensitive": "Sensitive categories",
     "averageDays": "Average days to close",
     "days": "{{days}} days",
     "notYet": "None closed",
@@ -528,11 +523,6 @@
     "print": "Print",
     "downloadNote": "Downloads are recorded in the audit log.",
     "all": "All",
-    "downloadAs": {
-      "xlsx": "Download Excel",
-      "csv": "Download CSV",
-      "pdf": "Download PDF"
-    },
     "casesShowing_one": "Showing {{from}}–{{to}} of {{total}} case",
     "casesShowing_other": "Showing {{from}}–{{to}} of {{total}} cases",
     "casesTitle": "Cases",
@@ -543,7 +533,19 @@
     "columns": {
       "reference": "Reference",
       "received": "Received"
-    }
+    },
+    "descriptionShort": "Totals and the list of cases received in a period. Reports never include names, phone numbers or descriptions.",
+    "export": "Export",
+    "exportAs": {
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV (.csv)",
+      "pdf": "PDF (.pdf)"
+    },
+    "custom": "Custom dates",
+    "periodLine": "{{from}} – {{to}} · figures as of {{time}}",
+    "countsHint": "Open, resolved and rejected count the cases received in the period, as they stand now.",
+    "split": "{{complaints}} complaints · {{tips}} tip-offs",
+    "alsoCounted": "Also in this period: {{anonymous}} anonymous, {{sensitive}} in sensitive categories."
   },
   "committee": {
     "handledBy": "Who handles it",
