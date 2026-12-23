@@ -45,6 +45,7 @@ model StaffUser {
   workUnit            WorkUnit?             @relation("StaffWorkUnit", fields: [workUnitId], references: [id], onDelete: Restrict)
   assignedComplaints  Complaint[]           @relation("Assignee")
   decidedComplaints   Complaint[]           @relation("Decider")
+  recordedDecisionResponses ComplaintDecisionResponse[] @relation("DecisionResponseRecorder")
   uploadedAttachments ComplaintAttachment[] @relation("AttachmentUploader")
   notes               ComplaintNote[]
   notifications       Notification[]

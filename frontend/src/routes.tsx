@@ -108,6 +108,19 @@ export const routes: RouteObject[] = [
           },
           {
             lazy: async () => ({
+              Component: (await import('@/layouts/StaffLayout')).DecisionResponseAccess,
+            }),
+            children: [
+              {
+                path: 'decision-response',
+                lazy: async () => ({
+                  Component: (await import('@/pages/staff/DecisionResponsePage')).DecisionResponsePage,
+                }),
+              },
+            ],
+          },
+          {
+            lazy: async () => ({
               Component: (await import('@/layouts/StaffLayout')).ReportsAccess,
             }),
             children: [

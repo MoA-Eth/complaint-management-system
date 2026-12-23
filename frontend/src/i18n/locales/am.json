@@ -21,6 +21,26 @@
     "en": "English",
     "am": "አማርኛ"
   },
+  "staffNav": {
+    "decisionResponse": "የውሳኔ መዝገብ"
+  },
+  "decisionResponse": {
+    "title": "የወረቀት ውሳኔ መዝግብ",
+    "description": "በተፈረመው የወረቀት ቅጂ ላይ ያለውን የመጨረሻ ውሳኔ ያስገቡ። ሲልኩ የተመረጠው ቅሬታ ይዘጋል።",
+    "form": "የመጨረሻ ውሳኔ",
+    "complaintId": "የቅሬታ መለያ",
+    "chooseComplaint": "ቅሬታ ይምረጡ",
+    "complaintRequired": "ቅሬታ ይምረጡ",
+    "decisionTaken": "የተወሰነው ውሳኔ",
+    "decisionRequired": "የተወሰነውን ውሳኔ ያስገቡ",
+    "decisionDate": "የውሳኔ ቀን",
+    "dateRequired": "የውሳኔውን ቀን ያስገቡ",
+    "remark": "አስተያየት",
+    "submit": "ውሳኔውን መዝግብ",
+    "saved": "ውሳኔው ተመዝግቦ ቅሬታው ተዘግቷል",
+    "noEligibleCases": "የመጨረሻ ውሳኔ የሚጠብቅ የተመደበልዎት ቅሬታ የለም።",
+    "recordedDecisions": "የወረቀት ውሳኔ መዝገቦች"
+  },
   "footer": {
     "quickLinks": "ፈጣን ማስፈንጠሪያዎች",
     "rights": "© {{year}} የግብርና ሚኒስቴር። መብቱ በሕግ የተጠበቀ ነው።",

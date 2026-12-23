@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/api/auth';
 import { limitsText, useUploadLimits } from '@/api/complaints';
@@ -559,7 +560,9 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
   const [open, setOpen] = useState<CaseAction | null>(null);
   const [changingPriority, setChangingPriority] = useState(false);
   const actions = CASE_ACTIONS.filter((action) => complaint.allowedActions.includes(action));
-  const main = actions.filter((action) => !SECONDARY.includes(action));
+  const main = actions.filter(
+    (action) => !SECONDARY.includes(action) && action !== 'submit_for_decision',
+  );
   const other = actions.filter((action) => SECONDARY.includes(action));
   const label = (action: CaseAction) =>
     action === 'assign' && complaint.assignee
@@ -1002,17 +1005,20 @@ export function CommitteeOpinionForm({ complaint }: { complaint: StaffComplaintD
 
 export function CaseOfficerInformation({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const meId = useMe().data?.user.id;
   const mine = complaint.committee.find((member) => member.id === meId);
   const give = useGiveOpinion(complaint.id);
   const addFiles = useAddFiles(complaint.id);
   const addNote = useAddNote(complaint.id);
   const submitForDecision = useCaseAction(complaint.id);
+  const canSubmitForDecision = complaint.allowedActions.includes('submit_for_decision');
   const limits = useUploadLimits();
   const [opinion, setOpinion] = useState<Opinion | null>(mine?.opinion ?? null);
   const [opinionNote, setOpinionNote] = useState(mine?.opinionNote ?? '');
   const [files, setFiles] = useState<File[]>([]);
   const [body, setBody] = useState('');
+  const [confirmingSave, setConfirmingSave] = useState(false);
   const [informationSaved, setInformationSaved] = useState(
     complaint.canGiveOpinion && Boolean(mine?.opinion),
   );
@@ -1022,8 +1028,9 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
     files?: string;
     body?: string;
   }>({});
+  const [submitError, setSubmitError] = useState<string | undefined>();
 
-  const onSubmit = async (event: FormEvent) => {
+  const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const found: typeof errors = {};
     if (complaint.canGiveOpinion) {
@@ -1033,36 +1040,54 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
       }
     }
     setErrors(found);
+    setSubmitError(undefined);
     if (Object.keys(found).length > 0) return;
+    setConfirmingSave(true);
+  };
 
+  const saveInformation = async () => {
+    setConfirmingSave(false);
+    const reason = opinionNote.trim();
+    const recordOpinionReason =
+      complaint.canGiveOpinion && reason.length > 0 && reason !== (mine?.opinionNote?.trim() ?? '');
+    let submittingForDecision = false;
     try {
       if (complaint.canGiveOpinion && opinion) {
         await give.mutateAsync({ opinion, note: opinionNote.trim() || undefined });
       }
+      if (recordOpinionReason) {
+        await addNote.mutateAsync(reason);
+      }
       if (complaint.canAddFiles && files.length > 0) {
         await addFiles.mutateAsync(files);
       }
-      if (complaint.canAddNote && body.trim()) {
-        await addNote.mutateAsync(body.trim());
+      const internalNote = body.trim();
+      if (complaint.canAddNote && internalNote && internalNote !== reason) {
+        await addNote.mutateAsync(internalNote);
       }
-      const isAssignedCaseOfficer = complaint.assignee?.id === meId;
-      if (
-        isAssignedCaseOfficer &&
-        ['ASSIGNED', 'UNDER_INVESTIGATION', 'REOPENED'].includes(complaint.status)
-      ) {
+      if (canSubmitForDecision) {
+        submittingForDecision = true;
         await submitForDecision.mutateAsync({ action: 'submit_for_decision' });
       }
+      await queryClient.invalidateQueries({
+        queryKey: ['staff', 'complaint', complaint.id],
+        exact: true,
+        refetchType: 'active',
+      });
       setFiles([]);
       setBody('');
       setInformationSaved(true);
       toast.success(
         t(
-          isAssignedCaseOfficer
-            ? 'caseView.caseOfficerInformationSaved'
-            : 'caseView.notesAndFilesSaved',
+          submittingForDecision
+            ? 'caseActions.submit_for_decision.done'
+            : complaint.assignee?.id === meId
+              ? 'caseView.caseOfficerInformationSaved'
+              : 'caseView.notesAndFilesSaved',
         ),
       );
     } catch (failed) {
+      setSubmitError(errorMessage(t, failed));
       setErrors({
         files:
           files.length > 0 ? fieldErrorsFor(failed, { files: 'files' }).byField.files : undefined,
@@ -1079,6 +1104,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
     (complaint.canGiveOpinion && opinion !== null) ||
     (complaint.canAddFiles && files.length > 0) ||
     (complaint.canAddNote && body.trim().length > 0);
+  const missingOpinion = complaint.canGiveOpinion && opinion === null;
 
   return (
     <section
@@ -1093,6 +1119,9 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
         )}
       </h2>
       <form noValidate onSubmit={(event) => void onSubmit(event)}>
+        <ErrorSummary
+          errors={submitError ? [{ id: 'submit-for-decision', message: submitError }] : []}
+        />
         {complaint.canGiveOpinion && (
           <div className="border-line-soft mb-6 rounded-[var(--radius-control)] border p-4">
             <h3 className="mb-3 font-bold">{t('committee.yourOpinion')}</h3>
@@ -1155,7 +1184,11 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
           </div>
         )}
 
-        <SmallButton type="submit" variant="primary" isDisabled={isPending || !hasChanges}>
+        <SmallButton
+          type="submit"
+          variant="primary"
+          isDisabled={isPending || missingOpinion || (!hasChanges && !canSubmitForDecision)}
+        >
           {complaint.assignee?.id !== meId
             ? t('caseView.saveNotesAndFiles')
             : informationSaved
@@ -1163,6 +1196,39 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
               : t('caseView.saveCaseOfficerInformation')}
         </SmallButton>
       </form>
+      <Dialog
+        title={t(
+          complaint.assignee?.id === meId
+            ? 'caseView.caseOfficerInformation'
+            : 'caseView.notesAndFiles',
+        )}
+        isOpen={confirmingSave}
+        onOpenChange={(isOpen) => !isOpen && setConfirmingSave(false)}
+      >
+        <p className="mb-5">
+          {t(
+            canSubmitForDecision
+              ? 'caseView.saveCaseOfficerInformationSubmitConfirm'
+              : complaint.assignee?.id === meId
+                ? 'caseView.saveCaseOfficerInformationConfirm'
+                : 'caseView.saveNotesAndFilesConfirm',
+          )}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <SmallButton variant="secondary" onPress={() => setConfirmingSave(false)}>
+            {t('common.cancel')}
+          </SmallButton>
+          <SmallButton variant="primary" isDisabled={isPending} onPress={() => void saveInformation()}>
+            {canSubmitForDecision
+              ? t('caseView.saveAndSubmitCaseOfficerInformation')
+              : informationSaved
+                ? t('caseView.updateCaseOfficerInformation')
+                : complaint.assignee?.id === meId
+                  ? t('caseView.saveCaseOfficerInformation')
+                  : t('caseView.saveNotesAndFiles')}
+          </SmallButton>
+        </div>
+      </Dialog>
     </section>
   );
 }

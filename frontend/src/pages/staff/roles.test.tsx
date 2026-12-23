@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import {
   DEFAULT_PERMISSIONS,
   mockApi,
@@ -81,6 +81,7 @@ const base = {
   identityHidden: false,
   resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
   decision: null,
+  decisionResponses: [],
   notes: [],
   allowedActions: [] as string[],
   canAddNote: true,
@@ -109,6 +110,7 @@ describe('menus and landing page per role', () => {
     expect(router.state.location.pathname).toBe('/complaints');
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
     expect(within(menu).getByRole('link', { name: 'My cases' })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: 'Decision response' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
     expect(requestedUrls(fetchMock).some((url) => url.includes('/dashboard'))).toBe(false);
@@ -139,11 +141,54 @@ describe('menus and landing page per role', () => {
     ).toBeVisible();
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
     expect(within(menu).getByRole('link', { name: 'Audit log' })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: 'Decision response' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 });
 
 describe('handling a case', () => {
+  it('records a paper decision and closes an assigned case', async () => {
+    let submitted: unknown;
+    const caseOfficer = as('CASE_OFFICER', 'wu-finance');
+    mockApi({
+      'GET /api/auth/me': ok(caseOfficer),
+      'GET /api/staff/complaints': ok({
+        items: [
+          {
+            ...base,
+            status: 'AWAITING_DECISION',
+            assignee: { id: caseOfficer.user.id, name: caseOfficer.user.fullName },
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 25,
+      }),
+      'POST /api/staff/complaints/decision-responses': (body) => {
+        submitted = body;
+        return { status: 200, body: { status: 'CLOSED' } };
+      },
+    });
+    const { user } = renderRoute('/decision-response');
+
+    await user.click(await screen.findByRole('button', { name: /Select a complaint/ }));
+    await user.click(await screen.findByRole('option', { name: /CMP-2026-00000099/ }));
+    await user.type(screen.getByLabelText('Decision taken'), 'Release the withheld payment.');
+    fireEvent.change(screen.getByLabelText('Date of the decision'), {
+      target: { value: '2026-12-23' },
+    });
+    await user.type(screen.getByLabelText(/Remark/), 'Signed paper copy received.');
+    await user.click(screen.getByRole('button', { name: 'Submit decision' }));
+
+    expect(await screen.findByText('Decision recorded and complaint closed')).toBeVisible();
+    expect(submitted).toEqual({
+      complaintId: base.id,
+      decisionTaken: 'Release the withheld payment.',
+      decisionDate: '2026-12-23',
+      remark: 'Signed paper copy received.',
+    });
+  });
+
   it('lets a team lead assign a registered case to a case officer', async () => {
     let body: unknown;
     mockApi({

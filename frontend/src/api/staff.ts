@@ -339,6 +339,14 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     decidedAt: string;
     decidedBy: StaffPersonRef | null;
   } | null;
+  decisionResponses: {
+    id: string;
+    decisionTaken: string;
+    decisionDate: string;
+    remark: string | null;
+    recordedAt: string;
+    recordedBy: StaffPersonRef;
+  }[];
   /** What the complainant was asked for, while waiting for their answer. */
   infoRequest: string | null;
   /** The complainant's answers, oldest first. */
@@ -389,6 +397,23 @@ export function useStaffComplaints(filters: ComplaintFilters) {
         pageSize: COMPLAINTS_PAGE_SIZE,
       }),
     placeholderData: keepPreviousData,
+  });
+}
+
+export interface DecisionResponseInput {
+  complaintId: string;
+  decisionTaken: string;
+  decisionDate: string;
+  remark?: string;
+}
+
+/** Record a signed paper decision for an assigned case awaiting its final decision. */
+export function useRecordDecisionResponse() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DecisionResponseInput) =>
+      api.post<{ status: ComplaintStatus }>('/staff/complaints/decision-responses', body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['staff'] }),
   });
 }
 

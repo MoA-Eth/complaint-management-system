@@ -27,6 +27,7 @@ import {
 } from './dto/case-action.dto.js';
 import type { UploadedEvidence } from './complaints.service.js';
 import { ListComplaintsDto } from './dto/list-complaints.dto.js';
+import { DecisionResponseDto } from './dto/decision-response.dto.js';
 import { MAX_EVIDENCE_FILE_BYTES, MAX_EVIDENCE_FILES } from './evidence-files.js';
 import type {
   Page,
@@ -65,6 +66,18 @@ export class StaffComplaintsController {
   @ApiOperation({ summary: 'Active case officers and auditors who can sit on a case committee' })
   committeeCandidates(): Promise<CommitteeCandidate[]> {
     return this.complaints.committeeCandidates();
+  }
+
+  @Post('decision-responses')
+  @HttpCode(HttpStatus.OK)
+  @Roles('CASE_OFFICER', 'AUDITOR')
+  @ApiOperation({ summary: 'Record the signed paper decision and close the assigned case' })
+  recordDecisionResponse(
+    @Body() dto: DecisionResponseDto,
+    @CurrentStaff() actor: StaffPrincipal,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ status: string }> {
+    return this.complaints.recordDecisionResponse(dto, actor, meta);
   }
 
   @Get(':id')

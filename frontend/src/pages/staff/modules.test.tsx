@@ -218,6 +218,7 @@ describe('complaints inbox', () => {
         identityHidden: false,
         resolution: { summary: null, response: null, resolvedAt: null, closedAt: null },
         decision: null,
+        decisionResponses: [],
         notes: [],
         allowedActions: ['register', 'reject', 'mark_duplicate'],
         canAddNote: true,

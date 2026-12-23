@@ -159,6 +159,14 @@ export interface StaffComplaintDetail extends StaffComplaintListItem {
     decidedAt: string;
     decidedBy: StaffPersonRef | null;
   } | null;
+  decisionResponses: {
+    id: string;
+    decisionTaken: string;
+    decisionDate: string;
+    remark: string | null;
+    recordedAt: string;
+    recordedBy: StaffPersonRef;
+  }[];
   /** What the complainant was asked for, while waiting for their answer. */
   infoRequest: string | null;
   /** The complainant's answers, oldest first. */

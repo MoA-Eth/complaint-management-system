@@ -226,6 +226,30 @@ export function ComplaintDetailPage() {
 
           <CaseAppeal complaint={c} />
           <CaseResolution complaint={c} />
+          {c.decisionResponses.length > 0 && (
+            <section aria-labelledby="paper-decisions" className={card}>
+              <h2 id="paper-decisions" className="mb-3 text-lg font-bold">
+                {t('decisionResponse.recordedDecisions')}
+              </h2>
+              <ol className="space-y-4">
+                {c.decisionResponses.map((response) => (
+                  <li key={response.id} className="border-rule border-t pt-3 first:border-0 first:pt-0">
+                    <p className="text-ink-muted text-sm">
+                      {t('decisionResponse.decisionDate')}: {formatCalendarDate(response.decisionDate, lang)}
+                      {' · '}
+                      {response.recordedBy.name}
+                    </p>
+                    <p className="mt-1 break-words whitespace-pre-wrap">{response.decisionTaken}</p>
+                    {response.remark && (
+                      <p className="text-ink-muted mt-2 break-words whitespace-pre-wrap">
+                        {t('decisionResponse.remark')}: {response.remark}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           <Tabs>
             <TabList

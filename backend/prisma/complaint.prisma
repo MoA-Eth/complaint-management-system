@@ -219,6 +219,7 @@ model Complaint {
   /// The committee working with the assignee (the lead), when the case has one (US-016).
   members           ComplaintMember[]
   notifications     Notification[]
+  decisionResponses ComplaintDecisionResponse[]
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -354,4 +355,20 @@ model ComplaintNote {
 
   @@index([complaintId, createdAt])
   @@map("complaint_note")
+}
+
+/// A final decision transcribed from its signed paper copy by the assigned case officer.
+model ComplaintDecisionResponse {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  complaintId   String    @map("complaint_id") @db.Uuid
+  complaint     Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  decisionTaken String    @map("decision_taken")
+  decisionDate  DateTime  @map("decision_date") @db.Date
+  remark        String?   @db.VarChar(4000)
+  recordedById  String    @map("recorded_by_id") @db.Uuid
+  recordedBy    StaffUser @relation("DecisionResponseRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  recordedAt    DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@index([complaintId, recordedAt])
+  @@map("complaint_decision_response")
 }

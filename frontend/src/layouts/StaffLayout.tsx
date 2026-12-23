@@ -109,6 +109,15 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
             },
           ]
         : []),
+      ...(user.role === 'CASE_OFFICER' || user.role === 'AUDITOR'
+        ? [
+            {
+              to: '/decision-response',
+              label: t('staffNav.decisionResponse'),
+              icon: 'check' as const,
+            },
+          ]
+        : []),
       ...(hasCommitteeMenu(user)
         ? [
             {
@@ -590,4 +599,7 @@ function AccessGate({ allowed }: { allowed: (user: StaffUser) => boolean }) {
 export const AdminOnly = () => <AccessGate allowed={(user) => ADMIN_ROLES.includes(user.role)} />;
 export const AuditLogAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_AUDIT_LOG')} />;
 export const CaseAccess = () => <AccessGate allowed={(user) => CASE_READERS.includes(user.role)} />;
+export const DecisionResponseAccess = () => (
+  <AccessGate allowed={(user) => user.role === 'CASE_OFFICER' || user.role === 'AUDITOR'} />
+);
 export const ReportsAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_REPORTS')} />;

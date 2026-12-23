@@ -25,6 +25,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ServiceLevelsService } from '../service-levels/service-levels.service.js';
 import type { CaseActionDto, GiveOpinionDto } from './dto/case-action.dto.js';
+import type { DecisionResponseDto } from './dto/decision-response.dto.js';
 import type { ListComplaintsDto } from './dto/list-complaints.dto.js';
 import type {
   Page,
@@ -317,6 +318,10 @@ export class StaffComplaintsService {
           orderBy: { createdAt: 'asc' },
           include: { author: { select: { id: true, fullName: true } } },
         },
+        decisionResponses: {
+          orderBy: { recordedAt: 'asc' },
+          include: { recordedBy: { select: { id: true, fullName: true } } },
+        },
       },
     });
     if (!complaint) throw notFound();
@@ -407,6 +412,14 @@ export class StaffComplaintsService {
               decidedBy: complaint.decidedBy ? personRef(complaint.decidedBy) : null,
             }
           : null,
+      decisionResponses: complaint.decisionResponses.map((response) => ({
+        id: response.id,
+        decisionTaken: response.decisionTaken,
+        decisionDate: response.decisionDate.toISOString().slice(0, 10),
+        remark: response.remark,
+        recordedAt: response.recordedAt.toISOString(),
+        recordedBy: personRef(response.recordedBy),
+      })),
       notes: complaint.notes.map((note) => ({
         id: note.id,
         action: isCaseAction(note.action) ? note.action : null,
@@ -1089,6 +1102,71 @@ export class StaffComplaintsService {
         meta,
       });
     });
+  }
+
+  /** Record the signed paper decision for an assigned case and close it atomically. */
+  async recordDecisionResponse(
+    dto: DecisionResponseDto,
+    actor: StaffPrincipal,
+    meta: RequestMeta,
+  ): Promise<{ status: ComplaintStatus }> {
+    const complaint = await this.prisma.complaint.findFirst({
+      where: { id: dto.complaintId, assigneeId: actor.id },
+      select: { id: true, status: true },
+    });
+    if (!complaint) throw notFound();
+    if (complaint.status !== 'AWAITING_DECISION') {
+      throw new ConflictException({
+        code: 'CASE_STATUS_CHANGED',
+        message: 'Only a case awaiting its final decision can be closed with a paper decision.',
+      });
+    }
+
+    const now = new Date();
+    const decisionDate = new Date(`${dto.decisionDate}T00:00:00.000Z`);
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.complaint.updateMany({
+        where: { id: complaint.id, assigneeId: actor.id, status: 'AWAITING_DECISION' },
+        data: {
+          status: 'CLOSED',
+          statusChangedAt: now,
+          resolvedAt: decisionDate,
+          closedAt: now,
+        },
+      });
+      if (moved.count === 0) {
+        throw new ConflictException({
+          code: 'CASE_STATUS_CHANGED',
+          message: 'The case has moved on. Reload it and try again.',
+        });
+      }
+      const response = await tx.complaintDecisionResponse.create({
+        data: {
+          complaintId: complaint.id,
+          decisionTaken: dto.decisionTaken,
+          decisionDate,
+          remark: dto.remark ?? null,
+          recordedById: actor.id,
+        },
+      });
+      await this.audit.record(tx, {
+        actorType: 'STAFF',
+        actorId: actor.id,
+        action: 'complaint.decision_response_recorded',
+        entityType: 'complaint',
+        entityId: complaint.id,
+        before: { status: complaint.status },
+        after: {
+          step: 'record_hardcopy_decision',
+          status: 'CLOSED',
+          decisionResponseId: response.id,
+          decisionDate: dto.decisionDate,
+        },
+        meta,
+      });
+    });
+    this.complainantUpdates.changed(complaint.id, 'close');
+    return { status: 'CLOSED' };
   }
 
   /** The roles that may sit on a committee: those with JOIN_COMMITTEE (Settings > Roles). */
