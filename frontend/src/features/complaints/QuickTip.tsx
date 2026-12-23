@@ -115,6 +115,17 @@ export function QuickTip() {
         />
       </div>
 
+      <div className="border-line-soft mt-3 flex items-center justify-between gap-3 border-y py-2.5">
+        <p className="text-ink-muted min-w-0 text-[0.875rem] leading-snug">{t('home.quickMore')}</p>
+        <Button
+          variant="secondary"
+          onPress={tellMore}
+          className="!min-h-9 shrink-0 !px-4 !text-[0.9375rem]"
+        >
+          {t('home.quickYes')}
+        </Button>
+      </div>
+
       <div className="mt-3 [&>div]:mb-0">
         <Checkbox
           id="quick-declared"
@@ -123,19 +134,6 @@ export function QuickTip() {
           onChange={setDeclared}
           error={errors.declaredTruthful}
         />
-      </div>
-
-      <div className="mt-3 flex items-center gap-3 rounded-[var(--radius-control)] bg-[#eef6f0] px-3 py-2.5">
-        <svg aria-hidden viewBox="0 0 24 24" className="text-brand size-6 shrink-0">
-          <circle cx="12" cy="12" r="10" fill="currentColor" />
-          <path d="M12 11v6M12 7.5v.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
-        <p className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
-          <span className="text-ink font-semibold">{t('home.quickMore')}</span>
-        </p>
-        <Button onPress={tellMore} className="!min-h-9 shrink-0 !px-4 !text-[0.9375rem]">
-          {t('home.quickYes')}
-        </Button>
       </div>
 
       {message && (

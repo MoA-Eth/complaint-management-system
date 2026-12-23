@@ -54,7 +54,10 @@
     "quickYes": "Yes",
     "step1Body": "Provide details about the issue.",
     "step2Body": "Check the status anytime.",
-    "step3Body": "Receive updates on your report."
+    "step3Body": "Receive updates on your report.",
+    "trustAnonymous": "Anonymous tip-offs",
+    "trustTrack": "Track with a code",
+    "trustSms": "Also by SMS 6031"
   },
   "submit": {
     "title": "Report corruption or misconduct",

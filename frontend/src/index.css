@@ -207,6 +207,13 @@
     }
   }
 
+  /* Very wide screens: use more of the width rather than growing the side margins. */
+  @media (min-width: 100rem) {
+    .wide-width {
+      max-width: 90rem;
+    }
+  }
+
   .heading-xl {
     font-size: 2rem;
     line-height: 1.1;

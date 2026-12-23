@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/fieldStyles';
+import { publicCard } from '@/components/ui/PublicPage';
 import { QuickTip } from '@/features/complaints/QuickTip';
 
 function LineIcon({
@@ -92,7 +93,7 @@ function Leaves() {
     <svg
       aria-hidden
       viewBox="0 0 200 400"
-      className="absolute top-0 left-0 hidden h-full w-auto opacity-90 min-[1560px]:block"
+      className="absolute top-0 left-0 hidden h-full w-auto opacity-40 min-[1560px]:block"
     >
       <path d="M-30 60 C60 40 150 90 175 160 C110 170 30 140 -30 60z" fill="#4caf3f" />
       <path d="M-30 60 C40 90 110 130 175 160" stroke="#2f7d2a" strokeWidth="2" fill="none" />
@@ -119,7 +120,7 @@ function CheckStatus() {
   return (
     <section
       aria-labelledby="home-check"
-      className="flex flex-col gap-4 rounded-2xl bg-[#e6f2ea] p-5 lg:flex-row lg:items-center lg:gap-6 lg:px-7 lg:py-5"
+      className={`${publicCard} flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:gap-6 lg:px-7 lg:py-5`}
     >
       <div className="flex min-w-0 items-center gap-4 lg:gap-6">
         <span className="bg-brand inline-flex size-12 shrink-0 items-center justify-center rounded-full text-white lg:size-14">
@@ -202,8 +203,8 @@ const STEPS = [
 export function HomePage() {
   const { t } = useTranslation();
   return (
-    <div className="text-base">
-      <div className="grid grid-cols-[1rem_minmax(0,1fr)_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] lg:grid-cols-[minmax(2.5rem,1fr)_minmax(0,43rem)_2rem_minmax(0,26rem)_minmax(2.5rem,1fr)]">
+    <div className="bg-page flex flex-1 flex-col text-base">
+      <div className="grid grid-cols-[1rem_minmax(0,1fr)_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] lg:grid-cols-[minmax(2.5rem,1fr)_minmax(0,43rem)_2rem_minmax(0,26rem)_minmax(2.5rem,1fr)] min-[100rem]:grid-cols-[minmax(2.5rem,1fr)_minmax(0,54rem)_3rem_minmax(0,28rem)_minmax(2.5rem,1fr)]">
         {/* The green band, edge to edge: behind the heading and the quick tip-off. */}
         <div
           aria-hidden
@@ -253,6 +254,16 @@ export function HomePage() {
               </LineIcon>
             </Link>
           </div>
+          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem] text-white/90">
+            {(['trustAnonymous', 'trustTrack', 'trustSms'] as const).map((key) => (
+              <li key={key} className="flex items-center gap-2">
+                <LineIcon className="text-logo-yellow size-4" strokeWidth={3}>
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </LineIcon>
+                {t(`home.${key}`)}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <div className="relative col-start-2 row-start-2 pb-8 lg:col-start-4 lg:row-start-1 lg:py-6">
@@ -264,8 +275,11 @@ export function HomePage() {
         </div>
       </div>
 
-      <section aria-labelledby="home-how" className="wide-width pt-5 pb-10">
-        <div className="rounded-2xl bg-[#e6f2ea] px-5 py-6 sm:px-8">
+      <section
+        aria-labelledby="home-how"
+        className="border-line-soft bg-surface mt-8 flex-1 border-t py-10 sm:py-12"
+      >
+        <div className="wide-width">
           <div className="flex items-center gap-5">
             <span aria-hidden className="bg-brand/40 hidden h-px flex-1 sm:block" />
             <h2
@@ -281,7 +295,7 @@ export function HomePage() {
               <li key={step.key} className="flex items-center gap-3 lg:gap-4">
                 <span
                   aria-hidden
-                  className="text-brand-dark inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[#c9e5d2] text-[1.375rem] font-bold"
+                  className="text-brand-dark bg-brand/10 inline-flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-bold"
                 >
                   {index + 1}
                 </span>
