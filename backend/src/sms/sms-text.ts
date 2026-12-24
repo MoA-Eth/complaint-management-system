@@ -30,12 +30,38 @@ const KEYWORDS: Record<string, ReportKind> = {
   ቅሬታ: 'TIP',
 };
 
+/** The letters a tracking code is made of (no 0/O, 1/I/L), as in tracking-code.ts. */
+const CODE_LETTERS = /^[2-9A-HJKMNP-Z]+$/;
+/** A code typed in its groups of four, with dashes or spaces, even if a letter is mistyped. */
+const GROUPED_CODE = /^[0-9A-Z]{4}[\s-]+[0-9A-Z]{4}[\s-]+[0-9A-Z]{4}$/i;
+/** Words people put around a code: "Code: ...", "Status ...", "... please". */
+const CODE_LABEL =
+  /^(?:(?:my\s+)?(?:tracking\s+)?code|status|track|check|(?:የመከታተያ\s+)?ኮድ(?:ዬ)?|ሁኔታ|መከታተያ)[\s:.,፡፣።፦-]+/iu;
+const CODE_ENDING = /(?:[\s:.,፡፣።፦!?-]+(?:please|pls|thanks|thank\s+you|እባክዎ|እባካችሁ))?[\s.!?።]*$/iu;
+
+/**
+ * The tracking code in a message that asks for a status, or null. A bare 12-character text counts
+ * only if every letter can be in a code, so a short tip such as "money bribery" stays a tip.
+ */
+function statusCode(text: string): string | null {
+  // The text as sent first, so a code that happens to start with "STATUS" is not cut short.
+  return asCode(text) ?? asCode(text.replace(CODE_LABEL, '').replace(CODE_ENDING, '').trim());
+}
+
+function asCode(text: string): string | null {
+  if (text.length > 20 || normalizeTrackingCode(text).length !== TRACKING_CODE_LENGTH) return null;
+  if (GROUPED_CODE.test(text)) return text;
+  const plain = /^[0-9a-z\s-]+$/i.test(text) && CODE_LETTERS.test(normalizeTrackingCode(text));
+  return plain ? text : null;
+}
+
 const hasEthiopic = (text: string) => /[ሀ-᎟ⶀ-⷟]/.test(text);
 
 /**
  * "ጥቆማ <what happened>" or "TIP ..." sends a tip-off (so do the older "ቅሬታ" and "COMPLAINT"); a
- * tracking code on its own asks for the status. Any other text is a tip-off in its own words, so
- * every message reaches the case queue; only an empty one gets the help text.
+ * tracking code on its own (or with a word such as "code" or "status") asks for the status. Any
+ * other text is a tip-off in its own words, so every message reaches the case queue; only an empty
+ * one gets the help text.
  */
 export function readCommand(raw: string): SmsCommand {
   const text = raw.replace(/\s+/g, ' ').trim();
@@ -47,9 +73,8 @@ export function readCommand(raw: string): SmsCommand {
     const description = rest.join(' ').slice(0, MAX_DESCRIPTION);
     return { type: 'report', kind, description, language: hasEthiopic(keyword) ? 'am' : language };
   }
-  if (normalizeTrackingCode(text).length === TRACKING_CODE_LENGTH && text.length <= 20) {
-    return { type: 'status', trackingCode: text, language };
-  }
+  const trackingCode = statusCode(text);
+  if (trackingCode) return { type: 'status', trackingCode, language };
   if (text) {
     const description = text.slice(0, MAX_DESCRIPTION);
     return { type: 'report', kind: 'TIP', description, language, free: true };
@@ -141,7 +166,7 @@ export const replies = {
   received: (lang: SmsLanguage, code: string) =>
     lang === 'am'
       ? `ደርሶናል። የመከታተያ ኮድ ${code} - ይያዙት። ሁኔታውን ለማወቅ ኮዱን ብቻ ይላኩ።`
-      : `Received. Tracking code ${code} - keep it. Text the code alone to check progress.`,
+      : `Received. Code ${code} - keep it. Text it to us for status.`,
   tooShort: (lang: SmsLanguage) =>
     lang === 'am'
       ? 'እባክዎ ከቃሉ በኋላ የሆነውን ይጻፉ። ምሳሌ፦ ጥቆማ <የሆነው>'
