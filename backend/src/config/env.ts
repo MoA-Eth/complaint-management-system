@@ -115,7 +115,7 @@ export const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   /** The sender, e.g. "Complaints system <complaints@moa.gov.et>". */
   MAIL_FROM: optionalText,
-  /** The address staff open the system at, for links in emails, e.g. https://complaints.moa.gov.et */
+  /** The address staff open the system at, for links in emails, e.g. https://ethicspoint.moa.gov.et */
   APP_URL: optionalText,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('0.1.0'),

@@ -10,10 +10,10 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Report tip',
+        name: 'Report a tip to the Ministry',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Submit a Tip' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Submit a detailed tip' })).toHaveAttribute(
       'href',
       '/complaints/new/tip',
     );
