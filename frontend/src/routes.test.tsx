@@ -13,7 +13,7 @@ describe('routes', () => {
         name: 'Report tip',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Give a tip-off' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Submit a Tip' })).toHaveAttribute(
       'href',
       '/complaints/new/tip',
     );

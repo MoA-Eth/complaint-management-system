@@ -51,7 +51,7 @@
     "trackLabel": "Tracking code",
     "titleStart": "Report",
     "titleEnd": "tip",
-    "submitComplaint": "Give a tip-off",
+    "submitComplaint": "Submit a Tip",
     "submitTip": "Give a tip-off",
     "quickPlaceholder": "Share the details…",
     "quickMore": "Would you like to provide additional details?",
@@ -1288,7 +1288,7 @@
   "header": {
     "nav": "Main",
     "home": "Home",
-    "title": "Tip-offs",
+    "title": "EthicsPoint service",
     "signIn": "Sign in",
     "workspace": "Staff workspace",
     "complaint": "EthicsPoint",
