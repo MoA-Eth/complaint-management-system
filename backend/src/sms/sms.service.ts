@@ -61,13 +61,15 @@ export class SmsService {
 
   /** The reply for one message from a phone, or null to send nothing. */
   async handle(sender: string, text: string): Promise<string | null> {
-    if (this.isRepeatOrTooMany(sender, text)) {
+    const command = readCommand(text);
+    // A status check creates nothing, so asking again soon is answered; it still counts towards
+    // the hourly limit.
+    if (this.isRepeatOrTooMany(sender, text, command.type !== 'status')) {
       await this.record('IGNORED');
       this.logger.warn('SMS ignored: a repeat, or too many messages from one number');
       return null;
     }
 
-    const command = readCommand(text);
     const lang = command.language;
     switch (command.type) {
       case 'report': {
@@ -101,7 +103,13 @@ export class SmsService {
             { trackingCode: command.trackingCode },
             { ipAddress: null, userAgent: 'sms', requestId: null },
           );
-          return replies.status(lang, status.referenceNumber, status.status);
+          // A tracking code has no Amharic letters: answer in the language the report was made in.
+          const report = await this.prisma.complaint.findUnique({
+            where: { referenceNumber: status.referenceNumber },
+            select: { preferredLanguage: true },
+          });
+          const statusLang = report?.preferredLanguage === 'am' ? 'am' : lang;
+          return replies.status(statusLang, status.referenceNumber, status.status);
         } catch (error) {
           if (error instanceof NotFoundException) return replies.notFound(lang);
           if (error instanceof HttpException && error.getStatus() === TOO_MANY_REQUESTS) {
@@ -281,7 +289,7 @@ export class SmsService {
     });
   }
 
-  private isRepeatOrTooMany(sender: string, text: string): boolean {
+  private isRepeatOrTooMany(sender: string, text: string, checkRepeats = true): boolean {
     const now = Date.now();
     const fingerprint = (value: string) =>
       createHash('sha256').update(this.memoryKey).update(value).digest('base64');
@@ -293,7 +301,8 @@ export class SmsService {
     for (const [key, time] of entry.texts)
       if (now - time >= REPEAT_WINDOW_MS) entry.texts.delete(key);
 
-    const blocked = entry.texts.has(what) || entry.times.length >= this.maxPerHour;
+    const blocked =
+      (checkRepeats && entry.texts.has(what)) || entry.times.length >= this.maxPerHour;
     entry.times.push(now);
     entry.texts.set(what, now);
     this.recent.set(who, entry);
