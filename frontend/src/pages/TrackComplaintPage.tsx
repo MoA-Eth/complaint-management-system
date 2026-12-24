@@ -85,7 +85,8 @@ export function TrackComplaintPage() {
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'COMPLAINT_NOT_FOUND') {
-            setMessage(t('track.notFound'));
+            // About the code that was typed, so it shows on the field.
+            setErrors({ trackingCode: t('track.notFound') });
           } else if (error instanceof ApiError && error.code === 'TRACKING_LOCKED') {
             const retryAt = typeof error.body.retryAt === 'string' ? error.body.retryAt : undefined;
             setMessage(

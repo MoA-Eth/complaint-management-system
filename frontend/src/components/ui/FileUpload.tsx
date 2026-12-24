@@ -70,12 +70,6 @@ export function FileUpload({
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} className={errorClass}>
-          <span className="sr-only">{t('common.errorPrefix')}</span>
-          {error}
-        </p>
-      )}
       <input
         ref={input}
         id={id}
@@ -95,6 +89,12 @@ export function FileUpload({
           'disabled:opacity-60'
         }
       />
+      {error && (
+        <p id={errorId} className={errorClass}>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
+          {error}
+        </p>
+      )}
       {files.length > 0 && (
         <ul aria-live="polite" className="border-rule mt-4 divide-y border-y">
           {files.map((file, index) => (

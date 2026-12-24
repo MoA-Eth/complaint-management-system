@@ -48,7 +48,11 @@ describe('Check the status of a report', () => {
     const { user } = renderRoute('/complaints/track');
     await lookUp(user, 'K7MX-4P2R');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/12-character tracking code/);
+    // The error is on the field itself, which takes focus.
+    const field = screen.getByRole('textbox', { name: /Tracking code/ });
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(/12-character tracking code/);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -61,7 +65,8 @@ describe('Check the status of a report', () => {
     });
     const { user } = renderRoute('/complaints/track');
     await lookUp(user, 'AAAA-AAAA-AAAA');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not find a report/);
+    expect(await screen.findByText(/could not find a report/)).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Tracking code/ })).toHaveFocus();
   });
 
   it('says when tracking is paused after too many wrong codes', async () => {

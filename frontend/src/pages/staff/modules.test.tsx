@@ -255,9 +255,7 @@ describe('complaints inbox', () => {
     );
     expect(screen.getByText('Tip submitted')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Classify' }));
-    expect(
-      await screen.findByRole('dialog', { name: 'Classify this report' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Classify this report' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
 
@@ -376,7 +374,7 @@ describe('users and roles', () => {
     await user.click(screen.getByRole('button', { name: 'Add user' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add a user' });
     await user.click(within(dialog).getByRole('button', { name: 'Add user' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Choose a role');
+    expect(await within(dialog).findByText('Choose a role', { selector: 'span' })).toBeVisible();
 
     await user.type(within(dialog).getByLabelText('Full name'), 'Sara Haile');
     await user.type(within(dialog).getByLabelText('Work email address'), 'sara@moa.test');

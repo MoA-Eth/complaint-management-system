@@ -69,12 +69,11 @@ describe('Give a tip', () => {
     // The description has no length limit, so no counter is shown.
     expect(screen.queryByText(/characters left/)).not.toBeInTheDocument();
 
-    // Nothing typed: the one required question is named at the top, focused, linked to the field.
+    // Nothing typed: the required field takes focus and shows its error under it.
     await next(user);
-    const summary = screen.getByRole('alert');
-    expect(summary).toHaveFocus();
-    await user.click(within(summary).getByRole('link', { name: 'Describe what happened' }));
-    expect(screen.getByRole('textbox', { name: 'Describe the incident' })).toHaveFocus();
+    const description = screen.getByRole('textbox', { name: 'Describe the incident' });
+    expect(description).toHaveFocus();
+    expect(description).toHaveAccessibleDescription(/Describe what happened/);
 
     await tipToReview(user);
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();

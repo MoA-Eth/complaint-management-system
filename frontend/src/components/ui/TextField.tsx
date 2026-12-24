@@ -95,12 +95,6 @@ export function TextField({
             {hint}
           </Text>
         )}
-        <FieldError className={errorClass}>
-          <span className="sr-only">{t('common.errorPrefix')}</span>
-          <span className={compact ? 'mt-1 block text-sm font-semibold text-error' : undefined}>
-            {error}
-          </span>
-        </FieldError>
         {multiline ? (
           <TextArea
             ref={fieldRef as RefObject<HTMLTextAreaElement>}
@@ -115,6 +109,12 @@ export function TextField({
             className={`${inputClass(invalid)} ${widths[width]} ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
           />
         )}
+        <FieldError className={errorClass}>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
+          <span className={compact ? 'text-error mt-1 block text-sm font-semibold' : undefined}>
+            {error}
+          </span>
+        </FieldError>
         {remaining !== undefined && (
           <p
             aria-live="polite"

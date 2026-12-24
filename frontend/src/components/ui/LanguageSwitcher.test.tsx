@@ -33,7 +33,9 @@ describe('language switcher', () => {
     // Types come in Amharic from the API where translated, English otherwise.
     expect(await screen.findByRole('checkbox', { name: 'ጉቦ መጠየቅ ወይም መቀበል' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'ቀጥል' }));
-    expect(within(screen.getByRole('alert')).getByText('ችግር አለ')).toBeInTheDocument();
+    // The error shows on the field, in Amharic.
+    expect(screen.queryByText('ችግር አለ')).not.toBeInTheDocument();
+    expect(document.activeElement?.tagName).toBe('TEXTAREA');
   });
 
   it('keeps the staff workspace in English', async () => {

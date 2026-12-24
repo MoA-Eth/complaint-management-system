@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 
 export interface SummaryError {
   /** The field id; its wrapper is `${id}-field`. */
@@ -16,54 +15,31 @@ export function focusField(id: string): void {
 }
 
 /**
- * List of problems at the top of a form. Takes focus when shown, so screen reader and keyboard
- * users hear it first; each item moves focus to its field.
+ * Errors are shown on the fields themselves (red edge, message just under the field). When a form
+ * comes back with field errors, this moves focus to the first one, so keyboard and screen reader
+ * users land on it and hear its message. A problem that belongs to no field (wrong password, the
+ * server could not be reached) shows as a short red notice instead.
  */
 export function ErrorSummary({ errors, message }: { errors: SummaryError[]; message?: string }) {
-  const { t } = useTranslation();
-  const ref = useRef<HTMLDivElement>(null);
-  const signature = errors.map((e) => e.id).join() + (message ?? '');
+  const ref = useRef<HTMLParagraphElement>(null);
+  // The ids of the fields with errors: focus moves only when this set changes, not on each render.
+  const fields = errors.map((e) => e.id).join(',');
 
   useEffect(() => {
-    if (signature) ref.current?.focus();
-  }, [signature]);
+    const first = fields.split(',')[0];
+    if (first) focusField(first);
+    else if (message) ref.current?.focus();
+  }, [fields, message]);
 
-  if (errors.length === 0 && !message) return null;
+  if (!message) return null;
   return (
-    <div
+    <p
       ref={ref}
       tabIndex={-1}
       role="alert"
-      aria-labelledby="error-summary-title"
-      className={
-        'border-error focus-visible:outline-focus mb-8 border-4 p-4 outline-none focus-visible:outline-3 sm:p-5 ' +
-        // Staff pages: a lighter, rounded box with a red edge on the left.
-        'in-data-[area=staff]:rounded-[var(--radius-control)] in-data-[area=staff]:border in-data-[area=staff]:border-l-4 ' +
-        'in-data-[area=staff]:focus-visible:outline-focus-ring in-data-[area=staff]:bg-[#fdf3f2] in-data-[area=staff]:focus-visible:outline-2'
-      }
+      className="border-error text-error mb-6 rounded-[var(--radius-control)] border border-l-4 bg-[#fdf3f2] px-4 py-3 text-base font-semibold outline-none"
     >
-      <h2 id="error-summary-title" className="heading-m">
-        {t('common.errorSummaryTitle')}
-      </h2>
-      {message && <p className="mt-3">{message}</p>}
-      {errors.length > 0 && (
-        <ul className="mt-3 space-y-1.5">
-          {errors.map((error) => (
-            <li key={error.id}>
-              <a
-                href={`#${error.id}-field`}
-                className="!text-error font-bold"
-                onClick={(event) => {
-                  event.preventDefault();
-                  focusField(error.id);
-                }}
-              >
-                {error.message}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      {message}
+    </p>
   );
 }

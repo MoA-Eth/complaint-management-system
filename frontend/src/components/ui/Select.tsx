@@ -40,12 +40,6 @@ export function Select({ id, label, placeholder, options, value, onChange, error
         placeholder={placeholder}
       >
         <Label className={compact ? 'block text-sm font-semibold' : labelClass}>{label}</Label>
-        <FieldError className={errorClass}>
-          <span className="sr-only">{t('common.errorPrefix')}</span>
-          <span className={compact ? 'mt-1 block text-sm font-semibold text-error' : undefined}>
-            {error}
-          </span>
-        </FieldError>
         <Button
           className={`${inputClass(invalid)} data-[pressed]:border-focus-ring flex items-center justify-between gap-2 text-left sm:max-w-sm ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
         >
@@ -59,6 +53,12 @@ export function Select({ id, label, placeholder, options, value, onChange, error
             <path d="M2 5h12L8 12z" />
           </svg>
         </Button>
+        <FieldError className={errorClass}>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
+          <span className={compact ? 'text-error mt-1 block text-sm font-semibold' : undefined}>
+            {error}
+          </span>
+        </FieldError>
         <Popover className="border-line bg-surface w-(--trigger-width) rounded-[var(--radius-control)] border py-1 shadow-[0_8px_24px_rgba(25,33,43,0.16)]">
           <ListBox className={`max-h-80 overflow-auto outline-none ${compact ? 'text-sm' : ''}`}>
             {options.map((option) => (

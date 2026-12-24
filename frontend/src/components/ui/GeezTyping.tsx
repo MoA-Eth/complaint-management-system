@@ -48,8 +48,13 @@ export function useGeezTyping(
       event.preventDefault();
       // Set the value the way typing does, so the form sees an ordinary change.
       const proto =
-        field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(field, next + field.value.slice(end));
+        field instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(
+        field,
+        next + field.value.slice(end),
+      );
       field.dispatchEvent(new Event('input', { bubbles: true }));
       field.setSelectionRange(next.length, next.length);
     };
@@ -70,10 +75,10 @@ export function GeezToggle({ active, onToggle }: { active: boolean; onToggle: ()
       aria-pressed={active}
       aria-label={t('typing.geez')}
       title={t('typing.geez')}
-      className={`inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md border px-2 text-[0.9375rem] font-semibold transition-colors focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none ${
+      className={`focus-visible:!bg-focus focus-visible:!text-ink inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md border px-2 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none ${
         active
           ? 'border-brand bg-brand text-white'
-          : 'border-line text-ink-muted bg-white hover:border-brand'
+          : 'border-line text-ink-muted hover:border-brand bg-white'
       }`}
     >
       {active ? 'ሀ' : 'A'}

@@ -100,9 +100,10 @@ describe('staff sign-in', () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': signedOut });
     const { user } = renderRoute('/login');
     await user.click(await screen.findByRole('button', { name: 'Sign in' }));
-    const alert = await screen.findByRole('alert');
-    expect(within(alert).getByRole('link', { name: /Enter your email address/ })).toBeVisible();
-    expect(within(alert).getByRole('link', { name: 'Enter your password' })).toBeVisible();
+    const email = await screen.findByRole('textbox', { name: 'Email address' });
+    expect(email).toHaveFocus();
+    expect(email).toHaveAccessibleDescription(/Enter your email address/);
+    expect(screen.getByText('Enter your password')).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1); // only /auth/me
   });
 
@@ -147,7 +148,9 @@ describe('temporary passwords', () => {
     await user.type(screen.getByLabelText('Type the new password again'), 'f');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
 
-    expect(await screen.findByRole('heading', { name: 'EthicsPoint report overview' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'EthicsPoint report overview' }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Your password is set/)).toBeInTheDocument();
     expect(sentBody(fetchMock, 1)).toEqual({
       currentPassword: 'kR7m-X4pQ-2sNa-Hb9c',

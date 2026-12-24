@@ -58,16 +58,13 @@ export function CheckboxGroup({
           {label}
         </Label>
         {hint && (
-          <Text slot="description" className={compact ? 'mt-1 block text-sm text-ink-muted' : hintClass}>
+          <Text
+            slot="description"
+            className={compact ? 'text-ink-muted mt-1 block text-sm' : hintClass}
+          >
             {hint}
           </Text>
         )}
-        <FieldError className={errorClass}>
-          <span className="sr-only">{t('common.errorPrefix')}</span>
-          <span className={compact ? 'mt-1 block text-sm font-semibold text-error' : undefined}>
-            {error}
-          </span>
-        </FieldError>
         <div className={`mt-2 flex flex-col ${compact ? 'gap-1.5' : 'gap-2.5'}`}>
           {options.map((option) => (
             <Checkbox
@@ -99,6 +96,12 @@ export function CheckboxGroup({
             </Checkbox>
           ))}
         </div>
+        <FieldError className={errorClass}>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
+          <span className={compact ? 'text-error mt-1 block text-sm font-semibold' : undefined}>
+            {error}
+          </span>
+        </FieldError>
       </AriaCheckboxGroup>
       {revealed.map((option) => (
         <div key={option.value} className="border-line mt-4 ml-3.5 border-l-2 pt-1 pl-7">

@@ -61,10 +61,6 @@ export function RadioGroup({
             {hint}
           </Text>
         )}
-        <FieldError className={errorClass}>
-          <span className="sr-only">{t('common.errorPrefix')}</span>
-          {error}
-        </FieldError>
         <div className={tiles ? 'mt-3 grid gap-3 sm:grid-cols-2' : 'mt-3 flex flex-col gap-2.5'}>
           {options.map((option) => (
             <Radio
@@ -113,6 +109,10 @@ export function RadioGroup({
             </Radio>
           ))}
         </div>
+        <FieldError className={errorClass}>
+          <span className="sr-only">{t('common.errorPrefix')}</span>
+          {error}
+        </FieldError>
       </AriaRadioGroup>
       {/* Outside the radio group, so arrow keys in a follow-up text box stay in the text box. */}
       {revealed && <div className="border-line mt-4 ml-3.5 border-l-2 pt-1 pl-7">{revealed}</div>}

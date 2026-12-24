@@ -103,12 +103,6 @@ export function QuickTip() {
           </label>
           {typing.available && <GeezToggle active={typing.active} onToggle={typing.toggle} />}
         </div>
-        {descriptionError && (
-          <p id="quick-description-error" className="text-error mt-1 text-[0.875rem] font-semibold">
-            <span className="sr-only">{t('common.errorPrefix')}</span>
-            {descriptionError}
-          </p>
-        )}
         <textarea
           ref={descriptionRef}
           id="quick-description"
@@ -121,6 +115,12 @@ export function QuickTip() {
           aria-describedby={descriptionError ? 'quick-description-error' : undefined}
           className={`${inputClass(Boolean(descriptionError))} mt-1.5 resize-y text-[0.9375rem]`}
         />
+        {descriptionError && (
+          <p id="quick-description-error" className="text-error mt-1 text-[0.875rem] font-semibold">
+            <span className="sr-only">{t('common.errorPrefix')}</span>
+            {descriptionError}
+          </p>
+        )}
       </div>
 
       <div className="bg-brand/[0.07] mt-3 flex items-center justify-between gap-3 rounded-lg px-3 py-2.5">

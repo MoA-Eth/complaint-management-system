@@ -110,7 +110,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   const [step, setStep] = useState<StepId>(() => stepsFor(form)[0]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formMessage, setFormMessage] = useState<string>();
-  // A new page starts at its heading; when it opens with errors, the error summary takes focus.
+  // A new page starts at its heading; when it opens with errors, the first field with an error takes focus.
   const [focusHeading, setFocusHeading] = useState(false);
 
   const lang = i18n.language;
@@ -262,7 +262,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     <>
       <TextField
         id="description"
-              geez
+        geez
         label={complaint ? t('submit.complaintDescription') : t('submit.description')}
         hint={descriptionHint}
         value={form.description}
@@ -330,7 +330,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
       options={yesNoOptions(
         <TextField
           id="reportedElsewhereTo"
-              geez
+          geez
           label={t('submit.reportedElsewhereTo')}
           optional
           value={form.reportedElsewhereTo}
@@ -348,7 +348,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     <>
       <TextField
         id="complainantName"
-              geez
+        geez
         label={t('submit.name')}
         value={form.complainantName}
         onChange={(v) => set('complainantName', v)}
@@ -467,7 +467,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           <TextField
             id="suspectNames"
-              geez
+            geez
             label={t('submit.suspectNames')}
             hint={t('submit.suspectNamesHint')}
             optional
@@ -516,7 +516,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           <TextField
             id="otherHarm"
-              geez
+            geez
             label={t('submit.otherHarm')}
             optional
             value={form.otherHarm}
@@ -566,7 +566,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
                 ) : value === 'KNOWS_LOCATION' ? (
                   <TextField
                     id="evidenceNote"
-                      geez
+                    geez
                     label={t('submit.evidenceLocation')}
                     optional
                     multiline
@@ -734,112 +734,104 @@ function ReportForm({ kind }: { kind: ReportKind }) {
   return (
     <CompactFieldsContext value={complaint}>
       <div className={`bg-page flex-1 pb-14 ${complaint ? 'text-sm' : ''}`}>
-      <PublicPageBand
-        title={title}
-        compact={complaint}
-        lead={
-          index === 0 ? (complaint ? t('submit.complaintLead') : t('submit.tipLead')) : undefined
-        }
-      >
-        {ready && <Stepper steps={steps} index={index} compact={complaint} />}
-      </PublicPageBand>
+        <PublicPageBand
+          title={title}
+          compact={complaint}
+          lead={
+            index === 0 ? (complaint ? t('submit.complaintLead') : t('submit.tipLead')) : undefined
+          }
+        >
+          {ready && <Stepper steps={steps} index={index} compact={complaint} />}
+        </PublicPageBand>
 
-      <div className="wide-width mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className={`${publicCard} ${complaint ? 'text-sm' : ''}`}>
-          {!ready && (
-            <div className="p-5 sm:p-8">
-              {failed ? (
-                <div className="border-error border-l-4 pl-4">
-                  <p className="font-bold">{t('errors.listsFailed')}</p>
-                  <Button
-                    variant="secondary"
-                    className="mt-3"
-                    onPress={() => {
-                      void categories.refetch();
-                      void workUnits.refetch();
-                    }}
-                  >
-                    {t('common.tryAgain')}
+        <div className="wide-width mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className={`${publicCard} ${complaint ? 'text-sm' : ''}`}>
+            {!ready && (
+              <div className="p-5 sm:p-8">
+                {failed ? (
+                  <div className="border-error border-l-4 pl-4">
+                    <p className="font-bold">{t('errors.listsFailed')}</p>
+                    <Button
+                      variant="secondary"
+                      className="mt-3"
+                      onPress={() => {
+                        void categories.refetch();
+                        void workUnits.refetch();
+                      }}
+                    >
+                      {t('common.tryAgain')}
+                    </Button>
+                  </div>
+                ) : (
+                  <p>{t('common.loading')}</p>
+                )}
+                <Link to="/" className={`${secondaryLinkClass} mt-6`}>
+                  <BackArrow />
+                  {t('common.back')}
+                </Link>
+              </div>
+            )}
+
+            {ready && (
+              <form noValidate onSubmit={onSend}>
+                <div className="px-5 pt-6 pb-2 sm:px-8 sm:pt-8">
+                  <ErrorSummary errors={summary} message={formMessage} />
+                  <p className="text-ink-muted mb-1 text-sm font-semibold">
+                    {t('submit.stepOf', { current: index + 1, total: steps.length })}
+                  </p>
+                  <StepHeading key={step} focus={focusHeading} compact={complaint}>
+                    {t(`submit.steps.${step}`)}
+                  </StepHeading>
+                  {content}
+                </div>
+                <div className="border-line-soft flex flex-wrap items-center justify-between gap-4 border-t bg-[#fafbfc] px-5 py-4 sm:px-8">
+                  <Button variant="secondary" onPress={onBack} className="gap-2">
+                    <BackArrow />
+                    {t('submit.back')}
+                  </Button>
+                  <Button type="submit" isDisabled={last && submit.isPending}>
+                    {last
+                      ? submit.isPending
+                        ? t('submit.submitting')
+                        : t('submit.submitButton')
+                      : t('submit.next')}
                   </Button>
                 </div>
-              ) : (
-                <p>{t('common.loading')}</p>
-              )}
-              <Link to="/" className={`${secondaryLinkClass} mt-6`}>
-                <BackArrow />
-                {t('common.back')}
-              </Link>
-            </div>
-          )}
+              </form>
+            )}
+          </div>
 
-          {ready && (
-            <form noValidate onSubmit={onSend}>
-              <div className="px-5 pt-6 pb-2 sm:px-8 sm:pt-8">
-                <ErrorSummary errors={summary} message={formMessage} />
-                <p className="text-ink-muted mb-1 text-sm font-semibold">
-                  {t('submit.stepOf', { current: index + 1, total: steps.length })}
-                </p>
-                <StepHeading key={step} focus={focusHeading} compact={complaint}>
-                  {t(`submit.steps.${step}`)}
-                </StepHeading>
-                {content}
-              </div>
-              <div className="border-line-soft flex flex-wrap items-center justify-between gap-4 border-t bg-[#fafbfc] px-5 py-4 sm:px-8">
-                <Button variant="secondary" onPress={onBack} className="gap-2">
-                  <BackArrow />
-                  {t('submit.back')}
-                </Button>
-                <Button type="submit" isDisabled={last && submit.isPending}>
-                  {last
-                    ? submit.isPending
-                      ? t('submit.submitting')
-                      : t('submit.submitButton')
-                    : t('submit.next')}
-                </Button>
-              </div>
-            </form>
-          )}
-        </div>
-
-        <aside className={`${publicCard} p-5 lg:sticky lg:top-6 sm:p-6`}>
-          <h2 className={`${complaint ? 'text-base' : 'text-lg'} font-bold`}>
-            {t('home.howTitle')}
-          </h2>
-          <ol className="mt-4 space-y-4">
-            {(['step1', 'step2', 'step3'] as const).map((key, i) => (
-              <li key={key} className="flex gap-3">
-                <span
-                  aria-hidden
-                  className="bg-brand/10 text-brand inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-                >
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold">{t(`home.${key}Title`)}</span>
-                  <span className="text-ink-muted block text-[0.8125rem] sm:text-sm">
-                    {t(`home.${key}Body`)}
+          <aside className={`${publicCard} p-5 sm:p-6 lg:sticky lg:top-6`}>
+            <h2 className={`${complaint ? 'text-base' : 'text-lg'} font-bold`}>
+              {t('home.howTitle')}
+            </h2>
+            <ol className="mt-4 space-y-4">
+              {(['step1', 'step2', 'step3'] as const).map((key, i) => (
+                <li key={key} className="flex gap-3">
+                  <span
+                    aria-hidden
+                    className="bg-brand/10 text-brand inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                  >
+                    {i + 1}
                   </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      </div>
+                  <span>
+                    <span className="block text-sm font-semibold">{t(`home.${key}Title`)}</span>
+                    <span className="text-ink-muted block text-[0.8125rem] sm:text-sm">
+                      {t(`home.${key}Body`)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        </div>
       </div>
     </CompactFieldsContext>
   );
 }
 
 /** The pages of the form as numbered steps: done ones ticked, the current one in brand green. */
-function Stepper({
-  steps,
-  index,
-  compact,
-}: {
-  steps: StepId[];
-  index: number;
-  compact: boolean;
-}) {
+function Stepper({ steps, index, compact }: { steps: StepId[]; index: number; compact: boolean }) {
   const { t } = useTranslation();
   return (
     <ol aria-hidden className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
