@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { isLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -7,6 +7,7 @@ import { useSubmitComplaint } from '@/api/complaints';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { inputClass } from '@/components/ui/fieldStyles';
+import { GeezToggle, useGeezTyping } from '@/components/ui/GeezTyping';
 
 /**
  * The start page's quick report: an anonymous tip with only what happened. Anyone who can say
@@ -20,6 +21,8 @@ export function QuickTip() {
   const [declared, setDeclared] = useState(false);
   const [errors, setErrors] = useState<{ description?: string; declaredTruthful?: string }>({});
   const [message, setMessage] = useState<string>();
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const typing = useGeezTyping(descriptionRef);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,12 +94,15 @@ export function QuickTip() {
       </div>
 
       <div id="quick-description-field" className="mt-4">
-        <label htmlFor="quick-description" className="block text-[0.9375rem] font-semibold">
-          {t('submit.description')}{' '}
-          <span aria-hidden className="text-error">
-            *
-          </span>
-        </label>
+        <div className="flex items-end justify-between gap-3">
+          <label htmlFor="quick-description" className="block text-[0.9375rem] font-semibold">
+            {t('submit.description')}{' '}
+            <span aria-hidden className="text-error">
+              *
+            </span>
+          </label>
+          {typing.available && <GeezToggle active={typing.active} onToggle={typing.toggle} />}
+        </div>
         {descriptionError && (
           <p id="quick-description-error" className="text-error mt-1 text-[0.875rem] font-semibold">
             <span className="sr-only">{t('common.errorPrefix')}</span>
@@ -104,6 +110,7 @@ export function QuickTip() {
           </p>
         )}
         <textarea
+          ref={descriptionRef}
           id="quick-description"
           value={description}
           onChange={(event) => setDescription(event.target.value)}

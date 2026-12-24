@@ -231,6 +231,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           reveal: (
             <TextField
               id="otherTipType"
+              geez
               label={
                 complaint ? t('submit.otherComplaintTypeLabel') : t('submit.otherTipTypeLabel')
               }
@@ -261,6 +262,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     <>
       <TextField
         id="description"
+              geez
         label={complaint ? t('submit.complaintDescription') : t('submit.description')}
         hint={descriptionHint}
         value={form.description}
@@ -328,6 +330,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
       options={yesNoOptions(
         <TextField
           id="reportedElsewhereTo"
+              geez
           label={t('submit.reportedElsewhereTo')}
           optional
           value={form.reportedElsewhereTo}
@@ -345,6 +348,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
     <>
       <TextField
         id="complainantName"
+              geez
         label={t('submit.name')}
         value={form.complainantName}
         onChange={(v) => set('complainantName', v)}
@@ -463,6 +467,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           <TextField
             id="suspectNames"
+              geez
             label={t('submit.suspectNames')}
             hint={t('submit.suspectNamesHint')}
             optional
@@ -511,6 +516,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           />
           <TextField
             id="otherHarm"
+              geez
             label={t('submit.otherHarm')}
             optional
             value={form.otherHarm}
@@ -546,6 +552,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
                     />
                     <TextField
                       id="evidenceNote"
+                      geez
                       label={t('submit.evidenceNote')}
                       hint={t('submit.evidenceNoteHint')}
                       optional
@@ -559,6 +566,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
                 ) : value === 'KNOWS_LOCATION' ? (
                   <TextField
                     id="evidenceNote"
+                      geez
                     label={t('submit.evidenceLocation')}
                     optional
                     multiline

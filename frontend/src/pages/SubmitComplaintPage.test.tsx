@@ -43,7 +43,7 @@ const page = (name: string) => screen.findByRole('heading', { level: 2, name });
 /** A tip with only its description, up to the last page. */
 async function tipToReview(user: User) {
   await fillDescription(user, 'Describe the incident');
-  await choose(user, 'Would you like to provide additional details?', 'No, continue');
+  await choose(user, 'Want to add more details?', 'No, continue');
   await next(user);
   await page('Check and send');
 }
@@ -102,7 +102,7 @@ describe('Give a tip', () => {
     const fetchMock = api(() => ({ status: 201, body: submitted }));
     const { user } = renderRoute('/complaints/new/tip');
     await fillDescription(user, 'Describe the incident');
-    await choose(user, 'Would you like to provide additional details?', 'Yes, add more details');
+    await choose(user, 'Want to add more details?', 'Yes, add more details');
     expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
     await next(user);
 

@@ -391,5 +391,8 @@
     "yourRating": "የሰጡት ደረጃ",
     "alreadyGiven": "ለዚህ EthicsPoint report አያያዝ አስቀድመው ደረጃ ሰጥተዋል። እናመሰግናለን።",
     "notOpen": "EthicsPoint report ከተፈታ በኋላ ደረጃ መስጠት ይችላሉ።"
+  },
+  "typing": {
+    "geez": "በአማርኛ ፊደል ይጻፉ (selam → ሰላም)"
   }
 }

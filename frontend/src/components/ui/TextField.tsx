@@ -1,3 +1,4 @@
+import { type RefObject, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FieldError,
@@ -8,6 +9,7 @@ import {
   TextField as AriaTextField,
 } from 'react-aria-components';
 import { smallTextClass, useCompactFields } from './fieldSize';
+import { GeezToggle, useGeezTyping } from './GeezTyping';
 import { errorClass, fieldGroup, hintClass, inputClass, labelClass } from './fieldStyles';
 
 export interface TextFieldProps {
@@ -30,6 +32,8 @@ export interface TextFieldProps {
   /** Narrower input for short answers like codes and phone numbers. */
   width?: 'full' | 'medium' | 'short';
   className?: string;
+  /** Free text a person writes in their own language: offers Ge'ez typing in Amharic and Tigrinya. */
+  geez?: boolean;
 }
 
 const widths = { full: '', medium: 'sm:max-w-sm', short: 'sm:max-w-56' };
@@ -51,11 +55,19 @@ export function TextField({
   spellCheck,
   width = 'full',
   className = '',
+  geez = false,
 }: TextFieldProps) {
   const { t } = useTranslation();
   const compact = useCompactFields();
   const invalid = Boolean(error);
   const remaining = maxLength === undefined ? undefined : maxLength - value.length;
+  const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const typing = useGeezTyping(fieldRef, geez);
+  const label_ = (
+    <Label className={compact ? 'block text-sm font-semibold' : labelClass}>
+      {label} {optional && <span className="font-normal">{t('common.optional')}</span>}
+    </Label>
+  );
 
   return (
     <div id={`${id}-field`} className={`${compact ? 'mb-4' : fieldGroup(invalid)} ${className}`}>
@@ -67,9 +79,14 @@ export function TextField({
         inputMode={inputMode}
         autoComplete={autoComplete}
       >
-        <Label className={compact ? 'block text-sm font-semibold' : labelClass}>
-          {label} {optional && <span className="font-normal">{t('common.optional')}</span>}
-        </Label>
+        {typing.available ? (
+          <div className="flex items-end justify-between gap-3">
+            {label_}
+            <GeezToggle active={typing.active} onToggle={typing.toggle} />
+          </div>
+        ) : (
+          label_
+        )}
         {hint && (
           <Text
             slot="description"
@@ -86,12 +103,14 @@ export function TextField({
         </FieldError>
         {multiline ? (
           <TextArea
+            ref={fieldRef as RefObject<HTMLTextAreaElement>}
             rows={rows}
             spellCheck={spellCheck}
             className={`${inputClass(invalid)} resize-y ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
           />
         ) : (
           <Input
+            ref={fieldRef as RefObject<HTMLInputElement>}
             spellCheck={spellCheck}
             className={`${inputClass(invalid)} ${widths[width]} ${compact ? '!mt-1 !min-h-9 !px-2 !py-1.5 !text-sm' : ''}`}
           />
