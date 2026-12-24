@@ -26,7 +26,6 @@ pipeline {
         DEPLOY_HOST = '10.10.20.152'
         DEPLOY_USER = 'moagym'
         APP_DIR     = '/home/moagym/cms'
-        STAGING_DIR = '/home/moagym/cms-staging'
         APP_IMAGES  = 'cms-backend:latest cms-nginx:latest'
         SSH_OPTS    = '-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30'
         // docker-compose.yml requires these even to build; the real values are in the server's .env
@@ -149,28 +148,6 @@ pipeline {
                             echo "No healthy answer after 2 minutes"
                             exit 1
                         '
-                    '''
-                }
-            }
-        }
-
-        // The QA copy (~/cms-staging, port 8443) runs the same images with its own data, so it
-        // follows each production deploy. Skipped until it is set up; a problem there never fails
-        // the production deploy.
-        stage('Update Staging') {
-            steps {
-                sshagent(['moa-ams-deploy-ssh']) {
-                    sh '''
-                        TARGET_SSH="$DEPLOY_USER@$DEPLOY_HOST"
-                        if ssh $SSH_OPTS "$TARGET_SSH" "test -f $STAGING_DIR/.env"; then
-                            scp $SSH_OPTS docker-compose.yml docker-compose.staging.yml "$TARGET_SSH:$STAGING_DIR/" &&
-                            ssh $SSH_OPTS "$TARGET_SSH" "
-                                cd $STAGING_DIR &&
-                                docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --no-build --remove-orphans
-                            " || echo "Staging was not updated; production is not affected."
-                        else
-                            echo "No staging copy on the server yet: skipped."
-                        fi
                     '''
                 }
             }
