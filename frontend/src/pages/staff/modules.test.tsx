@@ -261,7 +261,7 @@ describe('complaints inbox', () => {
 
     // Where the case sits: back to the inbox, then this page.
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Case management' })).toHaveAttribute(
+    expect(within(crumbs).getByRole('link', { name: 'All cases' })).toHaveAttribute(
       'href',
       '/complaints',
     );
