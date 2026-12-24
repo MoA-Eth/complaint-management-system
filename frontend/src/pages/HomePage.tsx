@@ -261,7 +261,7 @@ export function HomePage() {
           </p>
           <h1
             id="home-title"
-            className="mt-4 text-[1.75rem] leading-[1.15] font-bold tracking-tight text-balance text-white sm:text-[2.25rem] lg:text-[2.625rem]"
+            className="mt-4 text-[1.5rem] leading-[1.2] font-bold tracking-tight text-balance text-white sm:text-[1.875rem] lg:text-[2.125rem]"
           >
             {t('home.titleStart')} <span className="text-logo-yellow">{t('home.titleEnd')}</span>
           </h1>
