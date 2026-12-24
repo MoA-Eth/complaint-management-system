@@ -61,7 +61,7 @@ export function readCommand(raw: string): SmsCommand {
 const STATUS: Record<SmsLanguage, Partial<Record<ComplaintStatus, string>>> = {
   en: {
     SUBMITTED: 'Received',
-    REGISTERED: 'Registered',
+    REGISTERED: 'Classified',
     UNDER_REVIEW: 'Being reviewed',
     ASSIGNED: 'Assigned to an Officer/Committee',
     UNDER_INVESTIGATION: 'Investigation in progress',
@@ -81,7 +81,7 @@ const STATUS: Record<SmsLanguage, Partial<Record<ComplaintStatus, string>>> = {
   },
   am: {
     SUBMITTED: 'ደርሷል',
-    REGISTERED: 'ተመዝግቧል',
+    REGISTERED: 'ተለይቷል',
     UNDER_REVIEW: 'በመገምገም ላይ',
     ASSIGNED: 'ለሰራተኛ/ኮሚቴ ተመድቧል',
     UNDER_INVESTIGATION: 'ምርመራ በሂደት ላይ',

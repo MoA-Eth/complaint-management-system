@@ -28,7 +28,7 @@ const SAYS: Record<
 > = {
   NEW_COMPLAINT: (ref, word) => ({
     title: `New ${word} ${ref}`,
-    detail: `A new ${word} was submitted and is waiting to be registered.`,
+    detail: `A new ${word} was submitted and is waiting to be classified.`,
   }),
   ASSIGNED: (ref) => ({
     title: `${ref} was assigned to you`,
@@ -115,9 +115,7 @@ export function renderNotificationEmail(input: {
     link: item.link,
   }));
   const subject =
-    lines.length === 1
-      ? `${lines[0].title} | Tip-offs`
-      : `${lines.length} updates in Tip-offs`;
+    lines.length === 1 ? `${lines[0].title} | Tip-offs` : `${lines.length} updates in Tip-offs`;
   const signIn = input.appUrl ? `${input.appUrl}/login` : null;
   const logo = input.appUrl ? `${input.appUrl}/moa-logo.png` : null;
 

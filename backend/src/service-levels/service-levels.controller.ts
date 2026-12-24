@@ -28,7 +28,7 @@ export class ServiceLevelsController {
 
   @Put()
   @Roles('ADMIN')
-  @ApiOperation({ summary: 'Change the targets (applies to cases registered afterwards)' })
+  @ApiOperation({ summary: 'Change the targets (applies to cases classified afterwards)' })
   update(
     @Body() dto: UpdateServiceLevelsDto,
     @CurrentStaff() actor: StaffPrincipal,

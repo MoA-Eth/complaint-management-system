@@ -93,7 +93,9 @@ export class StaffComplaintsController {
 
   @Post(':id/actions')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Take a workflow step: register, assign, propose, approve, close...' })
+  @ApiOperation({
+    summary: 'Take a workflow step: register (classify), assign, propose, approve, close...',
+  })
   act(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CaseActionDto,

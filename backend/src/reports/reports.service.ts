@@ -33,7 +33,7 @@ const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Earlier report', TIP
 
 const STATUS_NAMES: Record<ComplaintStatus, string> = {
   SUBMITTED: 'Received',
-  REGISTERED: 'Registered',
+  REGISTERED: 'Classified',
   UNDER_REVIEW: 'Being reviewed',
   ASSIGNED: 'Assigned',
   UNDER_INVESTIGATION: 'Being investigated',

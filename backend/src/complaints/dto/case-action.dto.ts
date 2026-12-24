@@ -59,7 +59,7 @@ export class CaseActionDto {
   @IsUUID('all', { each: true, message: 'Choose committee members from the list' })
   memberIds?: string[];
 
-  @ApiPropertyOptional({ enum: Priority, description: 'register: the case priority' })
+  @ApiPropertyOptional({ enum: Priority, description: 'classify (register): the case priority' })
   @IsOptional()
   @IsEnum(Priority, { message: 'Choose a priority' })
   priority?: Priority;

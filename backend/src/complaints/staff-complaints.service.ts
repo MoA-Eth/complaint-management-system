@@ -739,8 +739,8 @@ export class StaffComplaintsService {
   }
 
   /**
-  * Individual cases go to active case officers; committees go to an active selected chairman.
-  * Returns the assignee's department as the case's handling unit.
+   * Individual cases go to active case officers; committees go to an active selected chairman.
+   * Returns the assignee's department as the case's handling unit.
    */
   private async checkAssignment(
     dto: CaseActionDto,
@@ -847,7 +847,7 @@ export class StaffComplaintsService {
     if (complaint.status === 'SUBMITTED' || FINISHED_STATUSES.includes(complaint.status)) {
       throw new ConflictException({
         code: 'PRIORITY_NOT_OPEN',
-        message: 'Priority can be changed only on a registered case that is still open.',
+        message: 'Priority can be changed only on a classified case that is still open.',
       });
     }
     // A reopened case counts from the reopening, as the reopen step set it.
