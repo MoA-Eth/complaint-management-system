@@ -121,7 +121,7 @@ describe('dashboard', () => {
     expect(within(open!).getByText('87')).toBeInTheDocument();
     expect(within(open!).getByText('5 due this week')).toBeInTheDocument();
     expect(screen.getByText('90%')).toBeInTheDocument();
-    expect(screen.getByText('30 anonymous (25% of all).')).toBeInTheDocument();
+    expect(screen.getByText('120 tips in total · 30 anonymous')).toBeInTheDocument();
 
     await user.click(screen.getByText('Show the figures as a table'));
     const table = screen.getByRole('table');

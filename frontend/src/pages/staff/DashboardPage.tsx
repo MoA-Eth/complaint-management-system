@@ -320,17 +320,14 @@ export function DashboardPage() {
                 count: row.count,
               }))}
               footer={
-                <>
-                  <p>{t('dashboard.channelFooter')}</p>
-                  {totals.all > 0 && (
-                    <p className="mt-1">
-                      {t('dashboard.anonymousShare', {
-                        count: totals.anonymous,
-                        percent: Math.round((totals.anonymous / totals.all) * 100),
-                      })}
-                    </p>
-                  )}
-                </>
+                totals.all > 0 ? (
+                  <p>
+                    {t('dashboard.channelTotal', {
+                      total: formatNumber(totals.all, i18n.language),
+                      anonymous: formatNumber(totals.anonymous, i18n.language),
+                    })}
+                  </p>
+                ) : undefined
               }
             />
           </div>

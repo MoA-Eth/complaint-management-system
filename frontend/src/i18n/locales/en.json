@@ -828,12 +828,12 @@
     "legendReceived": "Received",
     "legendClosed": "Closed",
     "month": "Month",
-    "channelTitle": "Intake by channel",
-    "channelShare": "{{count}} · {{percent}}%",
-    "channelFooter": "Web and SMS feed the same case queue.",
+    "channelTitle": "Tips by channel",
+    "channelShare": "{{count}} ({{percent}}%)",
     "anonymousShare": "{{count}} anonymous ({{percent}}% of all).",
     "viewQueue": "View case queue",
-    "dueSoonTag": "Due soon"
+    "dueSoonTag": "Due soon",
+    "channelTotal": "{{total}} tips in total · {{anonymous}} anonymous"
   },
   "channels": {
     "WEB": "Website",
