@@ -162,11 +162,12 @@ export function caseUpdate(
 
 /** Every reply, kept short: Amharic SMS hold 70 characters a part. */
 export const replies = {
-  // Only the tracking code: with the reference number the Amharic reply needed two SMS parts.
+  // The code on a line of its own, so it stands out and is easy to copy. Only the tracking code,
+  // no reference number: Amharic stays within one 70-character part, English within 160.
   received: (lang: SmsLanguage, code: string) =>
     lang === 'am'
-      ? `ጥቆማዎ ደርሶናል። የመከታተያ ኮድዎ ${code} ነው። ሁኔታውን ለማወቅ ኮዱን ይላኩ።`
-      : `Tip received. To track it, text this code here: ${code}`,
+      ? `እናመሰግናለን፤ ጥቆማዎ ደርሶናል።\nየመከታተያ ኮድ፦\n${code}\nሁኔታውን ለማወቅ ኮዱን ይላኩ።`
+      : `Thank you, your tip has been received.\nTracking code:\n${code}\nKeep it safe. Text it here anytime to check the status.`,
   tooShort: (lang: SmsLanguage) =>
     lang === 'am'
       ? 'እባክዎ ከቃሉ በኋላ የሆነውን ይጻፉ። ምሳሌ፦ ጥቆማ <የሆነው>'
