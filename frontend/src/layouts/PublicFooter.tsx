@@ -8,11 +8,11 @@ const footerLink =
   '!text-white !no-underline hover:!underline underline-offset-4 ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
-/** Dark green: the Ministry and the Republic, the copyright and the main links. */
+/** Dark green: the Ministry and the service, the promise to reporters, the links and the copyright. */
 export function PublicFooter() {
   const { t } = useTranslation();
   const links = [
-    { to: '/', label: t('header.home') },
+    { to: '/#home-how', label: t('footer.howItWorks') },
     { to: '/complaints/new/tip', label: t('header.tip') },
     { to: '/complaints/track', label: t('header.track') },
   ];
@@ -33,13 +33,26 @@ export function PublicFooter() {
           <img src="/moa-logo.png" alt="" width={48} height={48} className="size-12" />
           <span className="leading-snug">
             <span className="block text-[1rem] font-semibold">{t('common.ministry')}</span>
-            <span className="block text-[0.8125rem] text-white/85">{t('common.fdre')}</span>
+            <span className="block text-[0.8125rem] text-white/85">{t('header.title')}</span>
           </span>
         </p>
-        <p className="text-[0.875rem] text-white/90 lg:flex-1 lg:border-x lg:border-white/30 lg:px-6 lg:text-center xl:px-10">
-          {t('footer.rights', { year: YEAR })}
+        <p className="flex items-center gap-3 text-[0.875rem] leading-snug text-white/90 lg:flex-1 lg:border-x lg:border-white/30 lg:px-6 xl:px-10">
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-8 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l7 3v5.5c0 4.4-3 7.9-7 9.5-4-1.6-7-5.1-7-9.5V6z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          <span className="max-w-md">{t('footer.tagline')}</span>
         </p>
-        <div className="flex flex-col gap-3 text-[0.875rem] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:shrink-0 lg:pl-6 xl:pl-10">
+        <div className="flex flex-col gap-2 text-[0.875rem] lg:shrink-0 lg:pl-6 xl:pl-10">
           <nav aria-label={t('footer.quickLinks')}>
             <ul className="flex flex-wrap items-center gap-y-1">
               {links.map((link, index) => (
@@ -49,13 +62,21 @@ export function PublicFooter() {
                       |
                     </span>
                   )}
-                  <Link to={link.to} className={footerLink}>
-                    {link.label}
-                  </Link>
+                  {/* A plain link for the section on the start page, so the browser scrolls to it. */}
+                  {link.to.includes('#') ? (
+                    <a href={link.to} className={footerLink}>
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link to={link.to} className={footerLink}>
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
           </nav>
+          <p className="text-[0.8125rem] text-white/85">{t('footer.rights', { year: YEAR })}</p>
         </div>
       </div>
     </footer>

@@ -19,12 +19,14 @@
   "footer": {
     "quickLinks": "ቅልጡፍ መራኸቢታት",
     "rights": "© {{year}} ሚኒስትሪ ሕርሻ። ኩሉ መሰላት ብሕጊ ዝተሓለወ እዩ።",
-    "channels": "ብመርበብ ሓበሬታን ብSMSን ይርከብ"
+    "channels": "ብመርበብ ሓበሬታን ብSMSን ይርከብ",
+    "tagline": "ድሕንነትካን ምስጢራዊነትካን የገድሰና። ሓበሬታኻ ንሕሉ፤ ብቕንዕና ኣብ ዝሓበሩ ሰባት ዝበጽሕ ሕነ ኣይንቕበሎን።",
+    "howItWorks": "ከመይ ከም ዝሰርሕ"
   },
   "header": {
     "nav": "ቀንዲ",
     "home": "መበገሲ",
-    "title": "ኣገልግሎት EthicsPoint",
+    "title": "EthicsPoint – ጥቆማ ግዕዝይናን ዘይግቡእ ተግባርን",
     "signIn": "እቶ",
     "workspace": "መስርሕ ሰራሕተኛታት",
     "complaint": "EthicsPoint",
@@ -35,7 +37,7 @@
     "lead": "ግዕዝይና፣ መማለዲ፣ ብሓይሊ ምጥቃም ወይ ካልእ ዘይግቡእ ተግባር ንሚኒስትሪ ሓብር። ስምካ ከይገለጽካ ክትጸንሕ ትኽእል።",
     "howTitle": "ከመይ ከም ዝሰርሕ",
     "step1Title": "ጥቆማ ኣቕርብ",
-    "step2Title": "ጸብጻብካ ተኸታተል",
+    "step2Title": "ጥቆማኻ ተኸታተል",
     "step3Title": "ሓድሽ ሓበሬታ ተቐበል",
     "complaint": "ቅሬታ",
     "complaintHint": "ብዝተቐበልካዮ ኣገልግሎት ወይ ብዝተገብረልካ ኣተሓሕዛ ዘሎ ጸገም። ብዛዕባኡ ክንረኽበካ ኢና።",
@@ -50,8 +52,8 @@
     "quickLead": "ስምካ ክትህብ ኣየድልየካን።",
     "trackBody": "ቅድሚ ሕጂ ሰዲድካ ዲኻ? ዝተዋህበካ ኮድ ምክትታል ኣእቱ።",
     "trackLabel": "ኮድ ምክትታል",
-    "titleStart": "ዘይግቡእ ተግባር",
-    "titleEnd": "ሓብር",
+    "titleStart": "ግዕዝይና ወይ",
+    "titleEnd": "ዘይግቡእ ተግባር ሓብር",
     "submitComplaint": "ጥቆማ ኣቕርብ",
     "submitTip": "ጥቆማ ኣቕርብ",
     "quickPlaceholder": "ዝርዝር ኣካፍል…",
@@ -60,9 +62,14 @@
     "step1Body": "ብዛዕባ እቲ ጉዳይ ዝርዝር ሃብ።",
     "step2Body": "ኣብ ዝኾነ እዋን ኩነታቱ ርአ።",
     "step3Body": "ብዛዕባ ጸብጻብካ ሓድሽ ሓበሬታ ተቐበል።",
-    "trustAnonymous": "ስም ዘይብሉ ጥቆማ",
-    "trustTrack": "ብኮድ ተኸታተል",
-    "trustSms": "ብSMS 6031 እውን"
+    "trustAnonymous": "ስምካ ከይገለጽካ",
+    "trustSms": "ብኣጭር መልእኽቲ እውን",
+    "badge": "ምስጢራዊ • ውሑስ • ስም ዘይብሉ",
+    "checkMyTip": "ጥቆማይ ርአ",
+    "trustAnonymousBody": "ስምካ ምሃብ ኣየድልን።",
+    "trustSecure": "ውሑስን ምስጢራዊን",
+    "trustSecureBody": "ሓበሬታኻ ይሕሎ።",
+    "trustSmsBody": "ጥቆማኻ ስደድ ናብ"
   },
   "submit": {
     "title": "ግዕዝይና ወይ ዘይግቡእ ተግባር ሓብር",

@@ -19,12 +19,14 @@
   "footer": {
     "quickLinks": "Xiriiriyeyaal degdeg ah",
     "rights": "© {{year}} Wasaaradda Beeraha. Xuquuqda oo dhan way dhowran tahay.",
-    "channels": "Waxaa laga heli karaa websaydka iyo SMS"
+    "channels": "Waxaa laga heli karaa websaydka iyo SMS",
+    "tagline": "Badbaadadaada iyo qarsoodigaagu waa muhiim. Waxaan ilaalinaa macluumaadkaaga, mana aqbalno aargoosi ka dhan ah dadka si daacad ah u soo sheega.",
+    "howItWorks": "Sida ay u shaqeyso"
   },
   "header": {
     "nav": "Muhiim",
     "home": "Bogga hore",
-    "title": "Adeegga EthicsPoint",
+    "title": "EthicsPoint – Soo sheegidda musuqmaasuqa iyo dhaqan xumada",
     "signIn": "Gal",
     "workspace": "Goobta shaqaalaha",
     "complaint": "EthicsPoint",
@@ -35,7 +37,7 @@
     "lead": "U soo sheeg Wasaaradda musuqmaasuq, laaluush, awood si khaldan loo isticmaalo ama dhaqan xumo kale. Waxaad ahaan kartaa qof aan magaciisa la aqoon.",
     "howTitle": "Sida ay u shaqeyso",
     "step1Title": "Soo gudbi war-bixin",
-    "step2Title": "La soco warbixintaada",
+    "step2Title": "La soco war-bixintaada",
     "step3Title": "Hel war cusub",
     "complaint": "Cabasho",
     "complaintHint": "Dhibaato ku saabsan adeeg aad heshay, ama sida laguula dhaqmay. Waan kula soo xiriiri doonnaa.",
@@ -50,7 +52,7 @@
     "quickLead": "Uma baahnid inaad magacaaga bixiso.",
     "trackBody": "Mid hore ma u dirtay? Geli koodka raadraaca ee lagu siiyay.",
     "trackLabel": "Koodka raadraaca",
-    "titleStart": "Soo sheeg",
+    "titleStart": "Soo sheeg musuqmaasuq ama",
     "titleEnd": "dhaqan xumo",
     "submitComplaint": "Soo gudbi war-bixin",
     "submitTip": "Soo gudbi war-bixin",
@@ -60,9 +62,14 @@
     "step1Body": "Bixi faahfaahin ku saabsan arrinta.",
     "step2Body": "Eeg xaaladda wakhti kasta.",
     "step3Body": "Hel war cusub oo ku saabsan warbixintaada.",
-    "trustAnonymous": "War-bixin aan magac lahayn",
-    "trustTrack": "Kula soco kood",
-    "trustSms": "Sidoo kale SMS 6031"
+    "trustAnonymous": "Magac la’aan",
+    "trustSms": "Sidoo kale SMS",
+    "badge": "Qarsoodi • Ammaan • Magac la’aan",
+    "checkMyTip": "Eeg war-bixintayda",
+    "trustAnonymousBody": "Uma baahnid inaad magacaaga bixiso.",
+    "trustSecure": "Ammaan iyo qarsoodi",
+    "trustSecureBody": "Macluumaadkaaga waa la ilaaliyaa.",
+    "trustSmsBody": "U dir war-bixintaada"
   },
   "submit": {
     "title": "Soo sheeg musuqmaasuq ama dhaqan xumo",

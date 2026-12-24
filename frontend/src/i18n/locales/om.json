@@ -19,12 +19,14 @@
   "footer": {
     "quickLinks": "Liinkii saffisaa",
     "rights": "© {{year}} Ministeera Qonnaa. Mirgi hundi seeraan eegamaadha.",
-    "channels": "Weebsaayitii fi SMS'n ni argama"
+    "channels": "Weebsaayitii fi SMS'n ni argama",
+    "tagline": "Nageenyi fi iccitiin kee nuuf barbaachisaa dha. Odeeffannoo kee ni eegna; namoota amanamummaan gabaasan irratti haaloo bahuu hin obsinu.",
+    "howItWorks": "Akkamitti hojjeta"
   },
   "header": {
     "nav": "Ijoo",
     "home": "Fuula jalqabaa",
-    "title": "Tajaajila EthicsPoint",
+    "title": "EthicsPoint – Gabaasa malaammaltummaa fi amala badaa",
     "signIn": "Seeni",
     "workspace": "Bakka hojii hojjettootaa",
     "complaint": "EthicsPoint",
@@ -35,7 +37,7 @@
     "lead": "Malaammaltummaa, mattaa'ummaa, aangoo seeraan alaa fayyadamuu ykn amala badaa biroo Ministeerichatti gabaasi. Maqaa kee osoo hin himin gabaasuu dandeessa.",
     "howTitle": "Akkamitti akka hojjetu",
     "step1Title": "Eeruu galchi",
-    "step2Title": "Gabaasa kee hordofi",
+    "step2Title": "Eeruu kee hordofi",
     "step3Title": "Odeeffannoo haaraa argadhu",
     "complaint": "Komii",
     "complaintHint": "Rakkoo tajaajila argatte irratti ykn akkaataa itti siin qabame. Waa'ee isaa siin quunnamna.",
@@ -50,8 +52,8 @@
     "quickLead": "Maqaa kee kennuun si hin barbaachisu.",
     "trackBody": "Duraan ergiteettaa? Koodii hordoffii siif kenname galchi.",
     "trackLabel": "Koodii hordoffii",
-    "titleStart": "Amala badaa",
-    "titleEnd": "gabaasi",
+    "titleStart": "Malaammaltummaa ykn",
+    "titleEnd": "amala badaa gabaasi",
     "submitComplaint": "Eeruu galchi",
     "submitTip": "Eeruu galchi",
     "quickPlaceholder": "Bal'ina isaa qoodi…",
@@ -60,9 +62,14 @@
     "step1Body": "Waa'ee rakkichaa bal'inaan kenni.",
     "step2Body": "Yeroo kamiyyuu haala isaa ilaali.",
     "step3Body": "Gabaasa kee irratti odeeffannoo haaraa argadhu.",
-    "trustAnonymous": "Eeruu maqaa malee",
-    "trustTrack": "Koodiin hordofi",
-    "trustSms": "SMS 6031'nis ni danda'ama"
+    "trustAnonymous": "Maqaa malee",
+    "trustSms": "SMS dhaanis",
+    "badge": "Iccitii • Nageenya • Maqaa malee",
+    "checkMyTip": "Eeruu koo ilaali",
+    "trustAnonymousBody": "Maqaa kee kennuun hin barbaachisu.",
+    "trustSecure": "Nageenyaa fi iccitii",
+    "trustSecureBody": "Odeeffannoon kee ni eegama.",
+    "trustSmsBody": "Eeruu kee ergi"
   },
   "submit": {
     "title": "Malaammaltummaa ykn amala badaa gabaasi",

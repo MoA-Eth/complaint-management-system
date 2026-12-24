@@ -10,21 +10,17 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Report a tip to the Ministry',
+        name: 'Report Corruption or Misconduct',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Submit a detailed tip' })).toHaveAttribute(
-      'href',
-      '/complaints/new/tip',
-    );
     // The public header and footer link straight to the tip-off form.
-    for (const [name, href] of [['Tip-off', '/complaints/new/tip']] as const) {
+    for (const [name, href] of [['Submit a Tip', '/complaints/new/tip']] as const) {
       const links = screen.getAllByRole('link', { name });
       expect(links.length).toBeGreaterThan(0);
       for (const link of links) expect(link).toHaveAttribute('href', href);
     }
     const trackLinks = screen.getAllByRole('link', {
-      name: /Check status|Check my tip-off/,
+      name: /Check Status|Check My Tip/,
     });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');

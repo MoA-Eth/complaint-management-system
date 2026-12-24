@@ -167,14 +167,47 @@ function CheckStatus() {
 }
 
 const heroButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] ' +
+  'inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg px-6 text-[1rem] ' +
   'font-semibold !no-underline transition-colors focus-visible:!bg-focus focus-visible:!text-ink ' +
-  'focus-visible:outline-none sm:min-h-12 sm:px-6';
+  'focus-visible:outline-none sm:min-h-[3.25rem]';
+
+const TRUST = [
+  {
+    key: 'trustAnonymous',
+    icon: (
+      <>
+        <path d="M12 3l7 3v5.5c0 4.4-3 7.9-7 9.5-4-1.6-7-5.1-7-9.5V6z" />
+        <circle cx="12" cy="10.5" r="2" />
+        <path d="M12 12.5v3" />
+      </>
+    ),
+  },
+  {
+    key: 'trustSecure',
+    icon: (
+      <>
+        <rect x="5" y="10.5" width="14" height="10" rx="2" />
+        <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" />
+      </>
+    ),
+  },
+  {
+    key: 'trustSms',
+    icon: (
+      <path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 005.1 5.1l1.4-2.3L19 14.5V18a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z" />
+    ),
+  },
+] as const;
 
 const STEPS = [
   {
     key: 'step1',
-    icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />,
+    icon: (
+      <>
+        <path d="M14 3H6v18h6M14 3l4 4v4M14 3v4h4M9 11h5M9 15h3" />
+        <path d="M19.5 13.5l1.5 1.5-5 5H14.5V18.5z" />
+      </>
+    ),
   },
   {
     key: 'step2',
@@ -219,21 +252,28 @@ export function HomePage() {
           aria-labelledby="home-title"
           className="relative col-start-2 row-start-1 py-8 text-white sm:py-10 lg:self-center lg:py-10 lg:pr-4"
         >
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[0.875rem] font-medium text-white">
+            <LineIcon className="size-4" strokeWidth={2.2}>
+              <path d="M12 3l7 3v5.5c0 4.4-3 7.9-7 9.5-4-1.6-7-5.1-7-9.5V6z" />
+              <path d="M9 12l2 2 4-4" />
+            </LineIcon>
+            {t('home.badge')}
+          </p>
           <h1
             id="home-title"
-            className="text-[1.625rem] leading-tight font-bold text-balance text-white sm:text-[2rem] lg:text-[2.25rem]"
+            className="mt-4 text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-white sm:text-[2.75rem] lg:text-[3.25rem]"
           >
             {t('home.titleStart')} <span className="text-logo-yellow">{t('home.titleEnd')}</span>
           </h1>
-          <p className="mt-3 max-w-lg text-[0.9375rem] leading-relaxed text-white/95 sm:text-base">
+          <p className="mt-4 max-w-xl text-[1rem] leading-relaxed text-white/95 sm:text-[1.0625rem]">
             {t('home.lead')}
           </p>
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               to="/complaints/new/tip"
-              className={`${heroButton} !text-brand bg-white shadow-[0_6px_18px_rgba(0,0,0,0.15)] hover:bg-[#eaf4ee]`}
+              className={`${heroButton} bg-logo-yellow !text-brand-darker shadow-[0_6px_18px_rgba(0,0,0,0.18)] hover:brightness-95`}
             >
-              <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0" fill="currentColor">
+              <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor">
                 <path d="M9 18h6v1.5H9zm1 2.5h4V22h-4zM12 2a7 7 0 00-4.1 12.7c.7.5 1.1 1.3 1.1 2.3h6c0-1 .4-1.8 1.1-2.3A7 7 0 0012 2z" />
               </svg>
               {t('home.submitComplaint')}
@@ -241,14 +281,40 @@ export function HomePage() {
                 {CHEVRON}
               </LineIcon>
             </Link>
+            <Link
+              to="/complaints/track"
+              className={`${heroButton} border-2 border-white !text-white hover:bg-white/10`}
+            >
+              <LineIcon className="size-5" strokeWidth={2.4}>
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.5 15.5L21 21" />
+              </LineIcon>
+              {t('home.checkMyTip')}
+            </Link>
           </div>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/90 sm:text-[0.9375rem]">
-            {(['trustAnonymous', 'trustTrack', 'trustSms'] as const).map((key) => (
-              <li key={key} className="flex items-center gap-2">
-                <LineIcon className="text-logo-yellow size-4" strokeWidth={3}>
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </LineIcon>
-                {t(`home.${key}`)}
+          <ul className="mt-7 grid gap-4 sm:grid-cols-3 sm:gap-0">
+            {TRUST.map((item, index) => (
+              <li
+                key={item.key}
+                className={`flex items-center gap-3 ${index > 0 ? 'sm:border-l sm:border-white/30 sm:pl-4' : ''} sm:pr-4`}
+              >
+                <span className="text-brand inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/90">
+                  <LineIcon className="size-5" strokeWidth={2.2}>
+                    {item.icon}
+                  </LineIcon>
+                </span>
+                <span className="min-w-0 leading-snug">
+                  <span className="block text-[0.9375rem] font-bold">{t(`home.${item.key}`)}</span>
+                  <span className="block text-[0.8125rem] text-white/90">
+                    {t(`home.${item.key}Body`)}
+                    {item.key === 'trustSms' && (
+                      <>
+                        {' '}
+                        <span className="text-logo-yellow text-[1rem] font-bold">6031</span>
+                      </>
+                    )}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
@@ -280,27 +346,29 @@ export function HomePage() {
           </div>
           <ol className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             {STEPS.map((step, index) => (
-              <li key={step.key} className="flex items-center gap-3 lg:gap-4">
+              <li key={step.key} className="flex items-center gap-4 lg:flex-1">
                 <span
                   aria-hidden
-                  className="text-brand-dark bg-brand/10 inline-flex size-12 shrink-0 items-center justify-center rounded-full text-[1.375rem] font-bold"
+                  className="text-brand-dark bg-brand/10 inline-flex size-[4.5rem] shrink-0 items-center justify-center rounded-full"
                 >
-                  {index + 1}
+                  <LineIcon className="size-9" strokeWidth={1.7}>
+                    {step.icon}
+                  </LineIcon>
                 </span>
-                <LineIcon className="text-brand-dark size-10" strokeWidth={1.6}>
-                  {step.icon}
-                </LineIcon>
                 <span className="min-w-0">
-                  <span className="text-brand-darker block text-[1.0625rem] leading-snug font-bold xl:whitespace-nowrap">
+                  <span className="text-brand-darker flex items-center gap-2.5 text-[1.125rem] leading-snug font-bold">
+                    <span className="bg-brand inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] text-white">
+                      {index + 1}
+                    </span>
                     {t(`home.${step.key}Title`)}
                   </span>
-                  <span className="text-ink-muted block text-[0.875rem]">
+                  <span className="text-ink-muted mt-1 block max-w-[17rem] text-[0.9375rem] leading-snug">
                     {t(`home.${step.key}Body`)}
                   </span>
                 </span>
                 {index < STEPS.length - 1 && (
                   <LineIcon
-                    className="text-brand-dark ml-3 hidden size-6 lg:block"
+                    className="text-brand-dark mx-auto hidden size-6 lg:block"
                     strokeWidth={2.2}
                   >
                     {CHEVRON}

@@ -56,12 +56,14 @@
   "footer": {
     "quickLinks": "ፈጣን ማስፈንጠሪያዎች",
     "rights": "© {{year}} የግብርና ሚኒስቴር። መብቱ በሕግ የተጠበቀ ነው።",
-    "channels": "በድረ-ገጽ እና በአጭር መልዕክት ይገኛል"
+    "channels": "በድረ-ገጽ እና በአጭር መልዕክት ይገኛል",
+    "tagline": "ደህንነትዎና ሚስጥራዊነትዎ ያሳስበናል። መረጃዎን እንጠብቃለን፤ በቅን ልቦና ለጠቆሙ ሰዎች የሚደርስ በቀልን አንታገስም።",
+    "howItWorks": "እንዴት እንደሚሠራ"
   },
   "header": {
     "nav": "ዋና ማውጫ",
     "home": "መነሻ",
-    "title": "EthicsPoint አገልግሎት",
+    "title": "EthicsPoint – የሙስናና ብልሹ አሠራር ጥቆማ",
     "signIn": "ይግቡ",
     "workspace": "የሠራተኞች መሥሪያ",
     "complaint": "EthicsPoint",
@@ -72,7 +74,7 @@
     "lead": "ሙስናን፣ ጉቦን፣ የሥልጣን አላግባብ መጠቀምን ወይም ሌላ ብልሹ አሠራርን ለሚኒስቴሩ ይጠቁሙ። ማንነትዎን ሳይገልጹ መጠቆም ይችላሉ።",
     "howTitle": "እንዴት ይሠራል",
     "step1Title": "ጥቆማ ይስጡ",
-    "step2Title": "ሪፖርትዎን ይከታተሉ",
+    "step2Title": "ጥቆማዎን ይከታተሉ",
     "step3Title": "መረጃ ያግኙ",
     "complaint": "EthicsPoint report ያቅርቡ",
     "complaintHint": "ስላገኙት አገልግሎት ወይም ስለተደረገልዎ አያያዝ ችግር። ስለ ጉዳዩ እናገኝዎታለን።",
@@ -87,8 +89,8 @@
     "quickLead": "ስምዎን መስጠት አያስፈልግዎትም።",
     "trackBody": "አስቀድመው ልከዋል? የተሰጥዎትን የመከታተያ ኮድ ያስገቡ።",
     "trackLabel": "የመከታተያ ኮድ",
-    "titleStart": "ብልሹ አሠራርን",
-    "titleEnd": "ይጠቁሙ",
+    "titleStart": "ሙስናን ወይም",
+    "titleEnd": "ብልሹ አሠራርን ይጠቁሙ",
     "submitComplaint": "ጥቆማ ይስጡ",
     "submitTip": "ጥቆማ ይስጡ",
     "quickPlaceholder": "ዝርዝሩን ያጋሩ…",
@@ -97,9 +99,14 @@
     "step1Body": "ስለ ጉዳዩ ዝርዝር መረጃ ይስጡ።",
     "step2Body": "ሁኔታውን በማንኛውም ጊዜ ይመልከቱ።",
     "step3Body": "ስለ ሪፖርትዎ መረጃ ያግኙ።",
-    "trustAnonymous": "ስም ሳይገለጽ ጥቆማ",
-    "trustTrack": "በመከታተያ ኮድ ይከታተሉ",
-    "trustSms": "በኤስኤምኤስ 6031 ጭምር"
+    "trustAnonymous": "ስምዎን ሳይገልጹ",
+    "trustSms": "በአጭር መልዕክትም",
+    "badge": "ሚስጥራዊ • ደህንነቱ የተጠበቀ • ስም አልባ",
+    "checkMyTip": "ጥቆማዬን ልከታተል",
+    "trustAnonymousBody": "ስምዎን መስጠት አያስፈልግም።",
+    "trustSecure": "ደህንነቱና ሚስጥራዊነቱ የተጠበቀ",
+    "trustSecureBody": "መረጃዎ ይጠበቃል።",
+    "trustSmsBody": "ጥቆማዎን ይላኩ ወደ"
   },
   "submit": {
     "title": "ሙስናን ወይም የአስተዳደር በደልን ይጠቁሙ",

@@ -108,7 +108,7 @@ export function QuickTip() {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder={t('home.quickPlaceholder')}
-          rows={2}
+          rows={3}
           required
           aria-invalid={descriptionError ? true : undefined}
           aria-describedby={descriptionError ? 'quick-description-error' : undefined}
@@ -116,7 +116,7 @@ export function QuickTip() {
         />
       </div>
 
-      <div className="border-line-soft mt-3 flex items-center justify-between gap-3 border-y py-2.5">
+      <div className="bg-brand/[0.07] mt-3 flex items-center justify-between gap-3 rounded-lg px-3 py-2.5">
         <p className="text-ink-muted min-w-0 text-[0.875rem] leading-snug">{t('home.quickMore')}</p>
         <Button
           variant="secondary"
