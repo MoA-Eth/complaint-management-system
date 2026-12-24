@@ -10,7 +10,7 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Report Corruption or Misconduct',
+        name: 'Report a Tip to the Ministry',
       }),
     ).toBeInTheDocument();
     // The public header and footer link straight to the tip-off form.

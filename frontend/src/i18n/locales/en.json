@@ -33,7 +33,7 @@
     "howItWorks": "How It Works"
   },
   "home": {
-    "lead": "Report corruption, bribery, fraud or other misconduct at the Ministry. You can stay anonymous.",
+    "lead": "Share what you know with the Ministry of Agriculture. Only a description is needed, and you can stay anonymous.",
     "howTitle": "How It Works",
     "step1Title": "Submit a Tip",
     "step2Title": "Track Your Tip",
@@ -51,8 +51,8 @@
     "quickLead": "You do not need to give your name.",
     "trackBody": "Already submitted a tip? Enter your tracking code to check the status and get updates.",
     "trackLabel": "Enter tracking code",
-    "titleStart": "Report Corruption or",
-    "titleEnd": "Misconduct",
+    "titleStart": "Report a Tip to",
+    "titleEnd": "the Ministry",
     "submitComplaint": "Submit a Detailed Tip",
     "submitTip": "Give a tip-off",
     "quickPlaceholder": "Share what happened, where, and who was involved…",
@@ -190,8 +190,8 @@
     "breadcrumb": "You are here"
   },
   "errors": {
-    "tipTypes": "Choose at least one complaint type, or choose Other and describe it",
-    "otherTipType": "Describe the other complaint type in 2 to 200 characters",
+    "tipTypes": "Choose at least one kind of wrongdoing, or choose Other and describe it",
+    "otherTipType": "Describe the other kind of wrongdoing in 2 to 200 characters",
     "workUnit": "Choose where it happened",
     "occurredOn": "Enter a real date",
     "occurredOnFuture": "The date it happened cannot be in the future",
@@ -266,7 +266,7 @@
     "response": "Action taken",
     "noResponseYet": "No response yet",
     "checkAnother": "Check another report",
-    "tipTypes": "Complaint type",
+    "tipTypes": "Kind of wrongdoing",
     "workUnit": "Where it happened",
     "infoRequestTitle": "We need more information from you",
     "infoRequestLead": "The officer looking into your report asked:",
@@ -282,7 +282,7 @@
     "currentStatus": "Current status",
     "details": "Details",
     "helpCodeTitle": "Where is my tracking code?",
-    "helpCodeBody": "It was shown on the page you saw after sending your complaint or tip-off. If you sent it by SMS, it is in the reply message.",
+    "helpCodeBody": "It was shown on the page you saw after sending your tip. If you sent it by SMS, it is in the reply message.",
     "helpSmsTitle": "Check by SMS",
     "helpSmsBody": "Text your tracking code on its own to the SMS number, where available. The reply tells you the current status.",
     "appealTitle": "Disagree with the outcome?",
@@ -315,24 +315,24 @@
     "REOPENED": "Reopen",
     "REJECTED": "Not Accepted/Rejected",
     "WITHDRAWN": "Withdrawn",
-    "DUPLICATE": "Joined with another complaint",
+    "DUPLICATE": "Joined with another report",
     "REFERRED": "Referred to another office",
     "APPEALED": "Under appeal"
   },
   "statusDetail": {
-    "SUBMITTED": "We have received your complaint. A team lead will review it.",
+    "SUBMITTED": "We have received your tip. A team lead will review it.",
     "AWAITING_INFORMATION": "We need more information from you to continue.",
     "APPEALED": "We received your appeal. The outcome is being looked at again."
   },
   "notFound": {
     "title": "Page not found",
     "body": "If you typed the web address, check it is correct.",
-    "home": "Go to the complaints home page"
+    "home": "Go to the home page"
   },
   "error": {
     "title": "Sorry, there is a problem with the service",
-    "body": "Try again later. If the problem continues, contact the Ministry's complaints office.",
-    "home": "Go to the complaints home page"
+    "body": "Try again later. If the problem continues, contact the Ministry.",
+    "home": "Go to the home page"
   },
   "staffNav": {
     "label": "Staff menu",
@@ -1294,7 +1294,7 @@
   "header": {
     "nav": "Main",
     "home": "Home",
-    "title": "EthicsPoint – Corruption & Misconduct Reporting",
+    "title": "EthicsPoint – Tip Reporting",
     "signIn": "Sign In",
     "workspace": "Staff workspace",
     "complaint": "EthicsPoint",
@@ -1529,7 +1529,7 @@
   },
   "feedback": {
     "title": "How did we do?",
-    "lead": "Your complaint has been dealt with. Tell us how satisfied you are with how it was handled. It helps the Ministry improve.",
+    "lead": "Your report has been dealt with. Tell us how satisfied you are with how it was handled. It helps the Ministry improve.",
     "rating": "How satisfied are you?",
     "ratings": {
       "1": "Very dissatisfied",
@@ -1544,8 +1544,8 @@
     "send": "Send rating",
     "thanks": "Thank you for your feedback.",
     "yourRating": "Your rating",
-    "alreadyGiven": "You have already rated how this complaint was handled. Thank you.",
-    "notOpen": "You can rate your complaint once it has been resolved."
+    "alreadyGiven": "You have already rated how this report was handled. Thank you.",
+    "notOpen": "You can rate your report once it has been resolved."
   },
   "auditFields": {
     "none": "None",
