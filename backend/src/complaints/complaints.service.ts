@@ -212,7 +212,8 @@ export class ComplaintsService {
       throw error;
     }
 
-    await this.emailer.round();
+    // In the background: a slow or refused email must never hold up the person reporting.
+    void this.emailer.round();
     this.logger.log(
       { referenceNumber: complaint.referenceNumber, attachments: stored.length },
       'Web report submitted',
@@ -296,7 +297,8 @@ export class ComplaintsService {
       return created;
     });
 
-    await this.emailer.round();
+    // In the background: a slow or refused email must never hold up the person reporting.
+    void this.emailer.round();
     this.logger.log({ referenceNumber: complaint.referenceNumber }, 'SMS report submitted');
     return {
       id: complaint.id,
