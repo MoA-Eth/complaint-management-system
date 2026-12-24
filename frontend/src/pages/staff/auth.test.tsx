@@ -147,7 +147,7 @@ describe('temporary passwords', () => {
     await user.type(screen.getByLabelText('Type the new password again'), 'f');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
 
-    expect(await screen.findByRole('heading', { name: 'Complaint overview' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'EthicsPoint report overview' })).toBeInTheDocument();
     expect(screen.getByText(/Your password is set/)).toBeInTheDocument();
     expect(sentBody(fetchMock, 1)).toEqual({
       currentPassword: 'kR7m-X4pQ-2sNa-Hb9c',
@@ -184,7 +184,7 @@ describe('side menu and roles', () => {
     const nav = await screen.findAllByRole('navigation', { name: 'Staff menu' });
     const menu = within(nav[0]);
     expect(menu.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
-    expect(menu.getByRole('link', { name: 'Complaints' })).toBeInTheDocument();
+    expect(menu.getByRole('link', { name: 'EthicsPoint management' })).toBeInTheDocument();
     expect(menu.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
     expect(menu.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
     expect(screen.getAllByText('Hanna Bekele')[0]).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe('side menu and roles', () => {
     expect(menu.queryByRole('link', { name: 'Users and roles' })).not.toBeInTheDocument();
     await user.click(chevron);
     expect(chevron).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Users and roles', 'Complaint categories']) {
+    for (const name of ['Users and roles', 'EthicsPoint categories']) {
       expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
     await user.click(chevron);
@@ -220,7 +220,7 @@ describe('side menu and roles', () => {
       'aria-expanded',
       'true',
     );
-    expect(menu.getByRole('link', { name: 'Complaint categories' })).toHaveAttribute(
+    expect(menu.getByRole('link', { name: 'EthicsPoint categories' })).toHaveAttribute(
       'aria-current',
       'page',
     );

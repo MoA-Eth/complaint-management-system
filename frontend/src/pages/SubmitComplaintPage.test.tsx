@@ -171,7 +171,7 @@ describe('Make a complaint', () => {
     );
     await user.click(screen.getByRole('button', { name: /Which department or office/ }));
     await user.click(await screen.findByRole('option', { name: 'Finance and Procurement' }));
-    await fillDescription(user, 'Describe your complaint');
+    await fillDescription(user, 'Describe your EthicsPoint report');
     await next(user);
     await page('How we can reach you');
   }
@@ -186,8 +186,8 @@ describe('Make a complaint', () => {
       .getAllByRole('link')
       .map((l) => l.textContent);
     expect(links).toEqual([
-      'Choose what your complaint is about, or choose Other and describe it',
-      'Choose which department or office your complaint is about',
+      'Choose what your EthicsPoint report is about, or choose Other and describe it',
+      'Choose which department or office your EthicsPoint report is about',
       'Describe what happened',
     ]);
 
@@ -237,7 +237,7 @@ describe('Make a complaint', () => {
     await page('Check and send');
     await send(user);
 
-    expect(await page('Your complaint')).toBeInTheDocument();
+    expect(await page('Your EthicsPoint report')).toBeInTheDocument();
     expect(within(screen.getByRole('alert')).getByRole('link')).toHaveTextContent(
       'Choose where it happened from the list',
     );

@@ -109,7 +109,7 @@ describe('menus and landing page per role', () => {
     expect(await screen.findByRole('heading', { name: 'My cases', level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe('/complaints');
     const menu = screen.getAllByRole('navigation', { name: 'Staff menu' })[0];
-      expect(within(menu).getByRole('link', { name: 'Complaint management' })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: 'EthicsPoint management' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: 'Decision response' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('menus and landing page per role', () => {
     expect(within(menu).getByRole('link', { name: 'Dashboard' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: 'Reports' })).toBeVisible();
     expect(within(menu).getByRole('link', { name: /Awaiting decision/ })).toBeVisible();
-      expect(within(menu).getByRole('link', { name: 'Complaint management' })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: 'EthicsPoint management' })).toBeVisible();
     expect(within(menu).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
@@ -176,9 +176,9 @@ describe('handling a case', () => {
     });
     const { user } = renderRoute('/decision-response');
 
-    await user.click(await screen.findByRole('button', { name: /Select a complaint/ }));
+    await user.click(await screen.findByRole('button', { name: /Select an EthicsPoint report/ }));
     await user.click(await screen.findByRole('option', { name: /CMP-2026-00000099/ }));
-    const preview = screen.getByRole('region', { name: 'Selected complaint' });
+    const preview = screen.getByRole('region', { name: 'Selected EthicsPoint report' });
     expect(within(preview).getByText(base.description)).toBeVisible();
     await user.type(screen.getByLabelText('Decision taken'), 'Release the withheld payment.');
     fireEvent.change(screen.getByLabelText('Date of the decision'), {
@@ -187,7 +187,7 @@ describe('handling a case', () => {
     await user.type(screen.getByLabelText(/Remark/), 'Signed paper copy received.');
     await user.click(screen.getByRole('button', { name: 'Submit decision' }));
 
-    expect(await screen.findByText('Decision recorded and complaint closed')).toBeVisible();
+    expect(await screen.findByText('Decision recorded and EthicsPoint report closed')).toBeVisible();
     expect(submitted).toEqual({
       complaintId: base.id,
       decisionTaken: 'Release the withheld payment.',
@@ -234,7 +234,7 @@ describe('handling a case', () => {
     });
     const { user } = renderRoute('/decision-response');
 
-    await user.click(await screen.findByRole('button', { name: /Select a complaint/ }));
+    await user.click(await screen.findByRole('button', { name: /Select an EthicsPoint report/ }));
     await user.click(await screen.findByRole('option', { name: /CMP-2026-00000099/ }));
     await user.type(screen.getByLabelText('Decision taken'), 'Decision text');
     fireEvent.change(screen.getByLabelText('Date of the decision'), {

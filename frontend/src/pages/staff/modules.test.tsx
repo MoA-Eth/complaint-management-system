@@ -253,12 +253,12 @@ describe('complaints inbox', () => {
       'href',
       `/api/staff/complaints/${complaint.id}/attachments/att-1`,
     );
-    expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
+    expect(screen.getByText('EthicsPoint report submitted')).toBeInTheDocument();
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
 
     // Where the case sits: back to the inbox, then this page.
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Complaints' })).toHaveAttribute(
+    expect(within(crumbs).getByRole('link', { name: 'EthicsPoint management' })).toHaveAttribute(
       'href',
       '/complaints',
     );

@@ -45,7 +45,7 @@ describe('reports page', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Complaints received 1 December 2026 to 19 December 2026',
+        name: 'EthicsPoint reports received 1 December 2026 to 19 December 2026',
       }),
     ).toBeInTheDocument();
     // The tiles' labels; the table below repeats them in header cells.

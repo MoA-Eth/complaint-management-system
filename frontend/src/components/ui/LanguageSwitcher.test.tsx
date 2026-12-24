@@ -24,12 +24,12 @@ describe('language switcher', () => {
 
     await user.click(within(menu).getByRole('menuitemradio', { name: 'አማርኛ' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'ቅሬታ እና ጥቆማ' }),
+      await screen.findByRole('heading', { level: 1, name: 'EthicsPoint እና ጥቆማ' }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('am');
     expect(localStorage.getItem('cms.language')).toBe('am');
 
-    await user.click(screen.getAllByRole('link', { name: /ቅሬታ ያቅርቡ/ })[0]);
+    await user.click(screen.getAllByRole('link', { name: 'EthicsPoint' })[0]);
     // Types come in Amharic from the API where translated, English otherwise.
     expect(await screen.findByRole('checkbox', { name: 'ጉቦ መጠየቅ ወይም መቀበል' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'ቀጥል' }));
