@@ -165,8 +165,8 @@ export const replies = {
   // Only the tracking code: with the reference number the Amharic reply needed two SMS parts.
   received: (lang: SmsLanguage, code: string) =>
     lang === 'am'
-      ? `ደርሶናል። የመከታተያ ኮድ ${code} - ይያዙት። ሁኔታውን ለማወቅ ኮዱን ብቻ ይላኩ።`
-      : `Received. Code ${code} - keep it. Text it to us for status.`,
+      ? `ጥቆማዎ ደርሶናል። የመከታተያ ኮድዎ ${code} ነው። ሁኔታውን ለማወቅ ኮዱን ይላኩ።`
+      : `Tip received. To track it, text this code here: ${code}`,
   tooShort: (lang: SmsLanguage) =>
     lang === 'am'
       ? 'እባክዎ ከቃሉ በኋላ የሆነውን ይጻፉ። ምሳሌ፦ ጥቆማ <የሆነው>'
