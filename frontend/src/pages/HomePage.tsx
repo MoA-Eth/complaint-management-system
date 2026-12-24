@@ -281,16 +281,6 @@ export function HomePage() {
                 {CHEVRON}
               </LineIcon>
             </Link>
-            <Link
-              to="/complaints/track"
-              className={`${heroButton} border-2 border-white !text-white hover:bg-white/10`}
-            >
-              <LineIcon className="size-5" strokeWidth={2.4}>
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="M15.5 15.5L21 21" />
-              </LineIcon>
-              {t('home.checkMyTip')}
-            </Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3">
             {TRUST.map((item) => (
