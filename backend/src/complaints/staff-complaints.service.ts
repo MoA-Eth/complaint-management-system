@@ -1108,7 +1108,7 @@ export class StaffComplaintsService {
         action: 'complaint.opinion_given',
         entityType: 'complaint',
         entityId: id,
-        before: { opinion: member.opinion ?? '' },
+        before: { opinion: member?.opinion ?? '' },
         after: { opinion: dto.opinion },
         meta,
       });
