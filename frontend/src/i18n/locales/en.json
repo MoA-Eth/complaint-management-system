@@ -617,11 +617,11 @@
     "conflict": "Someone else changed this case while you were working on it. Close this window and check the case again.",
     "notAllowed": "You cannot do this on this case.",
     "register": {
-      "label": "Register",
-      "title": "Register this complaint",
-      "body": "Confirms it is a report the Ministry will handle. Next, assign it to an officer.",
-      "confirm": "Register",
-      "done": "Registered"
+      "label": "Classify",
+      "title": "Classify this report",
+      "body": "Classify it as a report the Ministry will handle. Next, assign it to an officer.",
+      "confirm": "Classify",
+      "done": "Classified"
     },
     "assign": {
       "label": "Assign",
@@ -980,7 +980,7 @@
     "notesAndFilesSaved": "Saved",
     "saveNotesAndFiles": "Save",
     "waiting": {
-      "SUBMITTED": "Waiting for a team lead to register it.",
+      "SUBMITTED": "Waiting for a team lead to classify it.",
       "REGISTERED": "Waiting for a team lead to assign it.",
       "UNDER_REVIEW": "A team lead is reviewing it.",
       "ASSIGNED": "Waiting for the officer to start the investigation.",

@@ -241,7 +241,7 @@ describe('complaints inbox', () => {
         ],
       }),
     });
-    renderRoute(`/complaints/${complaint.id}`);
+    const { user } = renderRoute(`/complaints/${complaint.id}`);
 
     expect(
       await screen.findByRole('heading', { name: 'Asking for or accepting a bribe' }),
@@ -253,12 +253,17 @@ describe('complaints inbox', () => {
       'href',
       `/api/staff/complaints/${complaint.id}/attachments/att-1`,
     );
-    expect(screen.getByText('EthicsPoint report submitted')).toBeInTheDocument();
+    expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Classify' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Classify this report' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
 
     // Where the case sits: back to the inbox, then this page.
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'EthicsPoint management' })).toHaveAttribute(
+    expect(within(crumbs).getByRole('link', { name: 'Case management' })).toHaveAttribute(
       'href',
       '/complaints',
     );
