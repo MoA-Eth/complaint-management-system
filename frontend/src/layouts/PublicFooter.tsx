@@ -13,7 +13,6 @@ export function PublicFooter() {
   const { t } = useTranslation();
   const links = [
     { to: '/', label: t('header.home') },
-    { to: '/complaints/new/complaint', label: t('header.complaint') },
     { to: '/complaints/new/tip', label: t('header.tip') },
     { to: '/complaints/track', label: t('header.track') },
   ];

@@ -197,7 +197,7 @@ const STEPS = [
 ] as const;
 
 /**
- * The front door. The green band says what this is, offers the two ways in, and holds the quick
+ * The front door. The green band says what this is, offers the tip-off form, and holds the quick
  * anonymous tip-off; checking a report sits just under it, then How it works.
  */
 export function HomePage() {
@@ -230,11 +230,11 @@ export function HomePage() {
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
             <Link
-              to="/complaints/new/complaint"
+              to="/complaints/new/tip"
               className={`${heroButton} !text-brand bg-white shadow-[0_6px_18px_rgba(0,0,0,0.15)] hover:bg-[#eaf4ee]`}
             >
               <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0" fill="currentColor">
-                <path d="M4 4h16a1 1 0 011 1v11a1 1 0 01-1 1H9l-5 4v-4H4a1 1 0 01-1-1V5a1 1 0 011-1zm3 5v1.6h10V9zm0 3.4V14h7v-1.6z" />
+                <path d="M9 18h6v1.5H9zm1 2.5h4V22h-4zM12 2a7 7 0 00-4.1 12.7c.7.5 1.1 1.3 1.1 2.3h6c0-1 .4-1.8 1.1-2.3A7 7 0 0012 2z" />
               </svg>
               {t('home.submitComplaint')}
               <LineIcon className="size-5" strokeWidth={2.4}>

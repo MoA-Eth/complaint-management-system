@@ -116,8 +116,8 @@ export function renderNotificationEmail(input: {
   }));
   const subject =
     lines.length === 1
-      ? `${lines[0].title} | EthicsPoint`
-      : `${lines.length} updates in EthicsPoint`;
+      ? `${lines[0].title} | Tip-offs`
+      : `${lines.length} updates in Tip-offs`;
   const signIn = input.appUrl ? `${input.appUrl}/login` : null;
   const logo = input.appUrl ? `${input.appUrl}/moa-logo.png` : null;
 
@@ -134,7 +134,7 @@ export function renderNotificationEmail(input: {
       (signIn ? `: ${signIn}` : '.'),
     '',
     '--',
-    'EthicsPoint and tip-offs, Ministry of Agriculture',
+    'Tip-offs, Ministry of Agriculture',
     'You get this email because you have a staff account in the system. Please do not reply to it.',
   ].join('\n');
 
@@ -170,7 +170,7 @@ export function renderNotificationEmail(input: {
             ${logo ? `<td style="padding-right:14px;vertical-align:middle"><img src="${escapeHtml(logo)}" width="44" height="44" alt="" style="display:block;border:0"></td>` : ''}
             <td style="vertical-align:middle;font-family:${FONT}">
               <div style="font-size:17px;font-weight:700;color:#ffffff">Ministry of Agriculture</div>
-              <div style="font-size:13px;color:#d6ecdf">EthicsPoint and tip-offs</div>
+              <div style="font-size:13px;color:#d6ecdf">Tip-offs</div>
             </td>
           </tr></table>
         </td></tr>
@@ -185,7 +185,7 @@ export function renderNotificationEmail(input: {
           </table>
         </td></tr>
         <tr><td style="padding:16px 24px;font-family:${FONT};font-size:12px;color:#7a858f;line-height:1.5;text-align:center">
-          You get this email because you have a staff account in the EthicsPoint system.<br>Please do not reply to this email.
+          You get this email because you have a staff account in the Tip-offs system.<br>Please do not reply to this email.
         </td></tr>
       </table>
     </td></tr>

@@ -44,11 +44,6 @@ const NAV = [
     icon: <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
   },
   {
-    to: '/complaints/new/complaint',
-    label: 'header.complaint',
-    icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />,
-  },
-  {
     to: '/complaints/new/tip',
     label: 'header.tip',
     icon: (

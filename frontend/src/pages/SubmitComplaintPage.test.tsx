@@ -162,84 +162,13 @@ describe('Give a tip', () => {
   });
 });
 
-describe('Make a complaint', () => {
+describe('The earlier complaint address', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  async function fillComplaint(user: User) {
-    await user.click(
-      await screen.findByRole('checkbox', { name: 'Asking for or accepting a bribe' }),
-    );
-    await user.click(screen.getByRole('button', { name: /Which department or office/ }));
-    await user.click(await screen.findByRole('option', { name: 'Finance and Procurement' }));
-    await fillDescription(user, 'Describe your EthicsPoint report');
-    await next(user);
-    await page('How we can reach you');
-  }
-
-  it('needs the type, department, description, name and phone', async () => {
-    const fetchMock = api(() => ({ status: 201, body: submitted }));
-    const { user } = renderRoute('/complaints/new/complaint');
-    await screen.findByRole('checkbox', { name: 'Asking for or accepting a bribe' });
-
-    await next(user);
-    const links = within(screen.getByRole('alert'))
-      .getAllByRole('link')
-      .map((l) => l.textContent);
-    expect(links).toEqual([
-      'Choose what your EthicsPoint report is about, or choose Other and describe it',
-      'Choose which department or office your EthicsPoint report is about',
-      'Describe what happened',
-    ]);
-
-    await fillComplaint(user);
-    await next(user);
-    expect(
-      within(screen.getByRole('alert'))
-        .getAllByRole('link')
-        .map((l) => l.textContent),
-    ).toEqual(['Enter your full name', expect.stringMatching(/Enter an Ethiopian mobile number/)]);
-    await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Abebe Kebede');
-    await user.type(screen.getByRole('textbox', { name: /Mobile phone number/ }), '0911234567');
-    await next(user);
-
-    await page('Check and send');
-    await send(user);
-    await screen.findByRole('heading', { name: 'Report submitted' });
-    expect(postedReport(fetchMock)).toEqual({
-      report: {
-        kind: 'COMPLAINT',
-        tipTypeIds: ['tip-bribery'],
-        workUnitId: 'wu-finance',
-        description: DESCRIPTION,
-        complainantName: 'Abebe Kebede',
-        complainantPhone: '0911234567',
-        declaredTruthful: true,
-        preferredLanguage: 'en',
-      },
-      files: [],
-    });
-  });
-
-  it('takes the complainant back to the page with an error from the API', async () => {
-    api(() => ({
-      status: 400,
-      body: {
-        code: 'VALIDATION_FAILED',
-        message: 'Some answers need correcting.',
-        errors: { workUnitId: ['Choose where it happened from the list'] },
-      },
-    }));
-    const { user } = renderRoute('/complaints/new/complaint');
-    await fillComplaint(user);
-    await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Abebe Kebede');
-    await user.type(screen.getByRole('textbox', { name: /Mobile phone number/ }), '0911234567');
-    await next(user);
-    await page('Check and send');
-    await send(user);
-
-    expect(await page('Your EthicsPoint report')).toBeInTheDocument();
-    expect(within(screen.getByRole('alert')).getByRole('link')).toHaveTextContent(
-      'Choose where it happened from the list',
-    );
+  it('opens the tip-off form', async () => {
+    api(() => ({ status: 201, body: submitted }));
+    const { router } = renderRoute('/complaints/new/complaint');
+    expect(await screen.findByText('Step 1 of 2')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/complaints/new/tip');
   });
 });

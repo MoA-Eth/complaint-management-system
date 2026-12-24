@@ -56,10 +56,8 @@ export const MAX_TIP_TYPES = 10;
 /** Birr; well above any realistic estimate, and within the column's precision. */
 export const MAX_ESTIMATED_LOSS = 999_999_999_999;
 
-// Identity questions apply to complaints, which are answered by phone, and to confidential tips
-// (question 12).
-const confidential = (dto: SubmitComplaintDto) =>
-  dto.kind === 'COMPLAINT' || dto.isAnonymous === false;
+// Identity questions apply to confidential tips (question 12).
+const confidential = (dto: SubmitComplaintDto) => dto.isAnonymous === false;
 
 /** "50,000 ብር" or "50 000 birr" -> 50000. Anything that is not a plain amount is left as is. */
 const BirrAmount = () =>
@@ -78,9 +76,10 @@ const BirrAmount = () =>
  * request, next to the evidence files.
  */
 export class SubmitComplaintDto {
-  @ApiPropertyOptional({ enum: REPORT_KINDS, default: 'TIP' })
+  // The public side takes tip-offs only: a request still marked as a complaint is read as a tip-off.
+  @ApiPropertyOptional({ enum: ['TIP'], default: 'TIP' })
   @IsOptional()
-  @IsIn(REPORT_KINDS, { message: 'Choose whether this is a complaint or a tip' })
+  @Transform(() => 'TIP')
   kind?: (typeof REPORT_KINDS)[number];
 
   // 1.1 Basic information

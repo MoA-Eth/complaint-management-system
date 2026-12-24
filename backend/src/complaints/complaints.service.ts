@@ -90,7 +90,8 @@ export class ComplaintsService {
     files: UploadedEvidence[],
     meta: RequestMeta,
   ): Promise<SubmittedComplaint> {
-    const kind = dto.kind ?? 'TIP';
+    // The public side takes tip-offs only; complaints filed earlier stay as they are.
+    const kind: ReportKind = 'TIP';
     const { tipTypes, workUnit, evidence } = await this.checkAnswers(dto, kind, files);
     // A complaint is answered by phone, so it always has a name; a tip is anonymous unless the
     // reporter chooses otherwise.

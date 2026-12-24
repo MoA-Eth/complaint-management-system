@@ -25,15 +25,16 @@ export type SmsCommand =
 const KEYWORDS: Record<string, ReportKind> = {
   tip: 'TIP',
   ጥቆማ: 'TIP',
-  complaint: 'COMPLAINT',
-  ቅሬታ: 'COMPLAINT',
+  // Older keywords still work, and file a tip-off.
+  complaint: 'TIP',
+  ቅሬታ: 'TIP',
 };
 
 const hasEthiopic = (text: string) => /[ሀ-᎟ⶀ-⷟]/.test(text);
 
 /**
- * "ጥቆማ <what happened>" or "TIP ..." sends a tip; "ቅሬታ ..." or "COMPLAINT ..." a complaint; a
- * tracking code on its own asks for the status. Any other text is a complaint in its own words, so
+ * "ጥቆማ <what happened>" or "TIP ..." sends a tip-off (so do the older "ቅሬታ" and "COMPLAINT"); a
+ * tracking code on its own asks for the status. Any other text is a tip-off in its own words, so
  * every message reaches the case queue; only an empty one gets the help text.
  */
 export function readCommand(raw: string): SmsCommand {
@@ -51,7 +52,7 @@ export function readCommand(raw: string): SmsCommand {
   }
   if (text) {
     const description = text.slice(0, MAX_DESCRIPTION);
-    return { type: 'report', kind: 'COMPLAINT', description, language, free: true };
+    return { type: 'report', kind: 'TIP', description, language, free: true };
   }
   return { type: 'help', language };
 }
@@ -158,13 +159,13 @@ export const replies = {
       : 'Too many wrong codes. Try again in 15 minutes.',
   needsMobile: (lang: SmsLanguage) =>
     lang === 'am'
-      ? 'ቅሬታ ለማቅረብ ከኢትዮጵያ የሞባይል ቁጥር ይላኩ፤ ወይም በድረ-ገጹ ያቅርቡ።'
-      : 'To make a complaint, text from an Ethiopian mobile number, or use the website.',
+      ? 'ጥቆማ ለመስጠት ከኢትዮጵያ የሞባይል ቁጥር ይላኩ፤ ወይም በድረ-ገጹ ይጠቁሙ።'
+      : 'To send a tip-off, text from an Ethiopian mobile number, or use the website.',
   failed: (lang: SmsLanguage) =>
     lang === 'am'
       ? 'ይቅርታ፣ አሁን መቀበል አልቻልንም። እባክዎ ከጥቂት ደቂቃዎች በኋላ እንደገና ይላኩ።'
       : 'Sorry, we could not take your message just now. Please send it again in a few minutes.',
   help: () =>
-    'ጥቆማ ለመስጠት፦ ጥቆማ <የሆነው>። ቅሬታ፦ ቅሬታ <የሆነው>። ሁኔታ፦ የመከታተያ ኮድ ብቻ። / ' +
-    'Tip: TIP <what happened>. Complaint: COMPLAINT <...>. Status: send your tracking code.',
+    'ጥቆማ ለመስጠት የሆነውን ይጻፉ። ሁኔታ ለማወቅ የመከታተያ ኮዱን ብቻ ይላኩ። / ' +
+    'Tip-off: text what happened. Status: send your tracking code alone.',
 };

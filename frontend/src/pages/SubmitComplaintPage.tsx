@@ -74,13 +74,14 @@ function StepHeading({
   );
 }
 
-/** The address part for each kind: /complaints/new/complaint and /complaints/new/tip. */
-const KIND_BY_PATH: Record<string, ReportKind> = { complaint: 'COMPLAINT', tip: 'TIP' };
+/** The public side takes tip-offs only: /complaints/new/tip. */
+const KIND_BY_PATH: Record<string, ReportKind> = { tip: 'TIP' };
 
 /** /complaints/new/:kind, with a fresh form for each kind. */
 export function SubmitComplaintPage() {
   const { kind } = useParams();
   const reportKind = kind ? KIND_BY_PATH[kind] : undefined;
+  if (kind === 'complaint') return <Navigate to="/complaints/new/tip" replace />;
   if (!reportKind) return <Navigate to="/" replace />;
   return <ReportForm key={reportKind} kind={reportKind} />;
 }
