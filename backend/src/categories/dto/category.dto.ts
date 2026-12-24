@@ -29,7 +29,7 @@ export class CreateCategoryDto {
     description: 'Which form lists it. A subcategory takes its parent’s kind.',
   })
   @IsOptional()
-  @IsIn(['COMPLAINT', 'TIP'], { message: 'Choose complaint types or tip types' })
+  @IsIn(['COMPLAINT', 'TIP'], { message: 'Choose earlier report types or tip types' })
   kind?: 'COMPLAINT' | 'TIP';
 
   @ApiPropertyOptional({

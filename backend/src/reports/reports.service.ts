@@ -25,11 +25,11 @@ export const MAX_REPORT_DAYS = 3 * 366;
 const RESOLVED: ComplaintStatus[] = ['RESOLVED', 'REFERRED', 'CLOSED'];
 
 const KIND_NAMES: Record<ReportKind, string> = {
-  COMPLAINT: 'Complaints',
+  COMPLAINT: 'Earlier reports',
   TIP: 'Whistleblower tips',
 };
 
-const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Complaint', TIP: 'Tip' };
+const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Earlier report', TIP: 'Tip' };
 
 const STATUS_NAMES: Record<ComplaintStatus, string> = {
   SUBMITTED: 'Received',
@@ -295,8 +295,8 @@ export class ReportsService {
       ...(chosen.length > 0 ? [`Filtered by ${chosen.join('; ')}`] : []),
       [
         `${totals.received} received`,
-        `${totals.complaints} complaints`,
         `${totals.tips} tips`,
+        `${totals.complaints} earlier reports`,
         `${totals.open} open`,
         `${totals.resolved} resolved or closed`,
         `${totals.rejected} rejected`,
@@ -321,7 +321,7 @@ export class ReportsService {
       item.assignee ?? '',
       CHANNEL_NAMES[item.channel],
     ]);
-    return { title: 'Complaints and tips', heading, columns: CASE_COLUMNS, rows };
+    return { title: 'Tips and earlier reports', heading, columns: CASE_COLUMNS, rows };
   }
 
   static toXlsx(report: ReportSummary): Buffer {

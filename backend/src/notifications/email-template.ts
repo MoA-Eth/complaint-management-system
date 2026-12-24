@@ -15,7 +15,7 @@ export interface RenderedEmail {
   html: string;
 }
 
-const WORD: Record<ReportKind, string> = { COMPLAINT: 'complaint', TIP: 'tip-off' };
+const WORD: Record<ReportKind, string> = { COMPLAINT: 'earlier report', TIP: 'tip-off' };
 
 /**
  * What each notification says (staff work in English): a headline and one line on what to do.

@@ -309,7 +309,7 @@ describe('handling a case', () => {
     expect(within(dialog).getAllByText('Write what was found and what was done')[0]).toBeVisible();
 
     await user.type(within(dialog).getByLabelText('Findings and action taken'), 'Confirmed.');
-    await user.type(within(dialog).getByLabelText('Response to the complainant'), 'Action taken.');
+    await user.type(within(dialog).getByLabelText('Response to the reporter'), 'Action taken.');
     await user.click(within(dialog).getByRole('button', { name: 'Send for review' }));
     await vi.waitFor(() =>
       expect(body).toEqual({ action: 'propose', summary: 'Confirmed.', response: 'Action taken.' }),

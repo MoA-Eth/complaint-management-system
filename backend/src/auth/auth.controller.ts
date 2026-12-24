@@ -162,7 +162,7 @@ export class AuthController {
     if (!hasCsrfHeader(req)) {
       throw new ForbiddenException({
         code: 'CSRF_HEADER_MISSING',
-        message: 'This request was not sent by the complaints web app.',
+        message: 'This request was not sent by the EthicsPoint web app.',
       });
     }
   }

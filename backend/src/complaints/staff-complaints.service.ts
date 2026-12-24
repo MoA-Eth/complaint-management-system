@@ -218,7 +218,7 @@ function stepDetails(
 }
 
 const notFound = () =>
-  new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: 'Complaint not found.' });
+  new NotFoundException({ code: 'COMPLAINT_NOT_FOUND', message: 'Tip not found.' });
 
 /** Reports as staff see them: every answer, the reporter's identity and the evidence files. */
 @Injectable()
@@ -596,7 +596,7 @@ export class StaffComplaintsService {
     }
     if (dto.action === 'propose') {
       if (!dto.summary) errors.summary = ['Write what was found and what was done'];
-      if (!dto.response) errors.response = ['Write the response the complainant will see'];
+      if (!dto.response) errors.response = ['Write the response the reporter will see'];
       data.resolutionSummary = dto.summary;
       data.publicResponse = dto.response;
     }
@@ -605,7 +605,7 @@ export class StaffComplaintsService {
     }
     if (dto.action === 'decide') Object.assign(data, decision(dto, actor, errors));
     if (dto.action === 'uphold_appeal') {
-      if (!dto.response) errors.response = ['Write the answer the complainant will see'];
+      if (!dto.response) errors.response = ['Write the answer the reporter will see'];
       data.appealResponse = dto.response;
       data.closedAt = new Date();
     }
@@ -621,7 +621,7 @@ export class StaffComplaintsService {
       }
     }
     if (dto.action === 'await_info') {
-      if (!dto.response) errors.response = ['Write what you need from the complainant'];
+      if (!dto.response) errors.response = ['Write what you need from the reporter'];
       data.slaPausedAt = now;
       data.infoRequest = dto.response;
     }

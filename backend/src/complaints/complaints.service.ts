@@ -57,7 +57,7 @@ export const TRACKING_LOCK_MINUTES = 15;
 const MAX_LOOKUP_MATCHES = 10;
 
 const NOT_FOUND_MESSAGE =
-  'We could not find a complaint with that tracking code. Check it and try again.';
+  'We could not find a tip with that tracking code. Check it and try again.';
 
 /** Finished with an outcome: the complainant can rate how it was handled (US-045). */
 const FEEDBACK_STATUSES: ComplaintStatus[] = ['REFERRED', 'CLOSED'];
@@ -321,18 +321,18 @@ export class ComplaintsService {
     if (!tipTypes) {
       errors.tipTypeIds = [
         complaint
-          ? 'Choose what your complaint is about from the list'
+          ? 'Choose what your report is about from the list'
           : 'Choose what kind of wrongdoing this is from the list',
       ];
     } else if (complaint && tipTypes.length === 0 && !dto.otherTipType) {
-      errors.tipTypeIds = ['Choose what your complaint is about, or describe it under Other'];
+      errors.tipTypeIds = ['Choose what your report is about, or describe it under Other'];
     }
 
     const workUnit = dto.workUnitId ? await this.workUnits.findActive(dto.workUnitId) : null;
     if (dto.workUnitId && !workUnit) {
       errors.workUnitId = ['Choose where it happened from the list'];
     } else if (complaint && !dto.workUnitId) {
-      errors.workUnitId = ['Choose which department your complaint is about'];
+      errors.workUnitId = ['Choose which department your report is about'];
     }
     if (dto.suspectWorkUnitId && !(await this.workUnits.findActive(dto.suspectWorkUnitId))) {
       errors.suspectWorkUnitId = ['Choose their department from the list'];
@@ -477,13 +477,13 @@ export class ComplaintsService {
     if (!FEEDBACK_STATUSES.includes(complaint.status)) {
       throw new ConflictException({
         code: 'FEEDBACK_NOT_OPEN',
-        message: 'You can rate your complaint once it has been resolved.',
+        message: 'You can rate your report once it has been resolved.',
       });
     }
     if (await this.currentFeedback(complaint)) {
       throw new ConflictException({
         code: 'FEEDBACK_ALREADY_GIVEN',
-        message: 'You have already rated how this complaint was handled. Thank you.',
+        message: 'You have already rated how this report was handled. Thank you.',
       });
     }
     await this.prisma.$transaction(async (tx) => {
@@ -683,7 +683,7 @@ export class ComplaintsService {
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,
         code: 'TRACKING_LOCKED',
-        message: 'Too many wrong tracking codes for this complaint. Try again later.',
+        message: 'Too many wrong tracking codes for this tip. Try again later.',
         retryAt: until.toISOString(),
       },
       HttpStatus.TOO_MANY_REQUESTS,

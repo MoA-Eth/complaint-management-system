@@ -38,7 +38,7 @@
     "step1Title": "Submit a Tip",
     "step2Title": "Track Your Tip",
     "step3Title": "Get Updates",
-    "complaint": "Complaint",
+    "complaint": "Tip",
     "complaintHint": "A problem with a service you received, or how you were treated. We will contact you about it.",
     "tip": "Tip-off",
     "tipHint": "Corruption, bribery or misuse of power. You can stay anonymous.",
@@ -72,7 +72,7 @@
   "submit": {
     "title": "Report corruption or misconduct",
     "lead": "Tell the Ministry about corruption, abuse of power or other misconduct. You can report anonymously, or give your name and phone number in confidence.",
-    "basicsTitle": "1. About the complaint",
+    "basicsTitle": "1. About the tip",
     "tipTypes": "What kind of wrongdoing is it?",
     "tipTypesHint": "Select all that apply.",
     "otherTipType": "Other",
@@ -144,13 +144,13 @@
     "submitting": "Submitting…",
     "chooseTitle": "What would you like to do?",
     "chooseLead": "Choose one. Both give you a tracking code to check it later.",
-    "complaintTitle": "Make a complaint",
+    "complaintTitle": "Give a tip",
     "complaintLead": "Tell us about a problem with a service from the Ministry, or how you were treated. We will contact you about it.",
     "tipTitle": "Submit a Tip",
     "tipLead": "Report corruption, abuse of power or other misconduct. Only a description is required, and you can stay anonymous.",
     "stepOf": "Step {{current}} of {{total}}",
     "steps": {
-      "complaint": "Your complaint",
+      "complaint": "Your tip",
       "complaintMore": "More details",
       "contact": "How we can reach you",
       "tipDescribe": "Tell Us What Happened",
@@ -161,17 +161,17 @@
     },
     "wantsMore": "Would you like to give more details?",
     "wantsMoreHintTip": "Optional. More details help us review your report.",
-    "wantsMoreHintComplaint": "For example the date, documents, or whether you have complained elsewhere. This is optional.",
+    "wantsMoreHintComplaint": "For example the date, documents, or whether you have reported it elsewhere. This is optional.",
     "wantsMoreYes": "Yes, add more details",
     "wantsMoreNo": "No, continue",
-    "complaintTypes": "What is your complaint about?",
-    "otherComplaintTypeLabel": "Describe what your complaint is about",
+    "complaintTypes": "What is your tip about?",
+    "otherComplaintTypeLabel": "Describe what your tip is about",
     "complaintWorkUnit": "Which department or office is it about?",
-    "complaintDescription": "Describe your complaint",
+    "complaintDescription": "Describe your tip",
     "complaintDescriptionHint": "Say what happened, when, and what you would like the Ministry to do. Do not include passwords or bank details.",
     "complaintFiles": "Attach documents",
     "complaintFilesHint": "For example a receipt or a letter. Up to {{max}} files: {{types}}, {{mb}} MB each.",
-    "contactLead": "We will use these to contact you about your complaint. Only the staff handling it can see them.",
+    "contactLead": "We will use these to contact you about your tip. Only the staff handling it can see them.",
     "tipYouLead": "Leave this empty to stay anonymous.",
     "next": "Continue",
     "back": "Back",
@@ -220,9 +220,9 @@
     "trackingCode": "Enter the 12-character tracking code, like ABCD-K7MX-4P2R",
     "listsFailed": "We could not load the form. Check your connection and try again.",
     "tooManySubmissions": "Too many reports have been sent from your connection. Try again in 10 minutes.",
-    "complaintTypes": "Choose what your complaint is about, or choose Other and describe it",
-    "otherComplaintType": "Describe what your complaint is about in 2 to 200 characters",
-    "complaintWorkUnit": "Choose which department or office your complaint is about"
+    "complaintTypes": "Choose what your tip is about, or choose Other and describe it",
+    "otherComplaintType": "Describe what your tip is about in 2 to 200 characters",
+    "complaintWorkUnit": "Choose which department or office your tip is about"
   },
   "submitted": {
     "panelTitle": "Report submitted",
@@ -354,7 +354,7 @@
     "audit": "Audit log",
     "settings": "Settings",
     "users": "Users and roles",
-    "categories": "Complaint categories",
+    "categories": "Tip categories",
     "changePassword": "Change password",
     "signOut": "Sign out",
     "menu": "Menu",
@@ -371,22 +371,22 @@
   },
   "decisionResponse": {
     "title": "Record paper decision",
-    "description": "Enter the final decision from its signed hard copy. Submitting closes the selected complaint.",
+    "description": "Enter the final decision from its signed hard copy. Submitting closes the selected tip.",
     "form": "Final decision",
-    "complaintId": "Complaint ID",
-    "chooseComplaint": "Select a complaint",
-    "complaintRequired": "Choose a complaint",
+    "complaintId": "Tip ID",
+    "chooseComplaint": "Select a tip",
+    "complaintRequired": "Choose a tip",
     "decisionTaken": "Decision taken",
     "decisionRequired": "Enter the decision taken",
     "decisionDate": "Date of the decision",
     "dateRequired": "Enter the decision date",
     "remark": "Remark",
     "submit": "Submit decision",
-    "saved": "Decision recorded and complaint closed",
-    "noEligibleCases": "You have no assigned complaints awaiting a final decision.",
+    "saved": "Decision recorded and tip closed",
+    "noEligibleCases": "You have no assigned tips awaiting a final decision.",
     "recordedDecisions": "Paper decision records",
-    "casePreview": "Selected complaint",
-    "selectCasePreview": "Select a complaint to view its details.",
+    "casePreview": "Selected tip",
+    "selectCasePreview": "Select a tip to view its details.",
     "descriptionLabel": "Description",
     "recommendation": "Decision recommendation",
     "received": "Received",
@@ -404,12 +404,12 @@
     "LAWYER": "Legal officer"
   },
   "roleHints": {
-    "TEAM_LEAD": "Sees every complaint: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
-    "CASE_OFFICER": "Sees only the complaints assigned to them: investigates, adds notes and proposes a resolution.",
+    "TEAM_LEAD": "Sees every tip: registers, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
+    "CASE_OFFICER": "Sees only the tips assigned to them: investigates, adds notes and proposes a resolution.",
     "ADMIN": "Everything a team lead can do, plus users, settings and the audit log.",
-    "AUDITOR": "Reads every complaint, without who reported it, and the audit log. Changes nothing.",
-    "SENIOR_MANAGER": "Dashboard and reports only. Never sees a complaint or who reported it.",
-    "LAWYER": "Sits on case committees and sees only those complaints: gives a legal opinion and adds notes. Never leads an investigation."
+    "AUDITOR": "Reads every tip, without who reported it, and the audit log. Changes nothing.",
+    "SENIOR_MANAGER": "Dashboard and reports only. Never sees a tip or who reported it.",
+    "LAWYER": "Sits on case committees and sees only those tips: gives a legal opinion and adds notes. Never leads an investigation."
   },
   "staffErrors": {
     "forbiddenTitle": "You do not have access to this page",
@@ -437,7 +437,7 @@
     "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
     "forgot": "Forgotten your password?",
     "forgotLink": "Ask for a new one",
-    "publicLink": "Go to the public complaints site"
+    "publicLink": "Go to the public tips site"
   },
   "forgotPassword": {
     "title": "Forgotten your password?",
@@ -452,7 +452,7 @@
   },
   "staffAuth": {
     "headline": "Handle reports of corruption and misconduct",
-    "lead": "The Ministry of Agriculture complaints workspace: where team leads and officers review, assign and follow up every report.",
+    "lead": "The Ministry of Agriculture tips workspace: where team leads and officers review, assign and follow up every report.",
     "points": {
       "reports": {
         "title": "Every report in one place",
@@ -468,7 +468,7 @@
       }
     },
     "country": "Federal Democratic Republic of Ethiopia",
-    "brandTitle": "Complaints:",
+    "brandTitle": "Tips:",
     "brandStaff": "Staff"
   },
   "password": {
@@ -506,7 +506,7 @@
     "title": "Reports",
     "department": "Department",
     "officer": "Assigned to",
-    "filtered": "Counts for complaints matching these filters.",
+    "filtered": "Counts for tips matching these filters.",
     "filteredBy": "Filtered by {{filters}}",
     "period": "Period",
     "thisMonth": "This month",
@@ -517,7 +517,7 @@
     "to": "To",
     "badRange": "The “To” date must be on or after the “From” date.",
     "pickDates": "Choose both dates to see the report.",
-    "heading": "Complaints received {{from}} to {{to}}",
+    "heading": "Tips received {{from}} to {{to}}",
     "received": "Received",
     "open": "Still open",
     "resolved": "Resolved or closed",
@@ -550,7 +550,7 @@
     "custom": "Custom dates",
     "periodLine": "{{from}} – {{to}} · figures as of {{time}}",
     "countsHint": "Open, resolved and rejected count the cases received in the period, as they stand now.",
-    "split": "{{complaints}} complaints · {{tips}} tip-offs",
+    "split": "{{tips}} tips · {{complaints}} earlier reports",
     "alsoCounted": "Also in this period: {{anonymous}} anonymous, {{sensitive}} in sensitive categories."
   },
   "committee": {
@@ -590,7 +590,7 @@
     "waitingFor": "Still waiting for: {{names}}",
     "withConditions": "Agree with conditions: {{names}}",
     "disagrees": "Disagree: {{names}}",
-    "complaintCommittee": "Complaint committee"
+    "complaintCommittee": "Tip committee"
   },
   "caseActions": {
     "submit_for_decision": {
@@ -609,9 +609,9 @@
     "summary": "Findings and action taken",
     "summaryHint": "Internal: what you found and what was done.",
     "summaryError": "Write what was found and what was done",
-    "response": "Response to the complainant",
-    "responseHint": "The complainant sees this when they track their complaint. Do not name the reporter or witnesses.",
-    "responseError": "Write the response the complainant will see",
+    "response": "Response to the reporter",
+    "responseHint": "The reporter sees this when they track their tip. Do not name the reporter or witnesses.",
+    "responseError": "Write the response the reporter will see",
     "reassign": "Reassign",
     "reassignReason": "Reason for reassigning",
     "conflict": "Someone else changed this case while you were working on it. Close this window and check the case again.",
@@ -633,25 +633,25 @@
     "start": {
       "label": "Start investigation",
       "title": "Start the investigation",
-      "body": "Shows everyone, including the complainant, that the investigation has begun.",
+      "body": "Shows everyone, including the reporter, that the investigation has begun.",
       "confirm": "Start investigation",
       "done": "Investigation started"
     },
     "await_info": {
-      "label": "Ask the complainant",
-      "title": "Ask the complainant for information",
-      "body": "The investigation and its target date pause until the complainant answers on the tracking page. If they answer, it carries on by itself.",
-      "questionLabel": "What do you need from the complainant?",
-      "questionHint": "The complainant sees this when they track their report, so write it for them. It is the only way to reach anonymous reporters.",
-      "questionError": "Write what you need from the complainant",
+      "label": "Ask the reporter",
+      "title": "Ask the reporter for information",
+      "body": "The investigation and its target date pause until the reporter answers on the tracking page. If they answer, it carries on by itself.",
+      "questionLabel": "What do you need from the reporter?",
+      "questionHint": "The reporter sees this when they track their report, so write it for them. It is the only way to reach anonymous reporters.",
+      "questionError": "Write what you need from the reporter",
       "noteLabel": "What information is needed, and from whom?",
       "confirm": "Send the question",
-      "done": "Question sent; waiting for the complainant"
+      "done": "Question sent; waiting for the reporter"
     },
     "resume": {
       "label": "Resume investigation",
       "title": "Resume the investigation",
-      "body": "Carry on without waiting for the complainant’s answer.",
+      "body": "Carry on without waiting for the reporter’s answer.",
       "confirm": "Resume",
       "done": "Investigation resumed"
     },
@@ -665,7 +665,7 @@
     "approve": {
       "label": "Approve resolution",
       "title": "Approve the resolution",
-      "body": "The complainant will see the response below when they track their complaint.",
+      "body": "The reporter will see the response below when they track their tip.",
       "confirm": "Approve",
       "done": "Resolution approved"
     },
@@ -703,21 +703,21 @@
     "resolve": {
       "label": "Mark resolved",
       "title": "Mark the case resolved",
-      "body": "Do this once the decision has been carried out. The complainant will then see the response when they track their complaint.",
-      "referBody": "Do this once the case has been handed over. The case will show as referred, and the complainant will see the response when they track their complaint.",
+      "body": "Do this once the decision has been carried out. The reporter will then see the response when they track their tip.",
+      "referBody": "Do this once the case has been handed over. The case will show as referred, and the reporter will see the response when they track their tip.",
       "confirm": "Mark resolved",
       "done": "Case resolved"
     },
     "close": {
       "label": "Close case",
       "title": "Close the case",
-      "body": "Close it only after the complainant has been told the outcome. Only reopening can change it afterwards.",
+      "body": "Close it only after the reporter has been told the outcome. Only reopening can change it afterwards.",
       "confirm": "Close case",
       "done": "Closed"
     },
     "reject": {
       "label": "Reject",
-      "title": "Reject this complaint",
+      "title": "Reject this tip",
       "body": "Use this when it is not something the Ministry can handle.",
       "noteLabel": "Why is it rejected?",
       "confirm": "Reject",
@@ -743,54 +743,54 @@
     "uphold_appeal": {
       "label": "Keep the outcome",
       "title": "Keep the original outcome",
-      "body": "The case is closed again. Write why the outcome stands; the complainant sees this answer. To look at the case again instead, reopen it.",
+      "body": "The case is closed again. Write why the outcome stands; the reporter sees this answer. To look at the case again instead, reopen it.",
       "confirm": "Keep the outcome",
       "done": "Outcome kept and case closed",
       "responseLabel": "Answer to the appeal",
-      "responseHint": "Shown to the complainant on the tracking page.",
-      "responseError": "Write the answer the complainant will see"
+      "responseHint": "Shown to the reporter on the tracking page.",
+      "responseError": "Write the answer the reporter will see"
     }
   },
   "dashboard": {
     "title": "Dashboard",
     "updatedAt": "Hello {{name}}. Figures as of {{time}}.",
-    "open": "Open complaints",
-    "openLink": "Go to the complaints list",
+    "open": "Open tips",
+    "openLink": "Go to the tips list",
     "today": "Received today",
     "last7": "Last 7 days",
-    "all": "All complaints",
+    "all": "All tips",
     "anonymous": "Anonymous",
     "percentOfAll": "{{percent}}% of all",
-    "trendTitle": "Complaints received per day",
-    "trendSummary_one": "{{count, number}} complaint in the last {{days}} days",
-    "trendSummary_other": "{{count, number}} complaints in the last {{days}} days",
-    "trendAria_one": "Column chart: {{count, number}} complaint received in the last {{days}} days. The same figures are in the table below.",
-    "trendAria_other": "Column chart: {{count, number}} complaints received in the last {{days}} days. The same figures are in the table below.",
-    "complaintsCount_one": "{{count, number}} complaint",
-    "complaintsCount_other": "{{count, number}} complaints",
+    "trendTitle": "Tips received per day",
+    "trendSummary_one": "{{count, number}} tip in the last {{days}} days",
+    "trendSummary_other": "{{count, number}} tips in the last {{days}} days",
+    "trendAria_one": "Column chart: {{count, number}} tip received in the last {{days}} days. The same figures are in the table below.",
+    "trendAria_other": "Column chart: {{count, number}} tips received in the last {{days}} days. The same figures are in the table below.",
+    "complaintsCount_one": "{{count, number}} tip",
+    "complaintsCount_other": "{{count, number}} tips",
     "showTable": "Show the figures as a table",
     "day": "Day",
     "received": "Received",
     "byStatus": "By status",
     "byChannel": "By channel",
-    "none": "No complaints yet.",
-    "byTipType": "By complaint category",
+    "none": "No tips yet.",
+    "byTipType": "By tip category",
     "otherOnly": "Other (described by the reporter)",
     "byWorkUnit": "By department",
     "from": "Received from",
     "to": "Received to",
-    "filtered": "Figures for complaints matching these filters.",
+    "filtered": "Figures for tips matching these filters.",
     "overdue": "Overdue",
     "overdueNote": "Open cases past their target date",
     "escalated": "Escalated",
     "escalatedNote": "Overdue cases raised to managers",
     "closed": "No longer open",
     "closedNote": "Resolved, referred, closed, rejected, duplicate or withdrawn",
-    "ofTotal_one": "of {{count}} complaint received",
-    "ofTotal_other": "of {{count}} complaints received",
+    "ofTotal_one": "of {{count}} tip received",
+    "ofTotal_other": "of {{count}} tips received",
     "byPriority": "Open cases by priority",
     "notRegistered": "Not registered yet",
-    "byKind": "Complaints and tips",
+    "byKind": "Tips and earlier reports",
     "receivedNote": "{{today}} today · {{week}} in the last 7 days",
     "attentionTitle": "Cases needing attention",
     "attentionLead": "Appeals, SLA exceptions and upcoming deadlines",
@@ -798,11 +798,11 @@
     "attentionAll_other": "View all {{count}} overdue cases",
     "attentionNone": "Nothing is overdue or under appeal.",
     "appealed": "Under appeal",
-    "appealedNote": "Outcomes the complainant disagreed with",
+    "appealedNote": "Outcomes the reporter disagreed with",
     "appealsAll_one": "View the appeal",
     "appealsAll_other": "View all {{count}} appeals",
     "appealTag": "Appeal",
-    "overviewTitle": "Complaint overview",
+    "overviewTitle": "Tip overview",
     "overviewLead": "Monitor intake, SLA performance and the cases that need your attention.",
     "asOf": "Figures as of {{time}}.",
     "periodAll": "All time",
@@ -823,8 +823,8 @@
     "slaNote_other": "{{met}} of {{count}} finished cases met their target date",
     "slaNone": "No finished cases with a target date yet",
     "monthlyTitle": "Intake and closure trend",
-    "monthlyLead": "Monthly complaint counts · {{month}} is month to date.",
-    "monthlyAria": "Line chart of complaints received and closed per month. The same figures are in the table below.",
+    "monthlyLead": "Monthly tip counts · {{month}} is month to date.",
+    "monthlyAria": "Line chart of tips received and closed per month. The same figures are in the table below.",
     "legendReceived": "Received",
     "legendClosed": "Closed",
     "month": "Month",
@@ -840,9 +840,9 @@
     "SMS": "SMS"
   },
   "complaints": {
-    "title": "Complaints",
+    "title": "Tips",
     "queueTitle": "Case queue",
-    "queueLead": "Review, assign and monitor complaints from the web and SMS.",
+    "queueLead": "Review, assign and monitor tips from the web and SMS.",
     "export": "Export cases",
     "slaTarget": "SLA target",
     "open": "Open",
@@ -851,15 +851,15 @@
     "lead": "All reports, newest first. Search by reference number, or by words in the description or the names of the people involved.",
     "search": "Search",
     "searchPlaceholder": "Reference number, words, or the reporter’s name or phone",
-    "leadCaseOfficer": "The complaints you lead or sit on the committee of. Only the people handling them and the team leads can see them.",
-    "leadCommittee": "The complaints whose committee you sit on. You can add notes and files to them.",
+    "leadCaseOfficer": "The tips you lead or sit on the committee of. Only the people handling them and the team leads can see them.",
+    "leadCommittee": "The tips whose committee you sit on. You can add notes and files to them.",
     "assignedTo": "Assigned to",
     "assignedToMe": "Me (lead or committee)",
     "notAssigned": "Not assigned",
     "status": "Status",
     "channel": "Channel",
     "all": "All",
-    "noneFound": "No complaints match your search.",
+    "noneFound": "No tips match your search.",
     "showing_one": "Showing {{from}}–{{to}} of {{total}} case",
     "showing_other": "Showing {{from}}–{{to}} of {{total}} cases",
     "reference": "Reference",
@@ -867,8 +867,8 @@
     "received": "Received",
     "sensitive": "Sensitive",
     "anonymous": "Anonymous",
-    "backToList": "Back to complaints",
-    "tipType": "Complaint category",
+    "backToList": "Back to tips",
+    "tipType": "Tip category",
     "workUnit": "Department",
     "receivedFrom": "Received from",
     "receivedTo": "Received to",
@@ -896,10 +896,10 @@
     "showAllHistory": "Show all {{count}} steps",
     "earlierProposalLead": "This was proposed before the case was sent back or reopened. It is not the current outcome; the officer will propose a new resolution.",
     "findings": "Findings and action taken (internal)",
-    "response": "Response to the complainant",
+    "response": "Response to the reporter",
     "notes": "Internal notes",
     "findingNotes": "Finding notes",
-    "notesLead": "Only staff see these. The complainant never does.",
+    "notesLead": "Only staff see these. The reporter never does.",
     "noNotes": "No notes yet.",
     "addNote": "Add a note",
     "addFindingNote": "Add a finding note",
@@ -907,9 +907,9 @@
     "attachmentLabel": "Label for {{name}}",
     "saveNote": "Save note",
     "noteSaved": "Note saved",
-    "identityHidden": "Your role does not show who reported this complaint.",
+    "identityHidden": "Your role does not show who reported this tip.",
     "description": "What happened",
-    "wrongdoing": "The complaint",
+    "wrongdoing": "The tip",
     "workUnit": "Where it happened",
     "occurredOn": "When it happened",
     "incidentStatus": "Stopped or still going on",
@@ -939,7 +939,7 @@
     "viewAudited": "Opening a report is recorded in the audit log.",
     "history": "History",
     "formTab": "Form",
-    "detailTabs": "Complaint detail information",
+    "detailTabs": "Tip detail information",
     "evidenceTitle": "Evidence and witnesses",
     "fileAddedBy": "Added by {{name}} on {{date}}",
     "fileFromReporter": "Sent by the reporter",
@@ -950,7 +950,7 @@
     "updateCaseOfficerInformation": "Update investigation information",
     "caseOfficerInformationSaved": "Investigation information saved",
     "saveCaseOfficerInformationConfirm": "Save the investigation information you entered?",
-    "saveCaseOfficerInformationSubmitConfirm": "Save the investigation information and submit this complaint for final decision?",
+    "saveCaseOfficerInformationSubmitConfirm": "Save the investigation information and submit this tip for final decision?",
     "saveAndSubmitCaseOfficerInformation": "Save and submit",
     "saveNotesAndFilesConfirm": "Save the finding notes, recommendation and files you entered?",
     "addFilesHint": "Interview records, photos or documents. {{types}}; up to {{max}} files of {{mb}} MB each. Only staff see them.",
@@ -958,12 +958,12 @@
     "filesAdded_one": "File added",
     "filesAdded_other": "{{count}} files added",
     "chooseFiles": "Choose at least one file",
-    "waitingFor": "Waiting for the complainant",
-    "replies": "Answers from the complainant",
+    "waitingFor": "Waiting for the reporter",
+    "replies": "Answers from the reporter",
     "question": "We asked",
     "answer": "They answered",
     "escalated": "Escalated {{date}}: past its target date",
-    "feedback": "Complainant’s rating",
+    "feedback": "Reporter’s rating",
     "feedbackRating": "{{rating}} out of 5: {{label}}",
     "notAnswered": "Not answered",
     "receivedLine": "Received {{date}} · {{channel}}",
@@ -986,18 +986,18 @@
       "ASSIGNED": "Waiting for the officer to start the investigation.",
       "REOPENED": "Reopened: waiting for the officer to take it up again.",
       "UNDER_INVESTIGATION": "The officer is investigating.",
-      "AWAITING_INFORMATION": "Waiting for the complainant to answer.",
+      "AWAITING_INFORMATION": "Waiting for the reporter to answer.",
       "RESOLUTION_PROPOSED": "Waiting for a team lead to review the proposed resolution.",
       "AWAITING_DECISION": "Waiting for the senior managers' decision.",
       "DECISION_MADE": "Decided: waiting for a team lead to carry out the decision.",
       "ESCALATED": "Escalated: waiting for a team lead.",
-      "APPEALED": "The complainant appealed: waiting for a team lead to answer.",
+      "APPEALED": "The reporter appealed: waiting for a team lead to answer.",
       "RESOLVED": "This case is finished.",
       "CLOSED": "This case is finished.",
       "REFERRED": "This case was referred to another body.",
       "REJECTED": "This case was rejected.",
       "DUPLICATE": "This case was marked as a duplicate.",
-      "WITHDRAWN": "The complainant withdrew this case."
+      "WITHDRAWN": "The reporter withdrew this case."
     }
   },
   "actorTypes": {
@@ -1007,24 +1007,24 @@
   },
   "auditActions": {
     "complaint": {
-      "submitted": "Complaint submitted",
-      "viewed": "Complaint opened",
+      "submitted": "Tip submitted",
+      "viewed": "Tip opened",
       "tracking_locked": "Tracking paused after wrong codes",
       "attachment_downloaded": "Evidence file downloaded",
-      "assigned": "Complaint assigned",
-      "status_changed": "Complaint status changed",
+      "assigned": "Tip assigned",
+      "status_changed": "Tip status changed",
       "note_added": "Internal note added",
       "recommendation_updated": "Decision recommendation updated",
       "attachment_added": "Investigation file added",
       "priority_changed": "Priority changed",
-      "reply_received": "Complainant answered a request for information",
+      "reply_received": "Reporter answered a request for information",
       "opinion_given": "Committee member gave an opinion",
       "decision_response_recorded": "Paper decision recorded",
       "due_soon": "Target date close: officer warned",
       "escalated": "Past target date: escalated",
-      "feedback_given": "Complainant rated the handling",
+      "feedback_given": "Reporter rated the handling",
       "tracking_code_reissued": "New tracking code given",
-      "appealed": "Complainant appealed the outcome"
+      "appealed": "Reporter appealed the outcome"
     },
     "auth": {
       "login_succeeded": "Signed in",
@@ -1062,7 +1062,7 @@
     }
   },
   "auditGroups": {
-    "complaint": "Complaints",
+    "complaint": "Tips",
     "auth": "Sign-in and passwords",
     "user": "Users",
     "category": "Categories",
@@ -1074,7 +1074,7 @@
   },
   "audit": {
     "title": "Audit log",
-    "lead": "Every sign-in, complaint, view and change, newest first. Entries can never be edited or deleted.",
+    "lead": "Every sign-in, tip, view and change, newest first. Entries can never be edited or deleted.",
     "what": "Activity",
     "allActivity": "All activity",
     "who": "Who",
@@ -1104,7 +1104,7 @@
   },
   "users": {
     "title": "Users and roles",
-    "lead": "Staff who can sign in. Complainants do not need an account.",
+    "lead": "Staff who can sign in. Reporters do not need an account.",
     "add": "Add user",
     "addTitle": "Add a user",
     "editTitle": "Change user",
@@ -1169,16 +1169,16 @@
     "noneFound": "No users match your search."
   },
   "categories": {
-    "title": "Complaint categories",
-    "lead": "The complaint categories people choose from on the complaint form. A report can name several.",
-    "howItWorks": "Hiding a category removes it from the form; reports that already name it keep it. Sensitive categories are marked for restricted handling. Categories from the old complaint form are kept, hidden, for the reports filed under them.",
+    "title": "Tip categories",
+    "lead": "The tip categories people choose from on the tip form. A report can name several.",
+    "howItWorks": "Hiding a category removes it from the form; reports that already name it keep it. Sensitive categories are marked for restricted handling. Categories from the old tip form are kept, hidden, for the reports filed under them.",
     "addTop": "Add a category",
-    "addTopTitle": "Add a complaint category",
+    "addTopTitle": "Add a tip category",
     "addSub": "Add subcategory",
     "addSubTitle": "Add a subcategory",
     "add": "Add",
     "edit": "Change",
-    "editTitle": "Change complaint category",
+    "editTitle": "Change tip category",
     "save": "Save changes",
     "hide": "Hide",
     "show": "Show",
@@ -1203,8 +1203,8 @@
     "orderError": "Enter a whole number from 0 to 10000",
     "added": "{{name}} added",
     "saved": "Changes to {{name}} saved",
-    "hiddenDone": "{{name}} is hidden from the complaint form",
-    "shownDone": "{{name}} is shown on the complaint form",
+    "hiddenDone": "{{name}} is hidden from the tip form",
+    "shownDone": "{{name}} is shown on the tip form",
     "search": "Search",
     "searchPlaceholder": "Name or code",
     "sensitive": "Sensitive",
@@ -1213,7 +1213,7 @@
     "noneFound": "No categories match your search.",
     "kind": "Which form lists it?",
     "kindOption": {
-      "COMPLAINT": "The complaint form (complaint types)",
+      "COMPLAINT": "The earlier report form (no longer used)",
       "TIP": "The whistleblower form (kinds of wrongdoing)"
     }
   },
@@ -1225,8 +1225,8 @@
       "body": "Add team leads, officers and administrators, change roles, disable accounts and reset passwords."
     },
     "categories": {
-      "title": "Complaint categories",
-      "body": "The complaint categories reporters choose from (question 1), their Amharic names and which are sensitive."
+      "title": "Tip categories",
+      "body": "The tip categories reporters choose from (question 1), their Amharic names and which are sensitive."
     },
     "plannedTitle": "Coming next",
     "planned": {
@@ -1236,11 +1236,11 @@
       },
       "templates": {
         "title": "Notification templates",
-        "body": "SMS and in-system messages sent to complainants and staff."
+        "body": "SMS and in-system messages sent to reporters and staff."
       },
       "routing": {
         "title": "Routing rules",
-        "body": "Which unit or officer receives a complaint, by category, region or workload."
+        "body": "Which unit or officer receives a tip, by category, region or workload."
       }
     },
     "workUnits": {
@@ -1278,13 +1278,13 @@
     "rows": {
       "received": {
         "TIP": "Tips received",
-        "COMPLAINT": "Complaints received",
+        "COMPLAINT": "Earlier reports received",
         "STATUS": "Status checks",
         "HELP": "Other messages (sent the help text)",
         "IGNORED": "Ignored (repeats or too many from one number)"
       },
       "replies": "Replies sent",
-      "updates": "Case updates sent to complainants",
+      "updates": "Case updates sent to reporters",
       "delivered": "Delivered",
       "failed": "Not delivered",
       "pending": "Delivery not yet confirmed",
@@ -1327,7 +1327,7 @@
   "workUnits": {
     "title": "Organisation structure",
     "lead": "The Ministry’s directorates, departments, regions, branches and units, arranged under each other.",
-    "howItWorks": "Each unit has a level and can sit under another unit. Hiding a unit removes it from the complaint form and lists; reports and staff that already name it keep it. A unit with units below it can only be hidden once those are hidden or moved.",
+    "howItWorks": "Each unit has a level and can sit under another unit. Hiding a unit removes it from the tip form and lists; reports and staff that already name it keep it. A unit with units below it can only be hidden once those are hidden or moved.",
     "addTop": "Add a unit",
     "addTopTitle": "Add a unit",
     "addBelow": "Add below",
@@ -1403,7 +1403,7 @@
   },
   "serviceLevels": {
     "title": "Service levels",
-    "lead": "Target times for resolving complaints (BRD section 11). Counted in working days: Saturdays, Sundays and the holidays below do not count.",
+    "lead": "Target times for resolving tips (BRD section 11). Counted in working days: Saturdays, Sundays and the holidays below do not count.",
     "targetsTitle": "Target resolution time",
     "targetsLead": "Changes apply to cases registered, reopened or given a new priority afterwards. Cases already running keep their date.",
     "daysFor": "{{priority}}: working days to resolve",
@@ -1428,9 +1428,9 @@
     "title": "Senior management decision",
     "outcome": "Decision",
     "UPHELD": "Upheld",
-    "UPHELD_hint": "The complaint is substantiated and action will be taken.",
+    "UPHELD_hint": "The tip is substantiated and action will be taken.",
     "NOT_UPHELD": "Not upheld",
-    "NOT_UPHELD_hint": "The complaint is not substantiated; no action against anyone.",
+    "NOT_UPHELD_hint": "The tip is not substantiated; no action against anyone.",
     "outcomeError": "Choose the decision",
     "actions": "Actions to take",
     "actionsHint": "Select all that apply.",
@@ -1443,7 +1443,7 @@
     "referredToHint": "The body that will take the case on.",
     "referredToError": "Say who the case is referred to",
     "reasonError": "Give the reason for the decision",
-    "responseHint": "You can reword the officer’s draft. The complainant sees this once the case is resolved.",
+    "responseHint": "You can reword the officer’s draft. The reporter sees this once the case is resolved.",
     "decidedBy": "Decided by {{name}} on {{date}}",
     "reason": "Reason",
     "proposal": "Officer’s proposal"
@@ -1457,7 +1457,7 @@
     "failed": "Notifications could not be loaded.",
     "unread": "unread",
     "kind": {
-      "NEW_COMPLAINT": "New complaint {{ref}} was submitted",
+      "NEW_COMPLAINT": "New tip {{ref}} was submitted",
       "ASSIGNED": "{{ref}} was assigned to you",
       "RESOLUTION_PROPOSED": "A resolution was proposed on {{ref}}",
       "RESOLUTION_APPROVED": "{{ref}}, which you investigated, was resolved",
@@ -1468,14 +1468,14 @@
       "MORE_INVESTIGATION": "The senior managers asked for more investigation on {{ref}}",
       "DUE_SOON": "{{ref}} is close to its target date",
       "OVERDUE": "{{ref}} is past its target date",
-      "INFO_RECEIVED": "The complainant answered on {{ref}}",
+      "INFO_RECEIVED": "The reporter answered on {{ref}}",
       "COMMITTEE_ADDED": "You were added to the committee on {{ref}}",
       "OPINION_GIVEN": "A committee member gave their opinion on {{ref}}",
-      "APPEAL_RECEIVED": "The complainant appealed the outcome of {{ref}}",
+      "APPEAL_RECEIVED": "The reporter appealed the outcome of {{ref}}",
       "CASE_ASSIGNED": "{{ref}} was assigned for investigation"
     },
     "openCase": "Open case",
-    "desktopTitle": "Complaints",
+    "desktopTitle": "Tips",
     "desktopLead": "Get an alert on this computer when you are in another tab.",
     "desktopEnable": "Turn on"
   },
@@ -1492,7 +1492,7 @@
     "permissions": {
       "VIEW_DASHBOARD": {
         "title": "View the dashboard",
-        "body": "Complaint counts and charts. Without it, people start on the complaints list."
+        "body": "Tip counts and charts. Without it, people start on the tips list."
       },
       "VIEW_REPORTS": {
         "title": "View and export reports",
@@ -1568,11 +1568,11 @@
     "decisionActions": "Actions decided",
     "referred": "Referred to another body",
     "noteWritten": "Reason or note written",
-    "messageToComplainant": "Message to the complainant written",
+    "messageToComplainant": "Message to the reporter written",
     "findingsWritten": "Findings written",
     "referenceNumber": "Reference number",
     "channel": "Received by",
-    "tipTypes": "Complaint type",
+    "tipTypes": "Tip type",
     "otherTipType": "Other type described",
     "workUnit": "Where it happened",
     "sensitive": "Sensitive",
@@ -1615,11 +1615,11 @@
     "wrong_password": "Wrong password"
   },
   "kinds": {
-    "COMPLAINT": "Complaint",
+    "COMPLAINT": "Earlier report",
     "TIP": "Tip-off"
   },
   "kindsPlural": {
-    "COMPLAINT": "Complaints",
+    "COMPLAINT": "Earlier reports",
     "TIP": "Tip-offs"
   },
   "sla": {

@@ -253,7 +253,7 @@ describe('complaints inbox', () => {
       'href',
       `/api/staff/complaints/${complaint.id}/attachments/att-1`,
     );
-    expect(screen.getByText('Complaint submitted')).toBeInTheDocument();
+    expect(screen.getByText('Tip submitted')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Classify' }));
     expect(
       await screen.findByRole('dialog', { name: 'Classify this report' }),

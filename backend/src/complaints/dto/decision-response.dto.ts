@@ -5,7 +5,7 @@ import { trimOrUndefined } from '../../common/paging.js';
 
 export class DecisionResponseDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('all', { message: 'Choose a complaint' })
+  @IsUUID('all', { message: 'Choose a tip' })
   complaintId: string;
 
   @ApiProperty({ maxLength: 10000 })

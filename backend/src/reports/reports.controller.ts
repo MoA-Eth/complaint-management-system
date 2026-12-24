@@ -102,7 +102,7 @@ export class ReportsController {
     // Both dates passed validation as YYYY-MM-DD, so the name needs no escaping.
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="complaints-summary-${query.from}-to-${query.to}.${format}"`,
+      `attachment; filename="tips-summary-${query.from}-to-${query.to}.${format}"`,
     );
     return report;
   }
