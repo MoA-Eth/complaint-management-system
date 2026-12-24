@@ -1,0 +1,23 @@
+# QA staging copy, on the same server as production: the same images, with its own database,
+# uploaded files and containers, on port 8443. It has its own .env with no SMS and no email
+# settings, so it never takes real SMS reports or emails real staff.
+#
+# Set up once in ~/cms-staging (see docs/deployment/staging.md); Jenkins then updates it after
+# each production deploy:
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --no-build
+services:
+  db:
+    container_name: cms-staging-db
+
+  backend:
+    container_name: cms-staging-backend
+    # Production already uses 127.0.0.1:5010; staging needs no port on the host.
+    ports: !reset []
+
+  clamav:
+    container_name: cms-staging-clamav
+
+  nginx:
+    container_name: cms-staging-nginx
+    ports: !override
+      - "8443:443"
