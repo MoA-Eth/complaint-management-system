@@ -268,7 +268,7 @@ export function HomePage() {
           <p className="mt-4 max-w-xl text-[1rem] leading-relaxed text-white/95 sm:text-[1.0625rem]">
             {t('home.lead')}
           </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               to="/complaints/new/tip"
               className={`${heroButton} bg-logo-yellow !text-brand-darker shadow-[0_6px_18px_rgba(0,0,0,0.18)] hover:brightness-95`}
@@ -292,28 +292,25 @@ export function HomePage() {
               {t('home.checkMyTip')}
             </Link>
           </div>
-          <ul className="mt-7 grid gap-4 sm:grid-cols-3 sm:gap-0">
-            {TRUST.map((item, index) => (
+          <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3">
+            {TRUST.map((item) => (
               <li
                 key={item.key}
-                className={`flex items-center gap-3 ${index > 0 ? 'sm:border-l sm:border-white/30 sm:pl-4' : ''} sm:pr-4`}
+                className="flex items-center gap-2.5"
               >
-                <span className="text-brand inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/90">
-                  <LineIcon className="size-5" strokeWidth={2.2}>
+                <span className="text-brand inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/90">
+                  <LineIcon className="size-4" strokeWidth={2.4}>
                     {item.icon}
                   </LineIcon>
                 </span>
-                <span className="min-w-0 leading-snug">
-                  <span className="block text-[0.9375rem] font-bold">{t(`home.${item.key}`)}</span>
-                  <span className="block text-[0.8125rem] text-white/90">
-                    {t(`home.${item.key}Body`)}
-                    {item.key === 'trustSms' && (
-                      <>
-                        {' '}
-                        <span className="text-logo-yellow text-[1rem] font-bold">6031</span>
-                      </>
-                    )}
-                  </span>
+                <span className="text-[0.9375rem] font-semibold">
+                  {t(`home.${item.key}`)}
+                  {item.key === 'trustSms' && (
+                    <>
+                      {' '}
+                      <span className="text-logo-yellow font-bold">6031</span>
+                    </>
+                  )}
                 </span>
               </li>
             ))}
