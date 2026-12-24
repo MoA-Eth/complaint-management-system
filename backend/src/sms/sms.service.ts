@@ -92,7 +92,7 @@ export class SmsService {
         });
         // A tip stays anonymous: the message log does not point to it.
         await this.record(request, kind === 'TIP' ? null : report.id);
-        return replies.received(lang, report.referenceNumber, report.trackingCode);
+        return replies.received(lang, report.trackingCode);
       }
       case 'status': {
         await this.record('STATUS');
