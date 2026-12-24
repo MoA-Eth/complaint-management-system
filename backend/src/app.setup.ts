@@ -21,7 +21,7 @@ export function configureApp(app: NestExpressApplication): void {
   const swaggerEnabled = config.get('SWAGGER_ENABLED') ?? config.get('APP_ENV') !== 'prod';
   if (swaggerEnabled) {
     const document = new DocumentBuilder()
-      .setTitle('Complaint Management System API')
+      .setTitle('Tip Reporting System API')
       .setDescription('Complaint collection, routing and tracking (SMS and Web channels)')
       .setVersion(config.get('APP_VERSION'))
       .addCookieAuth(SESSION_COOKIE)

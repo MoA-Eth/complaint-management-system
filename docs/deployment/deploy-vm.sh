@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the Complaint Management System to a Linux VM with Docker, over SSH.
+# Deploys the Tip Reporting System to a Linux VM with Docker, over SSH.
 # Run it from the repository on your own machine (Git Bash on Windows works).
 #
 #   docs/deployment/deploy-vm.sh check  user@host   # look at the VM only; changes nothing

@@ -1,7 +1,7 @@
 {
-  "name": "complaint-management-system-backend",
+  "name": "tip-reporting-system-backend",
   "version": "0.1.0",
-  "description": "Complaint Management System API (NestJS)",
+  "description": "Tip Reporting System API (NestJS)",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

@@ -1,4 +1,4 @@
-// Deploys the Complaint Management System to its server. New commits on main deploy by themselves;
+// Deploys the Tip Reporting System to its server. New commits on main deploy by themselves;
 // a release tag (VERSION) can be deployed by hand. Jenkins builds the images and sends them over SSH;
 // the server only loads them and restarts. See docs/deployment/README.md, "Jenkins".
 pipeline {

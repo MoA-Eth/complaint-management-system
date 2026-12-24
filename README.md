@@ -1,4 +1,4 @@
-# Complaint Management System
+# Tip Reporting System
 
 Collects complaints from the **web portal** and **SMS**, turns each into one case with a reference
 number, routes it to the responsible unit, tracks it against service levels (SLAs), and keeps a full

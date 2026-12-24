@@ -1,4 +1,4 @@
-# Complaint Management System: PostgreSQL, NestJS API and Nginx (SPA + HTTPS).
+# Tip Reporting System: PostgreSQL, NestJS API and Nginx (SPA + HTTPS).
 #
 # Production:
 #   cp .env.example .env      # set POSTGRES_PASSWORD and JWT_SECRET

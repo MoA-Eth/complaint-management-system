@@ -57,12 +57,12 @@ After the first deploy with the script above, Jenkins keeps the server up to dat
 Each deploy builds the images on Jenkins, backs up the database to `~/cms/backups`, sends the images
 over SSH, restarts the app, and checks `/api/health`. The server's `.env`, certificate, data and files stay.
 
-**Set up the job once** (Jenkins → **New Item** → `complaint-management-system-deploy` → **Pipeline**):
+**Set up the job once** (Jenkins → **New Item** → `tip-reporting-system-deploy` → **Pipeline**):
 
 | Field | Value |
 |---|---|
 | Definition | Pipeline script from SCM |
-| SCM | Git, `https://github.com/MoA-Eth/complaint-management-system.git` |
+| SCM | Git, `https://github.com/MoA-Eth/tip-reporting-system.git` |
 | Credentials | A GitHub credential that can read this private repository |
 | Branch Specifier | `*/main` |
 | Script Path | `Jenkinsfile` |

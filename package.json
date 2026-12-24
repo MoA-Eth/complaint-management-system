@@ -1,5 +1,5 @@
 {
-  "name": "complaint-management-system",
+  "name": "tip-reporting-system",
   "version": "0.1.0",
   "description": "Complaint Collection, Routing and Tracking System (SMS and Web channels)",
   "private": true,

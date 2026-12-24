@@ -1,4 +1,4 @@
-// Complaint Management System: Prisma schema.
+// Tip Reporting System: Prisma schema.
 // Models are added per module in separate *.prisma files in this folder.
 
 generator client {
