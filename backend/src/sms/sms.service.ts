@@ -28,9 +28,14 @@ export interface CaseUpdateMessage {
 }
 
 /** How messages went in one period. Counts only: no numbers or text. */
+/** Why an incoming message was not answered. */
+export type SmsIgnoredReason = 'REPEAT' | 'HOURLY_LIMIT';
+
 export interface SmsPeriod {
   days: number;
   received: Record<SmsRequest, number>;
+  /** The ignored messages by reason (older ones, from before reasons were kept, are in neither). */
+  ignored: Record<SmsIgnoredReason, number>;
   replies: number;
   updates: number;
   delivery: { delivered: number; failed: number; pending: number; waiting: number };
@@ -64,9 +69,16 @@ export class SmsService {
     const command = readCommand(text);
     // A status check creates nothing, so asking again soon is answered; it still counts towards
     // the hourly limit.
-    if (this.isRepeatOrTooMany(sender, text, command.type !== 'status')) {
-      await this.record('IGNORED');
-      this.logger.warn('SMS ignored: a repeat, or too many messages from one number');
+    const ignored = this.isRepeatOrTooMany(sender, text, command.type !== 'status');
+    if (ignored) {
+      await this.record('IGNORED', null, ignored);
+      // No number or text in the log: only why, and what kind of message it was.
+      this.logger.warn(
+        { reason: ignored, request: command.type },
+        ignored === 'REPEAT'
+          ? 'SMS ignored: the same text from the same number within 10 minutes'
+          : `SMS ignored: more than ${this.maxPerHour} messages from one number in an hour`,
+      );
       return null;
     }
 
@@ -229,10 +241,15 @@ export class SmsService {
 
   private async period(days: number): Promise<SmsPeriod> {
     const createdAt = { gte: new Date(Date.now() - days * DAY_MS) };
-    const [incoming, outgoing] = await Promise.all([
+    const [incoming, ignoredRows, outgoing] = await Promise.all([
       this.prisma.smsMessage.groupBy({
         by: ['request'],
         where: { direction: 'IN', createdAt },
+        _count: { _all: true },
+      }),
+      this.prisma.smsMessage.groupBy({
+        by: ['ignoredReason'],
+        where: { direction: 'IN', request: 'IGNORED', createdAt },
         _count: { _all: true },
       }),
       this.prisma.smsMessage.groupBy({
@@ -249,9 +266,16 @@ export class SmsService {
       IGNORED: 0,
     };
     for (const row of incoming) if (row.request) received[row.request] += row._count._all;
+    const ignored: Record<SmsIgnoredReason, number> = { REPEAT: 0, HOURLY_LIMIT: 0 };
+    for (const row of ignoredRows) {
+      if (row.ignoredReason === 'REPEAT' || row.ignoredReason === 'HOURLY_LIMIT') {
+        ignored[row.ignoredReason] += row._count._all;
+      }
+    }
     const result: SmsPeriod = {
       days,
       received,
+      ignored,
       replies: 0,
       updates: 0,
       delivery: { delivered: 0, failed: 0, pending: 0, waiting: 0 },
@@ -289,7 +313,12 @@ export class SmsService {
     });
   }
 
-  private isRepeatOrTooMany(sender: string, text: string, checkRepeats = true): boolean {
+  /** Why this message should not be answered, or null to answer it. Records it either way. */
+  private isRepeatOrTooMany(
+    sender: string,
+    text: string,
+    checkRepeats = true,
+  ): SmsIgnoredReason | null {
     const now = Date.now();
     const fingerprint = (value: string) =>
       createHash('sha256').update(this.memoryKey).update(value).digest('base64');
@@ -301,8 +330,12 @@ export class SmsService {
     for (const [key, time] of entry.texts)
       if (now - time >= REPEAT_WINDOW_MS) entry.texts.delete(key);
 
-    const blocked =
-      (checkRepeats && entry.texts.has(what)) || entry.times.length >= this.maxPerHour;
+    const blocked: SmsIgnoredReason | null =
+      entry.times.length >= this.maxPerHour
+        ? 'HOURLY_LIMIT'
+        : checkRepeats && entry.texts.has(what)
+          ? 'REPEAT'
+          : null;
     entry.times.push(now);
     entry.texts.set(what, now);
     this.recent.set(who, entry);
@@ -318,7 +351,13 @@ export class SmsService {
     }
   }
 
-  private async record(request: SmsRequest, complaintId: string | null = null): Promise<void> {
-    await this.prisma.smsMessage.create({ data: { direction: 'IN', request, complaintId } });
+  private async record(
+    request: SmsRequest,
+    complaintId: string | null = null,
+    ignoredReason: SmsIgnoredReason | null = null,
+  ): Promise<void> {
+    await this.prisma.smsMessage.create({
+      data: { direction: 'IN', request, complaintId, ignoredReason },
+    });
   }
 }

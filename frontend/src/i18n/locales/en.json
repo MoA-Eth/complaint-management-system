@@ -1281,7 +1281,11 @@
         "COMPLAINT": "Earlier reports received",
         "STATUS": "Status checks",
         "HELP": "Other messages (sent the help text)",
-        "IGNORED": "Ignored (repeats or too many from one number)"
+        "IGNORED": "Ignored (not answered)"
+      },
+      "ignored": {
+        "REPEAT": "The same text again within 10 minutes",
+        "HOURLY_LIMIT": "Over the hourly limit for one number"
       },
       "replies": "Replies sent",
       "updates": "Case updates sent to reporters",

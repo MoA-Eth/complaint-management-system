@@ -37,6 +37,9 @@ model SmsMessage {
   /// Outgoing only: DELIVRD, UNDELIV, EXPIRED, ... from the delivery report; QUEUED while an
   /// update waits for the link, REFUSED if the SMS centre would not take it.
   deliveryStatus String?       @map("delivery_status") @db.VarChar(16)
+  /// Incoming IGNORED only: REPEAT (same text from the same number within 10 minutes) or
+  /// HOURLY_LIMIT (too many messages from one number in an hour).
+  ignoredReason  String?       @map("ignored_reason") @db.VarChar(16)
   /// Number of SMS parts the message used.
   parts          Int           @default(1)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)

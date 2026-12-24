@@ -1027,6 +1027,8 @@ export type SmsRequest = (typeof SMS_REQUESTS)[number];
 /** How SMS went in one period. Counts only: no numbers or text. */
 export interface SmsPeriod {
   days: number;
+  /** Ignored messages by reason. */
+  ignored: { REPEAT: number; HOURLY_LIMIT: number };
   received: Record<SmsRequest, number>;
   replies: number;
   updates: number;

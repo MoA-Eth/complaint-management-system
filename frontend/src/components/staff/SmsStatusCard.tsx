@@ -7,6 +7,8 @@ import { Tag, tdClass, thClass } from './controls';
 /** Rows of the counts table: what each period's number is. */
 type RowKey =
   | `received.${(typeof SMS_REQUESTS)[number]}`
+  | 'ignored.REPEAT'
+  | 'ignored.HOURLY_LIMIT'
   | 'replies'
   | 'updates'
   | 'delivered'
@@ -14,11 +16,14 @@ type RowKey =
   | 'pending'
   | 'waiting';
 
-const ROWS: { key: RowKey; value: (period: SmsPeriod) => number }[] = [
+const ROWS: { key: RowKey; value: (period: SmsPeriod) => number; sub?: boolean }[] = [
   ...SMS_REQUESTS.map((request) => ({
     key: `received.${request}` as const,
     value: (period: SmsPeriod) => period.received[request],
   })),
+  // Under "Ignored": why it was not answered.
+  { key: 'ignored.REPEAT', value: (period) => period.ignored.REPEAT, sub: true },
+  { key: 'ignored.HOURLY_LIMIT', value: (period) => period.ignored.HOURLY_LIMIT, sub: true },
   { key: 'replies', value: (period) => period.replies },
   { key: 'updates', value: (period) => period.updates },
   { key: 'delivered', value: (period) => period.delivery.delivered },
@@ -101,7 +106,10 @@ export function SmsStatusCard() {
             <tbody>
               {ROWS.map((row) => (
                 <tr key={row.key}>
-                  <th className={`${tdClass} text-left font-normal`} scope="row">
+                  <th
+                    className={`${tdClass} text-left font-normal ${row.sub ? 'text-ink-muted pl-8' : ''}`}
+                    scope="row"
+                  >
                     {t(`sms.rows.${row.key}`)}
                   </th>
                   {data.periods.map((period) => (
