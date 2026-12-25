@@ -369,7 +369,7 @@
     "accountMenu": "Account: {{name}}",
     "subPages": "{{name}} pages",
     "serviceLevels": "Service levels",
-    "roles": "Roles and permissions"
+    "roles": "Permissions"
   },
   "decisionResponse": {
     "title": "Record paper decision",
@@ -1281,7 +1281,7 @@
       "body": "How many working days each priority allows, and the public holidays that do not count."
     },
     "roles": {
-      "title": "Roles and permissions",
+      "title": "Permissions",
       "body": "What each role may see and do: dashboard, reports, audit log, every case or only their own, the reporter’s identity, notes and committees."
     }
   },
@@ -1513,7 +1513,7 @@
     "desktopEnable": "Turn on"
   },
   "rolePermissions": {
-    "title": "Roles and permissions",
+    "title": "Permissions",
     "lead": "Choose what each role may see and do. Changes apply to everyone with that role on their next click, and are recorded in the audit log.",
     "caption": "Permissions for each role",
     "permission": "Permission",
