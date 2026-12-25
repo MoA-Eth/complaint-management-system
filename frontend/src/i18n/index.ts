@@ -44,9 +44,9 @@ export const isLanguage = (value: unknown): value is Language =>
 export function storedLanguage(): Language {
   try {
     const value = globalThis.localStorage?.getItem(STORAGE_KEY);
-    return isLanguage(value) ? value : 'en';
+    return isLanguage(value) ? value : 'am';
   } catch {
-    return 'en';
+    return 'am';
   }
 }
 

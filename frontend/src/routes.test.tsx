@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 import { ME_KEY } from '@/api/keys';
 import { mockApi, ok, teamLead, renderRoute, requestedUrls, signedOut } from '@/test/render';
+import i18n from '@/i18n';
 
 describe('routes', () => {
   it('shows the public start page at /', () => {
@@ -10,17 +11,17 @@ describe('routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Report a Tip to the Ministry',
+        name: 'ለሚኒስቴሩ ጥቆማ ይስጡ',
       }),
     ).toBeInTheDocument();
     // The public header and footer link straight to the tip-off form.
-    for (const [name, href] of [['Submit a Tip', '/complaints/new/tip']] as const) {
+    for (const [name, href] of [['ዝርዝር ጥቆማ ይስጡ', '/complaints/new/tip']] as const) {
       const links = screen.getAllByRole('link', { name });
       expect(links.length).toBeGreaterThan(0);
       for (const link of links) expect(link).toHaveAttribute('href', href);
     }
     const trackLinks = screen.getAllByRole('link', {
-      name: /Check Status|Check My Tip/,
+      name: /Check Status|Check My Tip|ሁኔታ ይመልከቱ|ጥቆማዬን ልከታተል/,
     });
     expect(trackLinks.length).toBeGreaterThan(0);
     for (const link of trackLinks) expect(link).toHaveAttribute('href', '/complaints/track');
@@ -30,7 +31,7 @@ describe('routes', () => {
     // The page loads the public list of complaint categories, but never asks who is signed in.
     const api = mockApi({ 'GET /api/public/categories': ok([]) });
     renderRoute('/');
-    const staffLinks = screen.getAllByRole('link', { name: 'Sign in' });
+    const staffLinks = screen.getAllByRole('link', { name: 'ይግቡ' });
     expect(staffLinks).toHaveLength(1);
     for (const link of staffLinks) expect(link).toHaveAttribute('href', '/login');
     expect(requestedUrls(api).filter((url) => url.startsWith('/api/auth'))).toEqual([]);
@@ -38,7 +39,7 @@ describe('routes', () => {
 
   it('links signed-in staff straight to their workspace', () => {
     renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, teamLead));
-    expect(screen.getByRole('link', { name: 'Staff workspace' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'የሠራተኞች መሥሪያ' })).toHaveAttribute(
       'href',
       '/dashboard',
     );
@@ -54,10 +55,12 @@ describe('routes', () => {
     );
   });
 
-  it('shows not found, inside the portal layout, for unknown paths', () => {
+  it('shows not found, inside the portal layout, for unknown paths', async () => {
+    localStorage.setItem('cms.language', 'am');
+    await i18n.changeLanguage('am');
     renderRoute('/nowhere');
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'ገጹ አልተገኘም' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ወደ ዋናው ይዘት ይለፉ' })).toBeInTheDocument();
   });
 
   it('shows an error page instead of a blank screen when a page crashes', () => {
@@ -70,7 +73,7 @@ describe('routes', () => {
     ]);
     render(<RouterProvider router={router} />);
     expect(
-      screen.getByRole('heading', { name: 'Sorry, there is a problem with the service' }),
+      screen.getByRole('heading', { name: 'ይቅርታ፣ አገልግሎቱ ላይ ችግር አለ' }),
     ).toBeInTheDocument();
   });
 });
