@@ -28,6 +28,10 @@ export const LOGIN_LOCK_MINUTES = 15;
 
 /** lastSeenAt is written at most this often, not on every request. */
 const TOUCH_INTERVAL_MS = 60_000;
+/** Sessions that never time out (SESSION_NO_EXPIRY_EMAILS) last this long from their last use. */
+const NO_EXPIRY_MS = 365 * 24 * 3_600_000;
+/** Such a session is pushed ahead again once it has less than this left. */
+const NO_EXPIRY_RENEW_MS = 30 * 24 * 3_600_000;
 
 export interface StaffUserView {
   id: string;
@@ -64,6 +68,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly idleMs: number;
   private readonly maxMs: number;
+  private readonly noExpiry: Set<string>;
   private readonly maxAttempts: number;
   private readonly lockMs: number;
   /** Shortest password allowed; the web app shows it in the password hint. */
@@ -77,6 +82,7 @@ export class AuthService {
   ) {
     this.idleMs = config.get('SESSION_IDLE_MINUTES') * 60_000;
     this.maxMs = config.get('SESSION_MAX_HOURS') * 3_600_000;
+    this.noExpiry = new Set(config.get('SESSION_NO_EXPIRY_EMAILS'));
     this.maxAttempts = config.get('LOGIN_MAX_ATTEMPTS');
     this.lockMs = config.get('LOGIN_LOCK_MINUTES') * 60_000;
     this.passwordMinLength = config.get('PASSWORD_MIN_LENGTH');
@@ -146,7 +152,9 @@ export class AuthService {
     }
 
     const token = generateSessionToken();
-    const expiresAt = new Date(now.getTime() + this.maxMs);
+    const expiresAt = new Date(
+      now.getTime() + (this.noExpiry.has(user.email.toLowerCase()) ? NO_EXPIRY_MS : this.maxMs),
+    );
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.staffSession.deleteMany({ where: { userId: user.id, expiresAt: { lte: now } } });
       await tx.staffSession.create({
@@ -202,10 +210,25 @@ export class AuthService {
     if (!session) return null;
 
     const now = Date.now();
-    const idleExpired = session.lastSeenAt.getTime() + this.idleMs <= now;
-    if (session.expiresAt.getTime() <= now || idleExpired || !session.user.isActive) {
+    const neverExpires = this.noExpiry.has(session.user.email.toLowerCase());
+    const idleExpired = !neverExpires && session.lastSeenAt.getTime() + this.idleMs <= now;
+    const timedOut = !neverExpires && session.expiresAt.getTime() <= now;
+    if (timedOut || idleExpired || !session.user.isActive) {
       await this.prisma.staffSession.deleteMany({ where: { id } });
       return null;
+    }
+
+    // A session that never times out is pushed a year ahead as it is used; the guard then sends
+    // the browser a cookie with the new end, so the browser does not drop it either.
+    let { expiresAt } = session;
+    let sessionRenewed = false;
+    if (neverExpires && touch && expiresAt.getTime() - now < NO_EXPIRY_RENEW_MS) {
+      expiresAt = new Date(now + NO_EXPIRY_MS);
+      sessionRenewed = true;
+      await this.prisma.staffSession.updateMany({
+        where: { id },
+        data: { expiresAt, lastSeenAt: new Date(now) },
+      });
     }
 
     if (touch && now - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
@@ -225,7 +248,8 @@ export class AuthService {
       workUnitId: user.workUnitId,
       mustChangePassword: user.mustChangePassword,
       sessionId: id,
-      sessionExpiresAt: session.expiresAt,
+      sessionExpiresAt: expiresAt,
+      sessionRenewed,
     };
   }
 

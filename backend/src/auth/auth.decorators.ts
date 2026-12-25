@@ -16,6 +16,8 @@ export interface StaffPrincipal {
   /** Hash of the current session token (the session row id). */
   sessionId: string;
   sessionExpiresAt: Date;
+  /** The session's end was just moved (sessions that never time out); the cookie needs it too. */
+  sessionRenewed?: boolean;
 }
 
 export type StaffRequest = Request & { staff?: StaffPrincipal };

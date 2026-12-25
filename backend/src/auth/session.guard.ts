@@ -5,7 +5,10 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
+import type { Response } from 'express';
+import type { Env } from '../config/env.js';
 import type { StaffPermission, StaffRole } from '../../generated/prisma/index.js';
 import {
   ALLOW_PENDING_PASSWORD,
@@ -29,6 +32,7 @@ export class SessionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly auth: AuthService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -47,6 +51,17 @@ export class SessionGuard implements CanActivate {
       throw new UnauthorizedException({
         code: 'UNAUTHENTICATED',
         message: 'Sign in to continue.',
+      });
+    }
+
+    // The session was just pushed ahead: give the browser the new end too.
+    if (staff.sessionRenewed && token) {
+      context.switchToHttp().getResponse<Response>().cookie(SESSION_COOKIE, token, {
+        httpOnly: true,
+        secure: this.config.get('SESSION_COOKIE_SECURE') ?? this.config.get('APP_ENV') !== 'dev',
+        sameSite: 'strict',
+        path: '/api',
+        expires: staff.sessionExpiresAt,
       });
     }
 

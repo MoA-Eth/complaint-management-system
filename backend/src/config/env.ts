@@ -32,6 +32,20 @@ export const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(480).default(30),
   /** Staff sessions end after this long, however active. */
   SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+  /**
+   * Comma-separated staff emails whose sessions never time out: no idle or maximum limit; the
+   * session is pushed a year ahead as they use it. Signing out, deactivation or a password reset
+   * still ends it. Empty by default.
+   */
+  SESSION_NO_EXPIRY_EMAILS: z
+    .string()
+    .optional()
+    .transform((value) =>
+      (value ?? '')
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    ),
   /** Wrong passwords in a row before a staff account is locked (BRD section 14: lockout). */
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
   /** How long a locked account stays locked. An administrator's password reset unlocks it. */
