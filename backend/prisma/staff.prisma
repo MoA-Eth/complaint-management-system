@@ -91,6 +91,8 @@ enum StaffPermission {
   ADD_NOTES
   /// Can be chosen as a member of a case committee.
   JOIN_COMMITTEE
+  /// Record a signed paper decision and close a case awaiting decision that is assigned to them.
+  RECORD_PAPER_DECISION
 
   @@map("staff_permission")
 }

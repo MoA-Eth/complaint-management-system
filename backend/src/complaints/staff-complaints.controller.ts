@@ -15,7 +15,12 @@ import {
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentStaff, Roles, type StaffPrincipal } from '../auth/auth.decorators.js';
+import {
+  CurrentStaff,
+  RequirePermission,
+  Roles,
+  type StaffPrincipal,
+} from '../auth/auth.decorators.js';
 import { CASE_MANAGERS, CASE_READERS } from '../auth/permissions.js';
 import { SESSION_COOKIE } from '../auth/session-token.js';
 import { ReqMeta, type RequestMeta } from '../common/request-meta.js';
@@ -71,7 +76,7 @@ export class StaffComplaintsController {
 
   @Post('decision-responses')
   @HttpCode(HttpStatus.OK)
-  @Roles('CASE_OFFICER', 'AUDITOR')
+  @RequirePermission('RECORD_PAPER_DECISION')
   @ApiOperation({ summary: 'Record the signed paper decision and close the assigned case' })
   recordDecisionResponse(
     @Body() dto: DecisionResponseDto,

@@ -108,7 +108,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
             },
           ]
         : []),
-      ...(user.role === 'CASE_OFFICER' || user.role === 'AUDITOR'
+      ...(can(user, 'RECORD_PAPER_DECISION')
         ? [
             {
               to: '/decision-response',
@@ -600,6 +600,6 @@ export const AdminOnly = () => <AccessGate allowed={(user) => ADMIN_ROLES.includ
 export const AuditLogAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_AUDIT_LOG')} />;
 export const CaseAccess = () => <AccessGate allowed={(user) => CASE_READERS.includes(user.role)} />;
 export const DecisionResponseAccess = () => (
-  <AccessGate allowed={(user) => user.role === 'CASE_OFFICER' || user.role === 'AUDITOR'} />
+  <AccessGate allowed={(user) => can(user, 'RECORD_PAPER_DECISION')} />
 );
 export const ReportsAccess = () => <AccessGate allowed={(user) => can(user, 'VIEW_REPORTS')} />;

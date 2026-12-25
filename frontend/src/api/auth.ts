@@ -21,6 +21,7 @@ export const STAFF_PERMISSIONS = [
   'SEE_REPORTER_IDENTITY',
   'ADD_NOTES',
   'JOIN_COMMITTEE',
+  'RECORD_PAPER_DECISION',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
