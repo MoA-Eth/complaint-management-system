@@ -39,10 +39,7 @@ describe('routes', () => {
 
   it('links signed-in staff straight to their workspace', () => {
     renderRoute('/', undefined, (client) => client.setQueryData(ME_KEY, teamLead));
-    expect(screen.getByRole('link', { name: 'የሠራተኞች መሥሪያ' })).toHaveAttribute(
-      'href',
-      '/dashboard',
-    );
+    expect(screen.getByRole('link', { name: 'የሠራተኞች መሥሪያ' })).toHaveAttribute('href', '/dashboard');
   });
 
   it('asks for sign-in on a staff page when nobody is signed in', async () => {
@@ -72,8 +69,6 @@ describe('routes', () => {
       { path: '/', element: <Broken />, errorElement: <RouteErrorPage /> },
     ]);
     render(<RouterProvider router={router} />);
-    expect(
-      screen.getByRole('heading', { name: 'ይቅርታ፣ አገልግሎቱ ላይ ችግር አለ' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ይቅርታ፣ አገልግሎቱ ላይ ችግር አለ' })).toBeInTheDocument();
   });
 });

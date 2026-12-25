@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/api/auth';
 import { useRecordDecisionResponse, useStaffComplaint, useStaffComplaints } from '@/api/staff';
-import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
@@ -171,7 +170,6 @@ export function DecisionResponsePage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <StatusTag status={detail.status} />
                   <PriorityTag priority={detail.priority} />
-                  <KindTag kind={detail.kind} />
                 </div>
               </div>
               <section aria-labelledby="decision-case-description">

@@ -120,7 +120,7 @@ describe('dashboard', () => {
     const open = (await screen.findByText('Open cases')).parentElement;
     expect(within(open!).getByText('87')).toBeInTheDocument();
     expect(within(open!).getByText('5 due this week')).toBeInTheDocument();
-    expect(screen.getByText('90%')).toBeInTheDocument();
+    expect(screen.queryByText('SLA compliance')).not.toBeInTheDocument();
     expect(screen.getByText('120 tips in total · 30 anonymous')).toBeInTheDocument();
 
     await user.click(screen.getByText('Show the figures as a table'));

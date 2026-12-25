@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { can, CASE_READERS, homeFor } from '@/features/staff/permissions';
 import { useMe } from '@/api/auth';
-import { REPORT_KINDS, useAllCategories } from '@/api/complaints';
+import { useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
   useAdminWorkUnits,
@@ -13,13 +13,19 @@ import {
 import { ResultBar } from '@/components/staff/Pagination';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
 import { useListParams } from '@/features/lists/useListParams';
-import { ChannelShare, MonthlyTrend, StatTile } from '@/components/staff/charts';
+import { ChannelShare, MeterList, MonthlyTrend, StatTile } from '@/components/staff/charts';
 import { Icon } from '@/components/staff/Icon';
 import { PageHeader, Tag } from '@/components/staff/controls';
 import { QueryError } from '@/components/staff/QueryError';
-import { formatCalendarDate, formatNumber, formatTime, localized } from '@/lib/format';
+import {
+  formatCalendarDate,
+  formatDateTime,
+  formatNumber,
+  formatTime,
+  localized,
+} from '@/lib/format';
 
-const FILTERS = ['from', 'to', 'kind', 'workUnitId', 'tipTypeId', 'channel'] as const;
+const FILTERS = ['from', 'to', 'workUnitId', 'tipTypeId', 'channel'] as const;
 
 /** How many overdue cases the dashboard lists before "View all". */
 const ATTENTION_SHOWN = 5;
@@ -127,6 +133,83 @@ function NeedsAttention() {
   );
 }
 
+/** Tips nobody has taken up yet, newest first: the dashboard's first job is to see what came in. */
+function NewTips() {
+  const { t, i18n } = useTranslation();
+  const query = useStaffComplaints({ status: 'SUBMITTED' }, ATTENTION_SHOWN);
+  const total = query.data?.total ?? 0;
+  return (
+    <section aria-labelledby="new-tips" className={card}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="new-tips" className="text-lg font-bold">
+            {t('dashboard.newTipsTitle')}
+            {query.data && (
+              <span className="bg-brand ms-2 inline-flex min-w-7 justify-center rounded-full px-2 align-middle text-sm text-white">
+                {formatNumber(total, i18n.language)}
+              </span>
+            )}
+          </h2>
+          <p className="text-ink-muted text-sm">{t('dashboard.newTipsLead')}</p>
+        </div>
+        {total > 0 && (
+          <Link
+            to="/complaints?status=SUBMITTED"
+            className="border-line hover:border-brand !text-ink inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold !no-underline"
+          >
+            {t('dashboard.newTipsAll', { count: total })}
+            <Icon name="arrowRight" className="size-4" />
+          </Link>
+        )}
+      </div>
+      {query.isPending && <p>{t('common.loading')}</p>}
+      {query.isError && <QueryError error={query.error} onRetry={() => void query.refetch()} />}
+      {query.data &&
+        (query.data.items.length === 0 ? (
+          <p className="text-ink-muted">{t('dashboard.newTipsNone')}</p>
+        ) : (
+          <ul className="border-line-soft border-t">
+            {query.data.items.map((complaint) => {
+              const types = [
+                ...complaint.tipTypes.map((type) => localized(type.name, i18n.language)),
+                ...(complaint.otherTipType ? [complaint.otherTipType] : []),
+              ];
+              return (
+                <li key={complaint.id} className="border-line-soft border-b">
+                  <Link
+                    to={`/complaints/${complaint.id}`}
+                    className="hover:bg-surface-muted !text-ink flex flex-wrap items-center gap-x-4 gap-y-1 px-1 py-3 !no-underline"
+                  >
+                    <span className="text-brand font-bold whitespace-nowrap">
+                      {complaint.referenceNumber}
+                    </span>
+                    <span
+                      className="min-w-0 flex-1 truncate font-semibold"
+                      title={complaint.summary}
+                    >
+                      {complaint.summary}
+                    </span>
+                    {types.length > 0 && (
+                      <span className="text-ink-muted text-sm">{types.join(', ')}</span>
+                    )}
+                    {complaint.tipTypes.some((type) => type.isSensitive) && (
+                      <Tag tone="danger">{t('complaints.sensitive')}</Tag>
+                    )}
+                    <span className="text-ink-muted text-sm whitespace-nowrap">
+                      {t(`channels.${complaint.channel}`)} ·{' '}
+                      {formatDateTime(complaint.receivedAt, i18n.language)}
+                    </span>
+                    <Icon name="arrowRight" className="text-ink-muted size-4" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+    </section>
+  );
+}
+
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
@@ -182,15 +265,6 @@ export function DashboardPage() {
     },
     {
       kind: 'select',
-      id: 'kind',
-      label: t('complaints.kind'),
-      allLabel: t('complaints.all'),
-      value: list.filter('kind'),
-      onChange: (kind) => list.update({ kind }),
-      options: REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
-    },
-    {
-      kind: 'select',
       id: 'channel',
       label: t('complaints.channel'),
       allLabel: t('complaints.all'),
@@ -214,7 +288,6 @@ export function DashboardPage() {
           ? t('dashboard.periodTo', { to: formatCalendarDate(to, i18n.language) })
           : t('dashboard.periodAll');
   const totals = dashboard.data?.totals;
-  const sla = dashboard.data?.sla;
   // Without the dashboard (case officers, by default), home is the complaints list.
   if (user && !can(user, 'VIEW_DASHBOARD')) return <Navigate to={homeFor(user)} replace />;
 
@@ -253,10 +326,10 @@ export function DashboardPage() {
         <QueryError error={dashboard.error} onRetry={() => void dashboard.refetch()} />
       )}
 
-      {dashboard.data && totals && sla && (
+      {dashboard.data && totals && (
         <div className="space-y-6">
           {/* The key figures in one row, overdue in red. */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <StatTile
               label={t('dashboard.totalReceived')}
               value={totals.all}
@@ -291,15 +364,33 @@ export function DashboardPage() {
               note={t('dashboard.overdueShare', { overdue: totals.overdue, count: totals.open })}
               tone="danger"
             />
-            <StatTile
-              label={t('dashboard.slaCompliance')}
-              value={sla.compliance ?? 0}
-              display={sla.compliance === null ? '—' : `${sla.compliance}%`}
-              note={
-                sla.compliance === null
-                  ? t('dashboard.slaNone')
-                  : t('dashboard.slaNote', { met: sla.met, count: sla.met + sla.missed })
-              }
+          </div>
+
+          {canOpenCases && <NewTips />}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <MeterList
+              title={t('dashboard.byCategoryTitle')}
+              emptyLabel={t('dashboard.none')}
+              rows={dashboard.data.byTipType.map((row) => ({
+                key: row.categoryId ?? 'other',
+                label: row.name ? localized(row.name, i18n.language) : t('submit.otherTipType'),
+                count: row.count,
+                to:
+                  canOpenCases && row.categoryId
+                    ? `/complaints?tipTypeId=${row.categoryId}`
+                    : undefined,
+              }))}
+            />
+            <MeterList
+              title={t('dashboard.byPlaceTitle')}
+              emptyLabel={t('dashboard.byPlaceNone')}
+              rows={dashboard.data.byWorkUnit.map((row) => ({
+                key: row.workUnitId,
+                label: localized(row.name, i18n.language),
+                count: row.count,
+                to: canOpenCases ? `/complaints?workUnitId=${row.workUnitId}` : undefined,
+              }))}
             />
           </div>
 

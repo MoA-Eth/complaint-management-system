@@ -21,10 +21,7 @@ import {
   Panel,
 } from '@/components/staff/controls';
 import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/lists/PageToolbar';
-import { REPORT_KINDS, type ReportKind } from '@/api/complaints';
-import { KindTag } from '@/features/cases/KindTag';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { RadioGroup } from '@/components/ui/RadioGroup';
 import { ErrorSummary, type SummaryError } from '@/components/ui/ErrorSummary';
 import { TextField } from '@/components/ui/TextField';
 import {
@@ -62,8 +59,6 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
   );
   const [sortOrder, setSortOrder] = useState(String(existing?.sortOrder ?? 0));
   // A new top-level category chooses its form; a subcategory takes its parent's.
-  const choosesKind = mode.kind === 'create' && !mode.parent;
-  const [kind, setKind] = useState<ReportKind>('COMPLAINT');
   const [errors, setErrors] = useState<SummaryError[]>([]);
 
   const onSubmit = (event: FormEvent) => {
@@ -94,7 +89,6 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
         ? {
             mode: 'create',
             parentId: mode.parent?.id,
-            ...(choosesKind ? { kind } : {}),
             ...input,
           }
         : { mode: 'update', id: mode.category.id, isActive: mode.category.isActive, ...input },
@@ -131,19 +125,6 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
         <p className="text-ink-muted mb-4">
           {t('categories.under', { name: mode.parent.name.en })}
         </p>
-      )}
-      {choosesKind && (
-        <RadioGroup
-          id="cat-kind"
-          label={t('categories.kind')}
-          labelSize="normal"
-          options={REPORT_KINDS.map((value) => ({
-            value,
-            label: t(`categories.kindOption.${value}`),
-          }))}
-          value={kind}
-          onChange={(value) => isOneOf(REPORT_KINDS, value) && setKind(value)}
-        />
       )}
       <TextField
         id="cat-name-en"
@@ -227,7 +208,6 @@ function Row({
           ) : (
             <Tag>{t('categories.hidden')}</Tag>
           )}
-          {!parent && <KindTag kind={category.kind} />}
           {hiddenByParent && category.isActive && <Tag>{t('categories.hiddenByParent')}</Tag>}
           {category.isSensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
           {category.committeeByDefault && <Tag>{t('committee.committee')}</Tag>}

@@ -56,13 +56,16 @@ export class SessionGuard implements CanActivate {
 
     // The session was just pushed ahead: give the browser the new end too.
     if (staff.sessionRenewed && token) {
-      context.switchToHttp().getResponse<Response>().cookie(SESSION_COOKIE, token, {
-        httpOnly: true,
-        secure: this.config.get('SESSION_COOKIE_SECURE') ?? this.config.get('APP_ENV') !== 'dev',
-        sameSite: 'strict',
-        path: '/api',
-        expires: staff.sessionExpiresAt,
-      });
+      context
+        .switchToHttp()
+        .getResponse<Response>()
+        .cookie(SESSION_COOKIE, token, {
+          httpOnly: true,
+          secure: this.config.get('SESSION_COOKIE_SECURE') ?? this.config.get('APP_ENV') !== 'dev',
+          sameSite: 'strict',
+          path: '/api',
+          expires: staff.sessionExpiresAt,
+        });
     }
 
     if (!SAFE_METHODS.has(req.method) && !hasCsrfHeader(req)) {

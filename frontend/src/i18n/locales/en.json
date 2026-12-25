@@ -824,7 +824,7 @@
     "appealsAll_other": "View all {{count}} appeals",
     "appealTag": "Appeal",
     "overviewTitle": "Tip overview",
-    "overviewLead": "Monitor intake, SLA performance and the cases that need your attention.",
+    "overviewLead": "Monitor incoming tips, target dates and the cases that need your attention.",
     "asOf": "Figures as of {{time}}.",
     "periodAll": "All time",
     "periodFrom": "{{from}} to date",
@@ -854,7 +854,15 @@
     "anonymousShare": "{{count}} anonymous ({{percent}}% of all).",
     "viewQueue": "View case queue",
     "dueSoonTag": "Due soon",
-    "channelTotal": "{{total}} tips in total · {{anonymous}} anonymous"
+    "channelTotal": "{{total}} tips in total · {{anonymous}} anonymous",
+    "newTipsTitle": "New tips waiting for review",
+    "newTipsLead": "Received and not yet assigned, newest first.",
+    "newTipsAll_one": "Open the new tip",
+    "newTipsAll_other": "View all {{count}} new tips",
+    "newTipsNone": "No new tips are waiting. Every tip has been taken up.",
+    "byCategoryTitle": "Tips by category",
+    "byPlaceTitle": "Where it happened",
+    "byPlaceNone": "No tips name a department yet."
   },
   "channels": {
     "WEB": "Website",

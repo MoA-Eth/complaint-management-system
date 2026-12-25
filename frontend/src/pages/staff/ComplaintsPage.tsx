@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components';
 import { Link } from 'react-router';
 import { useMe } from '@/api/auth';
-import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
+import { COMPLAINT_STATUSES, useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
   PRIORITIES,
@@ -30,14 +30,12 @@ import { useListParams } from '@/features/lists/useListParams';
 import { can, hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
 import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
 import { FINISHED, PriorityTag } from '@/features/cases/Priority';
-import { KindTag } from '@/features/cases/KindTag';
 
 /** Table cells, centred on the row as in the design. */
 const cell = tdClass.replace('align-top', 'align-middle').replace('px-3', 'px-2.5');
 const head = thClass.replace('px-3', 'px-2.5');
 
 const FILTERS = [
-  'kind',
   'status',
   'priority',
   'due',
@@ -65,7 +63,6 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   const sensitive = complaint.tipTypes.some((type) => type.isSensitive);
   return (
     <span className="mt-1 flex flex-wrap gap-1">
-      <KindTag kind={complaint.kind} />
       {complaint.escalatedAt && (
         <Tag tone="danger" hint={t('hints.escalated')}>
           {t('complaints.escalated')}
@@ -187,15 +184,6 @@ export function ComplaintsPage() {
     label: localized(unit.name, i18n.language),
   }));
   const toolbarFilters: ToolbarFilter[] = [
-    {
-      kind: 'select',
-      id: 'kind',
-      label: t('complaints.kind'),
-      allLabel: t('complaints.all'),
-      value: filter('kind'),
-      onChange: (kind) => update({ kind }),
-      options: REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
-    },
     {
       kind: 'select',
       id: 'status',

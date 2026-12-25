@@ -906,7 +906,7 @@ describe('Staff sign-in, users and modules (real database)', () => {
       // The case list: a header row, then one row per case received that day.
       expect(
         res.text.startsWith(
-          '\uFEFFReference,Received,Kind,Type,Department,Status,Priority,Assigned to,Channel',
+          '\uFEFFReference,Received,Type,Department,Status,Priority,Assigned to,Channel',
         ),
       ).toBe(true);
       expect(res.text).toContain(`,${day},`);

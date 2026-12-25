@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { api } from '@/api/client';
 import { Link, useSearchParams } from 'react-router';
-import { COMPLAINT_STATUSES, REPORT_KINDS, useAllCategories } from '@/api/complaints';
+import { COMPLAINT_STATUSES, useAllCategories } from '@/api/complaints';
 import {
   CHANNELS,
   PRIORITIES,
@@ -25,7 +25,6 @@ import {
   type ReportFilters,
   type ReportSummary,
 } from '@/api/staff';
-import { KindTag } from '@/features/cases/KindTag';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import {
   PageToolbar,
@@ -123,11 +122,6 @@ export function ReportsPage() {
     options,
   });
   const toolbarFilters: ToolbarFilter[] = [
-    select(
-      'kind',
-      t('complaints.kind'),
-      REPORT_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
-    ),
     select(
       'tipTypeId',
       t('complaints.tipType'),
@@ -441,7 +435,6 @@ function CaseTable({ data }: { data: ReportSummary }) {
   const columns = [
     t('reports.columns.reference'),
     t('reports.columns.received'),
-    t('complaints.kind'),
     t('complaints.tipType'),
     t('reports.department'),
     t('complaints.status'),
@@ -496,10 +489,8 @@ function CaseTable({ data }: { data: ReportSummary }) {
                   <td className={`${tdClass} whitespace-nowrap`}>
                     {formatMediumDate(item.receivedAt, language)}
                   </td>
-                  <td className={tdClass}>
-                    <KindTag kind={item.kind} />
-                  </td>
-                  <td className={tdClass}>
+                  {/* The category is the longest text in the row, so it gets the most room. */}
+                  <td className={`${tdClass} min-w-[16rem]`}>
                     {[
                       ...item.types.map((type) => localized(type, language)),
                       ...(item.otherType ? [t('reports.otherType')] : []),

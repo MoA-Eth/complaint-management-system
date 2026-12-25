@@ -19,7 +19,6 @@ import { SmallButton, Tag } from '@/components/staff/controls';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { SummaryList } from '@/components/ui/SummaryList';
 import { actionLabel } from '@/features/audit/actions';
-import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
 import {
   CaseAppeal,
@@ -206,7 +205,6 @@ export function ComplaintDetailPage() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StatusTag status={c.status} hint />
             <PriorityTag priority={c.priority} />
-            <KindTag kind={c.kind} />
             {c.tipTypes.some((type) => type.isSensitive) && (
               <Tag tone="danger" hint={t('hints.sensitive')}>
                 {t('complaints.sensitive')}

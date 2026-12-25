@@ -29,8 +29,6 @@ const KIND_NAMES: Record<ReportKind, string> = {
   TIP: 'Whistleblower tips',
 };
 
-const KIND_NAME: Record<ReportKind, string> = { COMPLAINT: 'Earlier report', TIP: 'Tip' };
-
 const STATUS_NAMES: Record<ComplaintStatus, string> = {
   SUBMITTED: 'Received',
   REGISTERED: 'Classified',
@@ -65,7 +63,6 @@ const CHANNEL_NAMES: Record<ComplaintChannel, string> = { WEB: 'Website', SMS: '
 const CASE_COLUMNS = [
   'Reference',
   'Received',
-  'Kind',
   'Type',
   'Department',
   'Status',
@@ -313,7 +310,6 @@ export class ReportsService {
       item.referenceNumber,
       // The day in Addis Ababa, like the period.
       addisDate(new Date(item.receivedAt)),
-      KIND_NAME[item.kind],
       [...item.types.map((type) => type.en), ...(item.otherType ? ['Other'] : [])].join(', '),
       item.department?.en ?? '',
       STATUS_NAMES[item.status],
@@ -321,7 +317,7 @@ export class ReportsService {
       item.assignee ?? '',
       CHANNEL_NAMES[item.channel],
     ]);
-    return { title: 'Tips and earlier reports', heading, columns: CASE_COLUMNS, rows };
+    return { title: 'Tips', heading, columns: CASE_COLUMNS, rows };
   }
 
   static toXlsx(report: ReportSummary): Buffer {
