@@ -316,7 +316,7 @@ export function ComplaintsPage() {
           can(user, 'VIEW_REPORTS') && (
             <Link
               to="/reports"
-              className="border-line bg-surface hover:border-brand !text-ink inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold !no-underline"
+              className="border-brand bg-brand hover:border-brand-dark hover:bg-brand-dark inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold !text-white !no-underline"
             >
               <Icon name="download" className="size-4" />
               {t('complaints.export')}
