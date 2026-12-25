@@ -23,7 +23,6 @@ import {
   ADMIN_ROLES,
   can,
   CASE_READERS,
-  SENIOR_MANAGERS,
   hasCommitteeMenu,
   homeFor,
 } from '@/features/staff/permissions';
@@ -67,8 +66,8 @@ function NavBadge({ badge }: { badge?: Badge }) {
 function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
   const { t } = useTranslation();
   const resetRequests = useResetRequestCount(user.role === 'ADMIN').data ?? 0;
-  const seniorManager = SENIOR_MANAGERS.includes(user.role);
-  const awaiting = useAwaitingDecisionCount(seniorManager).data ?? 0;
+  const awaitingMenu = can(user, 'AWAITING_DECISION_MENU');
+  const awaiting = useAwaitingDecisionCount(awaitingMenu).data ?? 0;
   const requestsBadge = {
     count: resetRequests,
     label: t('staffNav.resetRequests', { count: resetRequests }),
@@ -85,7 +84,7 @@ function useNavItems(user: StaffUser): { work: NavItem[]; admin: NavItem[] } {
             },
           ]
         : []),
-      ...(seniorManager
+      ...(awaitingMenu
         ? [
             {
               to: '/complaints',

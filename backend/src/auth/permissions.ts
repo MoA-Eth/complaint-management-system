@@ -32,6 +32,7 @@ export const PERMISSIONS: StaffPermission[] = [
   'ADD_NOTES',
   'JOIN_COMMITTEE',
   'RECORD_PAPER_DECISION',
+  'AWAITING_DECISION_MENU',
 ];
 
 /** Roles whose permissions an administrator can change. */
@@ -45,10 +46,10 @@ export const CONFIGURABLE_ROLES: StaffRole[] = [
 
 /**
  * Administrators always have these, so nobody can lock everyone out. Not the case-handling ones:
- * administrators are never on a committee or assigned a case.
+ * administrators are never on a committee, assigned a case or asked for the final decision.
  */
 export const ADMIN_PERMISSIONS: StaffPermission[] = PERMISSIONS.filter(
-  (p) => p !== 'JOIN_COMMITTEE' && p !== 'RECORD_PAPER_DECISION',
+  (p) => p !== 'JOIN_COMMITTEE' && p !== 'RECORD_PAPER_DECISION' && p !== 'AWAITING_DECISION_MENU',
 );
 
 /**

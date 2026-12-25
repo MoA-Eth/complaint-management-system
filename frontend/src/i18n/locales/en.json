@@ -1554,6 +1554,10 @@
       "RECORD_PAPER_DECISION": {
         "title": "Record paper decisions",
         "body": "Shows \"Decision response\": can record a signed paper decision and close a case awaiting decision that is assigned to them. The reporter is not sent the outcome."
+      },
+      "AWAITING_DECISION_MENU": {
+        "title": "Awaiting decision menu",
+        "body": "Shows \"Awaiting decision\" with a count: a shortcut to the cases waiting for a final decision. Senior managers can still decide cases without it."
       }
     },
     "fixedTitle": "Case steps that stay with their role",

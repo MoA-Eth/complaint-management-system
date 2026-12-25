@@ -22,6 +22,7 @@ export const STAFF_PERMISSIONS = [
   'ADD_NOTES',
   'JOIN_COMMITTEE',
   'RECORD_PAPER_DECISION',
+  'AWAITING_DECISION_MENU',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
