@@ -24,7 +24,7 @@ function NavIcon({ children }: { children: ReactNode }) {
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className="size-5 shrink-0"
+      className="hidden size-5 shrink-0 xl:block"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -58,8 +58,8 @@ const NAV = [
 ] as const;
 
 const navClass =
-  'relative inline-flex min-h-[4.75rem] items-center gap-2 px-3 text-[0.9375rem] font-semibold ' +
-  'whitespace-nowrap !no-underline transition-colors after:absolute after:inset-x-3 after:bottom-3.5 ' +
+  'relative inline-flex min-h-[4.75rem] items-center gap-2 px-2 text-[0.9375rem] xl:px-3 font-semibold ' +
+  'whitespace-nowrap !no-underline transition-colors after:absolute after:inset-x-2 after:bottom-3.5 xl:after:inset-x-3 ' +
   'after:h-[3px] after:rounded-full focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 /**
@@ -116,10 +116,10 @@ export function PublicLayout() {
               alt=""
               width={56}
               height={56}
-              className="size-10 shrink-0 sm:size-14"
+              className="size-9 shrink-0 min-[360px]:size-10 sm:size-14"
             />
             <span className="min-w-0 leading-tight">
-              <span className="text-ink block text-[0.9375rem] font-bold text-balance sm:text-[1.25rem] sm:whitespace-nowrap">
+              <span className="text-ink block text-[0.8125rem] font-bold text-balance min-[360px]:text-[0.9375rem] sm:text-[1.25rem] sm:whitespace-nowrap">
                 {t('common.ministry')}
               </span>
               <span className="text-ink-muted hidden text-[0.9375rem] whitespace-nowrap sm:block">
@@ -130,7 +130,7 @@ export function PublicLayout() {
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             <nav
               aria-label={t('header.nav')}
-              className="mr-3 hidden items-center gap-1 lg:flex xl:gap-3"
+              className="hidden items-center gap-1 lg:flex xl:mr-3 xl:gap-3"
             >
               {NAV.map((item) => (
                 <NavLink

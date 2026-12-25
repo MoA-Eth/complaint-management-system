@@ -24,6 +24,7 @@ import { PriorityTag } from '@/features/cases/Priority';
 import {
   CaseAppeal,
   CaseHandling,
+  CaseSteps,
   CaseNotes,
   CaseFeedback,
   CaseReplies,
@@ -188,28 +189,40 @@ export function ComplaintDetailPage() {
     <>
       <title>{`${c.referenceNumber} | ${t('common.serviceName')}`}</title>
       {back}
-      <div className="mb-6">
-        <p className="text-ink-muted text-base font-semibold">{c.referenceNumber}</p>
-        <h1 className="mt-1 text-2xl leading-tight font-bold break-words sm:text-3xl">
-          {tipTypes.length > 0 ? tipTypes.join(', ') : t(`kinds.${c.kind}`)}
-        </h1>
-        <p className="text-ink-muted mt-1">
-          {t('caseView.receivedLine', {
-            date: formatDateTime(c.receivedAt, lang),
-            channel: t(`channels.${c.channel}`),
-          })}
-          {c.workUnit && ` · ${localized(c.workUnit.name, lang)}`}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <StatusTag status={c.status} />
-          <PriorityTag priority={c.priority} />
-          <KindTag kind={c.kind} />
-          {c.tipTypes.some((type) => type.isSensitive) && (
-            <Tag tone="danger">{t('complaints.sensitive')}</Tag>
-          )}
-          {c.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
-          {c.incidentStatus === 'ONGOING' && <Tag tone="danger">{t('caseView.ongoing')}</Tag>}
-          {c.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
+      {/* The steps sit in the free space beside the title, in view without scrolling. */}
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-ink-muted text-base font-semibold">{c.referenceNumber}</p>
+          <h1 className="mt-1 text-2xl leading-tight font-bold break-words sm:text-3xl">
+            {tipTypes.length > 0 ? tipTypes.join(', ') : t(`kinds.${c.kind}`)}
+          </h1>
+          <p className="text-ink-muted mt-1">
+            {t('caseView.receivedLine', {
+              date: formatDateTime(c.receivedAt, lang),
+              channel: t(`channels.${c.channel}`),
+            })}
+            {c.workUnit && ` · ${localized(c.workUnit.name, lang)}`}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusTag status={c.status} hint />
+            <PriorityTag priority={c.priority} />
+            <KindTag kind={c.kind} />
+            {c.tipTypes.some((type) => type.isSensitive) && (
+              <Tag tone="danger" hint={t('hints.sensitive')}>
+                {t('complaints.sensitive')}
+              </Tag>
+            )}
+            {c.isAnonymous && <Tag hint={t('hints.anonymous')}>{t('complaints.anonymous')}</Tag>}
+            {c.incidentStatus === 'ONGOING' && <Tag tone="danger">{t('caseView.ongoing')}</Tag>}
+            {c.escalatedAt && (
+              <Tag tone="danger" hint={t('hints.escalated')}>
+                {t('complaints.escalated')}
+              </Tag>
+            )}
+          </div>
+        </div>
+        <div className="lg:max-w-[55%] lg:pt-7">
+          <CaseSteps complaint={c} />
         </div>
       </div>
 

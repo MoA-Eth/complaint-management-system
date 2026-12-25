@@ -19,26 +19,6 @@ function BrandStripe() {
   );
 }
 
-/** Scales of justice in a shield, with a leaf: the same mark as the public start page. */
-function JusticeMark() {
-  return (
-    <svg aria-hidden viewBox="0 0 96 112" className="h-24 w-20 shrink-0">
-      <path
-        d="M48 6l38 14v30c0 26-17 45-38 56C27 95 10 76 10 50V20z"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6"
-        strokeLinejoin="round"
-      />
-      <g stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none">
-        <path d="M48 30v44M34 74h28M28 40h40" />
-        <path d="M28 40l-9 18h18zM68 40l-9 18h18z" />
-      </g>
-      <path d="M70 108c-2-16 8-26 24-26 0 16-8 26-24 26z" fill="#4cb648" />
-    </svg>
-  );
-}
-
 /** A seedling in soil, drawn at the foot of the green band. */
 function Seedling({ className = '' }: { className?: string }) {
   return (
@@ -79,13 +59,13 @@ export function StaffAuthLayout() {
         <div aria-hidden className="absolute inset-0 -z-10 hidden lg:block">
           <FarmlandScene className="absolute inset-y-0 right-0 h-full w-[70%]" />
           <div className="from-brand via-brand/50 absolute inset-0 bg-gradient-to-r from-30% via-45% to-transparent to-65%" />
-          <Seedling className="absolute right-[30rem] bottom-0 h-40 w-44 xl:right-[34rem]" />
+          <Seedling className="absolute right-6 bottom-0 h-28 w-32 xl:right-12" />
         </div>
 
-        <div className="wide-width grid w-full items-center gap-6 py-8 sm:py-12 lg:grid-cols-[1fr_28rem] lg:gap-10 xl:grid-cols-[1fr_30rem]">
+        <div className="wide-width grid w-full items-center gap-6 py-8 sm:py-12 lg:max-w-[70rem] lg:grid-cols-[minmax(0,36rem)_28rem] lg:justify-between lg:gap-12 xl:grid-cols-[minmax(0,38rem)_30rem]">
           <section aria-labelledby="auth-about" className="hidden text-white lg:block">
             <div className="flex items-center gap-6">
-              <JusticeMark />
+              <img src="/moa-logo.png" alt="" width={80} height={80} className="size-20 shrink-0" />
               <span aria-hidden className="h-20 w-px bg-white/50" />
               <p className="text-2xl leading-tight font-bold">
                 {t('common.ministry')}
@@ -139,6 +119,20 @@ export function StaffAuthLayout() {
           >
             <Outlet />
           </main>
+
+          {/* Phones: the three promises, short, under the form. */}
+          <ul className="mx-auto w-full max-w-[30rem] space-y-3 px-1 text-white lg:hidden">
+            {POINTS.map((point) => (
+              <li key={point.key} className="flex items-center gap-3">
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/10">
+                  <Icon name={point.icon} className="size-5" />
+                </span>
+                <span className="text-sm font-semibold">
+                  {t(`staffAuth.points.${point.key}.title`)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

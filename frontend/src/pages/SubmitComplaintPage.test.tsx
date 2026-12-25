@@ -80,7 +80,7 @@ describe('Give a tip', () => {
     expect(screen.getByText(DESCRIPTION)).toBeInTheDocument();
     await send(user);
 
-    expect(await screen.findByRole('heading', { name: 'Report submitted' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tip submitted' })).toBeInTheDocument();
     expect(screen.getByTestId('tracking-code')).toHaveTextContent('ABCD-K7MX-4P2R');
     // The code travels in memory only, never in the address bar.
     expect(router.state.location.pathname).toBe('/complaints/submitted');
@@ -136,7 +136,7 @@ describe('Give a tip', () => {
 
     await page('Check and send');
     await send(user);
-    await screen.findByRole('heading', { name: 'Report submitted' });
+    await screen.findByRole('heading', { name: 'Tip submitted' });
     expect(postedReport(fetchMock)).toMatchObject({
       report: {
         kind: 'TIP',

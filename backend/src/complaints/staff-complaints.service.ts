@@ -201,7 +201,9 @@ function stepDetails(
   dto: CaseActionDto,
 ): Prisma.InputJsonObject {
   const details: Record<string, Prisma.InputJsonValue | null> = {};
-  if (dto.action === 'register' && dto.priority) details.priority = dto.priority;
+  if ((dto.action === 'register' || dto.action === 'assign') && dto.priority) {
+    details.priority = dto.priority;
+  }
   if (data.dueAt instanceof Date) details.dueAt = data.dueAt.toISOString();
   if (data.slaPausedAt instanceof Date) details.clockStopped = true;
   if (data.slaPausedAt === null && dto.action !== 'reopen') details.clockStopped = false;
@@ -612,7 +614,10 @@ export class StaffComplaintsService {
     // The target date (BRD section 11): set at registration, stopped while waiting for
     // information, and started again from today when a case is reopened.
     const now = new Date();
-    if (dto.action === 'register') {
+    // Assigning a new case classifies it too, so it needs the priority that classifying asks for.
+    const classifies =
+      dto.action === 'register' || (dto.action === 'assign' && complaint.status === 'SUBMITTED');
+    if (classifies) {
       if (dto.priority) {
         data.priority = dto.priority;
         data.dueAt = await this.levels.dueDate(this.prisma, dto.priority, complaint.receivedAt);
@@ -734,7 +739,8 @@ export class StaffComplaintsService {
         await this.notifications.notify(tx, added, 'COMMITTEE_ADDED', complaint, actor.id);
       }
     });
-    this.complainantUpdates.changed(id, dto.action);
+    // Told about like classifying: the reporter hears that the case was accepted.
+    this.complainantUpdates.changed(id, classifies ? 'register' : dto.action);
     return { status: to };
   }
 

@@ -5,9 +5,8 @@ import type { Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import type { Env } from '../config/env.js';
 import { KannelGateway } from './kannel-gateway.service.js';
-import { kannelText, needsUnicode } from './kannel-text.js';
+import { kannelParts, kannelText, needsUnicode } from './kannel-text.js';
 import { SmsService } from './sms.service.js';
-import { toParts } from './sms-parts.js';
 import { readCommand, replies } from './sms-text.js';
 
 /** Kannel calls this URL for each SMS received on the short code. */
@@ -54,7 +53,7 @@ export class KannelController {
       response.status(200).type('text/plain; charset=utf-8').send('');
       return;
     }
-    await this.sms.recordReply([], toParts(reply).length);
+    await this.sms.recordReply([], kannelParts(reply));
 
     // Kannel sends a callback reply in Unicode bytes but labels it as plain text, so Amharic arrives
     // scrambled ("?T?I?P"). Its sendsms interface labels Unicode correctly: send those replies

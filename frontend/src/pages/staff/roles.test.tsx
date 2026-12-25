@@ -187,7 +187,11 @@ describe('handling a case', () => {
     await user.type(screen.getByLabelText(/Remark/), 'Signed paper copy received.');
     await user.click(screen.getByRole('button', { name: 'Submit decision' }));
 
-    expect(await screen.findByText('Decision recorded and EthicsPoint report closed')).toBeVisible();
+    expect(
+      await screen.findByText(
+        'The decision has been recorded successfully and the tip is now closed.',
+      ),
+    ).toBeVisible();
     expect(submitted).toEqual({
       complaintId: base.id,
       decisionTaken: 'Release the withheld payment.',
@@ -242,7 +246,9 @@ describe('handling a case', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Submit decision' }));
     expect(
-      await screen.findByText('Sorry, something went wrong on our side. Try again in a few minutes.'),
+      await screen.findByText(
+        'Sorry, something went wrong on our side. Try again in a few minutes.',
+      ),
     ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /CMP-2026-00000099/ }));

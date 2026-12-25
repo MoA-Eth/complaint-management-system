@@ -51,3 +51,16 @@ function percentBytes(encoded: string): Buffer {
 export function needsUnicode(text: string): boolean {
   return /[^\x20-\x7e\n\r]/.test(text);
 }
+
+/** GSM 7-bit characters that take two places (an escape plus the character). */
+const GSM_EXTENDED = /[\^{}\\[~\]|]/g;
+
+/**
+ * How many SMS parts Kannel uses for a message: plain text holds 160 GSM characters (153 a part
+ * when split), Unicode 70 (67 a part). The SMPP link sends everything as Unicode (see toParts).
+ */
+export function kannelParts(text: string): number {
+  if (needsUnicode(text)) return text.length <= 70 ? 1 : Math.ceil(text.length / 67);
+  const units = text.length + (text.match(GSM_EXTENDED)?.length ?? 0);
+  return units <= 160 ? 1 : Math.ceil(units / 153);
+}

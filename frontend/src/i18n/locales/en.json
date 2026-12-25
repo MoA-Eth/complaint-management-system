@@ -147,7 +147,7 @@
     "complaintTitle": "Give a tip",
     "complaintLead": "Tell us about a problem with a service from the Ministry, or how you were treated. We will contact you about it.",
     "tipTitle": "Submit a Tip",
-    "tipLead": "Report corruption, abuse of power or other misconduct. Only a description is required, and you can stay anonymous.",
+    "tipLead": "Share what you saw or know. Only a description is required, and you can stay anonymous.",
     "stepOf": "Step {{current}} of {{total}}",
     "steps": {
       "complaint": "Your tip",
@@ -225,27 +225,27 @@
     "complaintWorkUnit": "Choose which department or office your tip is about"
   },
   "submitted": {
-    "panelTitle": "Report submitted",
+    "panelTitle": "Tip submitted",
     "trackingLabel": "Your tracking code",
     "keepThese": "Write this code down or take a photo of this page now.",
-    "keepTheseDetail": "You need it to check your report. For your security we cannot show it again.",
+    "keepTheseDetail": "You need it to check your tip. For your security we cannot show it again.",
     "print": "Print this page",
     "nextTitle": "What happens next",
-    "next1": "The Ministry will review your report and decide how to look into it.",
+    "next1": "The Ministry will review your tip and decide how to look into it.",
     "next2": "If you gave your name and phone number, we may contact you in confidence if we need more information.",
     "next3": "You can check progress at any time.",
-    "trackLink": "Check the status of your report",
+    "trackLink": "Check the status of your tip",
     "submittedOn": "Submitted on {{date}}",
     "goneTitle": "This page is no longer available",
-    "goneBody": "For your security, the confirmation is only shown once. If you wrote down your tracking code, you can check your report.",
-    "another": "Make another report",
+    "goneBody": "For your security, the confirmation is only shown once. If you wrote down your tracking code, you can check your tip.",
+    "another": "Submit another tip",
     "copy": "Copy",
     "copied": "Copied",
     "saveFile": "Save as a file",
-    "checkAt": "Check your report at",
+    "checkAt": "Check your tip at",
     "savedCheck": "I have written down or saved my tracking code",
     "leaveTitle": "Have you kept your tracking code?",
-    "leaveBody": "If you leave this page, the tracking code cannot be shown again. Without it you cannot check your report.",
+    "leaveBody": "If you leave this page, the tracking code cannot be shown again. Without it you cannot check your tip.",
     "stay": "Stay on this page",
     "leaveAnyway": "Leave anyway"
   },
@@ -332,7 +332,9 @@
   "error": {
     "title": "Sorry, there is a problem with the service",
     "body": "Try again later. If the problem continues, contact the Ministry.",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "reload": "Reload the page",
+    "updated": "The service was just updated. Reload the page to get the new version."
   },
   "staffNav": {
     "label": "Staff menu",
@@ -382,7 +384,7 @@
     "dateRequired": "Enter the decision date",
     "remark": "Remark",
     "submit": "Submit decision",
-    "saved": "Decision recorded and tip closed",
+    "saved": "The decision has been recorded successfully and the tip is now closed.",
     "noEligibleCases": "You have no assigned tips awaiting a final decision.",
     "recordedDecisions": "Paper decision records",
     "casePreview": "Selected tip",
@@ -435,7 +437,7 @@
     "invalid": "The email address or password is not correct.",
     "locked": "Too many wrong passwords were entered for this account. Try again after {{time}}, or ask an administrator to reset your password.",
     "tooMany": "Too many attempts from your connection. Wait a minute and try again.",
-    "forgot": "Forgotten your password?",
+    "forgot": "Forgot password?",
     "forgotLink": "Ask for a new one",
     "publicLink": "Go to the public tips site"
   },
@@ -451,12 +453,12 @@
     "backToSignIn": "Back to sign in"
   },
   "staffAuth": {
-    "headline": "Handle reports of corruption and misconduct",
-    "lead": "The Ministry of Agriculture tips workspace: where team leads and officers review, assign and follow up every report.",
+    "headline": "Review and follow up every tip",
+    "lead": "The Ministry of Agriculture tip workspace, where team leads and officers review, assign and follow up every report.",
     "points": {
       "reports": {
         "title": "Every report in one place",
-        "body": "Reports from the website arrive here, with their evidence."
+        "body": "Tips from the website and SMS arrive here, with their evidence."
       },
       "confidential": {
         "title": "Reporters stay protected",
@@ -468,7 +470,7 @@
       }
     },
     "country": "Federal Democratic Republic of Ethiopia",
-    "brandTitle": "Tips:",
+    "brandTitle": "Tip Reporting –",
     "brandStaff": "Staff"
   },
   "password": {
@@ -584,7 +586,7 @@
     "reasonError": "Give the reason, or choose “Agrees”",
     "submit": "Save my opinion",
     "update": "Change my opinion",
-    "saved": "Your opinion was saved",
+    "saved": "Your opinion has been saved successfully.",
     "noticeTitle": "Committee opinions",
     "allAgree": "Every committee member agrees.",
     "waitingFor": "Still waiting for: {{names}}",
@@ -598,7 +600,8 @@
       "title": "Submit for final decision",
       "body": "Send the completed investigation to senior management for the final decision.",
       "confirm": "Submit",
-      "done": "Submitted for final decision"
+      "done": "Submitted for final decision",
+      "toast": "The tip has been submitted for the final decision successfully."
     },
     "choose": "Choose…",
     "assignee": "Officer",
@@ -618,24 +621,28 @@
     "notAllowed": "You cannot do this on this case.",
     "register": {
       "label": "Classify",
-      "title": "Classify this report",
-      "body": "Classify it as a report the Ministry will handle. Next, assign it to an officer.",
+      "title": "Classify this tip",
+      "body": "Accept it as a tip the Ministry will handle and set its priority. You can assign it later.",
       "confirm": "Classify",
-      "done": "Classified"
+      "done": "Classified",
+      "toast": "The tip has been classified successfully."
     },
     "assign": {
       "label": "Assign",
       "title": "Assign the investigation",
       "body": "Choose the officer. They will see it under My cases.",
+      "newBody": "Set the priority and choose the officer. This also classifies the tip. The officer will see it under My cases.",
       "confirm": "Assign",
-      "done": "Assigned"
+      "done": "Assigned",
+      "toast": "The tip has been assigned successfully. The officer will see it under My cases."
     },
     "start": {
       "label": "Start investigation",
       "title": "Start the investigation",
       "body": "Shows everyone, including the reporter, that the investigation has begun.",
       "confirm": "Start investigation",
-      "done": "Investigation started"
+      "done": "Investigation started",
+      "toast": "The investigation has been started successfully."
     },
     "await_info": {
       "label": "Ask the reporter",
@@ -646,28 +653,32 @@
       "questionError": "Write what you need from the reporter",
       "noteLabel": "What information is needed, and from whom?",
       "confirm": "Send the question",
-      "done": "Question sent; waiting for the reporter"
+      "done": "Question sent; waiting for the reporter",
+      "toast": "Your question has been sent. The tip is now waiting for the reporter to answer."
     },
     "resume": {
       "label": "Resume investigation",
       "title": "Resume the investigation",
       "body": "Carry on without waiting for the reporter’s answer.",
       "confirm": "Resume",
-      "done": "Investigation resumed"
+      "done": "Investigation resumed",
+      "toast": "The investigation has been resumed successfully."
     },
     "propose": {
       "label": "Propose resolution",
       "title": "Propose a resolution",
       "body": "A team lead checks it and sends it to the senior managers for the final decision.",
       "confirm": "Send for review",
-      "done": "Resolution proposed"
+      "done": "Resolution proposed",
+      "toast": "The resolution has been proposed successfully."
     },
     "approve": {
       "label": "Approve resolution",
       "title": "Approve the resolution",
       "body": "The reporter will see the response below when they track their tip.",
       "confirm": "Approve",
-      "done": "Resolution approved"
+      "done": "Resolution approved",
+      "toast": "The resolution has been approved successfully."
     },
     "return": {
       "label": "Send back",
@@ -675,14 +686,16 @@
       "body": "The officer continues the investigation.",
       "noteLabel": "What still needs to be done?",
       "confirm": "Send back",
-      "done": "Sent back for more work"
+      "done": "Sent back for more work",
+      "toast": "The tip has been sent back for more work."
     },
     "forward": {
       "label": "Send for decision",
       "title": "Send to the senior managers for decision",
       "body": "The senior managers review the findings and make the final decision. Send it back instead if the investigation is not complete.",
       "confirm": "Send for decision",
-      "done": "Sent to the senior managers"
+      "done": "Sent to the senior managers",
+      "toast": "The tip has been sent to the senior managers successfully."
     },
     "decide": {
       "label": "Record decision",
@@ -690,7 +703,8 @@
       "body": "The team lead carries out the decision and resolves the case.",
       "noteLabel": "Reason for the decision",
       "confirm": "Record decision",
-      "done": "Decision recorded"
+      "done": "Decision recorded",
+      "toast": "The decision has been recorded successfully."
     },
     "more_investigation": {
       "label": "Ask for more investigation",
@@ -698,7 +712,8 @@
       "body": "The case goes back to the officer.",
       "noteLabel": "What still needs to be investigated?",
       "confirm": "Send back to officer",
-      "done": "Sent back for more investigation"
+      "done": "Sent back for more investigation",
+      "toast": "The tip has been sent back for more investigation."
     },
     "resolve": {
       "label": "Mark resolved",
@@ -706,14 +721,16 @@
       "body": "Do this once the decision has been carried out. The reporter will then see the response when they track their tip.",
       "referBody": "Do this once the case has been handed over. The case will show as referred, and the reporter will see the response when they track their tip.",
       "confirm": "Mark resolved",
-      "done": "Case resolved"
+      "done": "Case resolved",
+      "toast": "The tip has been resolved successfully."
     },
     "close": {
       "label": "Close case",
       "title": "Close the case",
       "body": "Close it only after the reporter has been told the outcome. Only reopening can change it afterwards.",
       "confirm": "Close case",
-      "done": "Closed"
+      "done": "Closed",
+      "toast": "The tip has been closed successfully."
     },
     "reject": {
       "label": "Reject",
@@ -721,7 +738,8 @@
       "body": "Use this when it is not something the Ministry can handle.",
       "noteLabel": "Why is it rejected?",
       "confirm": "Reject",
-      "done": "Rejected"
+      "done": "Rejected",
+      "toast": "The tip has been rejected successfully."
     },
     "mark_duplicate": {
       "label": "Mark as duplicate",
@@ -729,7 +747,8 @@
       "body": "Use this when the same matter is already being handled under another reference number.",
       "noteLabel": "Which reference number does it duplicate?",
       "confirm": "Mark as duplicate",
-      "done": "Marked as a duplicate"
+      "done": "Marked as a duplicate",
+      "toast": "The tip has been marked as a duplicate successfully."
     },
     "reopen": {
       "label": "Reopen",
@@ -737,7 +756,8 @@
       "body": "It goes back to be assigned again. The earlier decision stays in the history.",
       "noteLabel": "Why is it reopened?",
       "confirm": "Reopen",
-      "done": "Reopened"
+      "done": "Reopened",
+      "toast": "The tip has been reopened successfully."
     },
     "nobodyToAssign": "No active officers yet. An administrator adds them in Settings.",
     "uphold_appeal": {
@@ -748,7 +768,8 @@
       "done": "Outcome kept and case closed",
       "responseLabel": "Answer to the appeal",
       "responseHint": "Shown to the reporter on the tracking page.",
-      "responseError": "Write the answer the reporter will see"
+      "responseError": "Write the answer the reporter will see",
+      "toast": "The outcome has been kept and the tip has been closed successfully."
     }
   },
   "dashboard": {
@@ -906,7 +927,7 @@
     "decisionRecommendation": "Decision recommendation",
     "attachmentLabel": "Label for {{name}}",
     "saveNote": "Save note",
-    "noteSaved": "Note saved",
+    "noteSaved": "Your note has been saved successfully.",
     "identityHidden": "Your role does not show who reported this tip.",
     "description": "What happened",
     "wrongdoing": "The tip",
@@ -948,15 +969,15 @@
     "caseOfficerInformation": "Investigation information",
     "saveCaseOfficerInformation": "Save investigation information",
     "updateCaseOfficerInformation": "Update investigation information",
-    "caseOfficerInformationSaved": "Investigation information saved",
+    "caseOfficerInformationSaved": "The investigation information has been saved successfully.",
     "saveCaseOfficerInformationConfirm": "Save the investigation information you entered?",
     "saveCaseOfficerInformationSubmitConfirm": "Save the investigation information and submit this tip for final decision?",
     "saveAndSubmitCaseOfficerInformation": "Save and submit",
     "saveNotesAndFilesConfirm": "Save the finding notes, recommendation and files you entered?",
     "addFilesHint": "Interview records, photos or documents. {{types}}; up to {{max}} files of {{mb}} MB each. Only staff see them.",
     "uploadFiles": "Upload files",
-    "filesAdded_one": "File added",
-    "filesAdded_other": "{{count}} files added",
+    "filesAdded_one": "The file has been added successfully.",
+    "filesAdded_other": "{{count}} files have been added successfully.",
     "chooseFiles": "Choose at least one file",
     "waitingFor": "Waiting for the reporter",
     "replies": "Answers from the reporter",
@@ -977,7 +998,7 @@
     "appealResponse": "Answer to the appeal",
     "appealWaiting": "Keep the outcome, or reopen the case to look at it again.",
     "notesAndFiles": "Notes and files",
-    "notesAndFilesSaved": "Saved",
+    "notesAndFilesSaved": "Your notes and files have been saved successfully.",
     "saveNotesAndFiles": "Save",
     "waiting": {
       "SUBMITTED": "Waiting for a team lead to classify it.",
@@ -1148,8 +1169,8 @@
     "ownAccess": "You cannot change your own role or disable your own account. Ask another administrator.",
     "lastAdmin": "This is the only active administrator. Make someone else an administrator first.",
     "resetOwn": "Use Change password in your account menu to change your own password.",
-    "created": "{{name}} added",
-    "saved": "Changes to {{name}} saved",
+    "created": "{{name}} has been added successfully.",
+    "saved": "The changes to {{name}} have been saved successfully.",
     "resetBody": "Give {{name}} a new temporary password?",
     "resetEffect1": "Their current password stops working and they are signed out.",
     "resetEffect2": "If the account was locked, it is unlocked.",
@@ -1201,10 +1222,10 @@
     "nameError": "Enter a name between 2 and 120 characters",
     "nameAmError": "The Amharic name must be 120 characters or fewer",
     "orderError": "Enter a whole number from 0 to 10000",
-    "added": "{{name}} added",
-    "saved": "Changes to {{name}} saved",
-    "hiddenDone": "{{name}} is hidden from the tip form",
-    "shownDone": "{{name}} is shown on the tip form",
+    "added": "{{name}} has been added successfully.",
+    "saved": "The changes to {{name}} have been saved successfully.",
+    "hiddenDone": "{{name}} has been hidden from the tip form.",
+    "shownDone": "{{name}} is now shown on the tip form.",
     "search": "Search",
     "searchPlaceholder": "Name or code",
     "sensitive": "Sensitive",
@@ -1361,10 +1382,10 @@
     "nameError": "Enter a name between 2 and 150 characters",
     "nameAmError": "The Amharic name must be 150 characters or fewer",
     "orderError": "Enter a whole number from 0 to 10000",
-    "added": "{{name}} added",
-    "saved": "Changes to {{name}} saved",
-    "hiddenDone": "{{name}} is hidden",
-    "shownDone": "{{name}} is shown",
+    "added": "{{name}} has been added successfully.",
+    "saved": "The changes to {{name}} have been saved successfully.",
+    "hiddenDone": "{{name}} has been hidden successfully.",
+    "shownDone": "{{name}} is now shown.",
     "search": "Search",
     "searchPlaceholder": "Name or code",
     "showing_one": "Showing {{shown}} of {{total}} unit",
@@ -1397,7 +1418,7 @@
     "changeTitle": "Change the priority",
     "changeBody": "The target date is worked out again from when the case was received.",
     "save": "Change priority",
-    "changed": "Priority changed to {{priority}}",
+    "changed": "The priority has been changed to {{priority}} successfully.",
     "same": "Choose a different priority",
     "any": "Any priority",
     "overdueOnly": "Overdue only",
@@ -1413,7 +1434,7 @@
     "daysFor": "{{priority}}: working days to resolve",
     "daysError": "Enter a whole number of working days from 1 to 365",
     "save": "Save targets",
-    "saved": "Service levels saved",
+    "saved": "The service levels have been saved successfully.",
     "holidaysTitle": "Public holidays",
     "holidaysLead": "Ethiopian public holidays move from year to year; add each one for the coming year.",
     "noHolidays": "No holidays added yet.",
@@ -1425,8 +1446,8 @@
     "remove": "Remove",
     "dateError": "Choose a date",
     "nameError": "Enter the holiday name (2 to 120 characters)",
-    "holidayAdded": "{{name}} added",
-    "holidayRemoved": "{{name}} removed"
+    "holidayAdded": "{{name}} has been added to the holidays successfully.",
+    "holidayRemoved": "{{name}} has been removed from the holidays successfully."
   },
   "decision": {
     "title": "Senior management decision",
@@ -1492,7 +1513,7 @@
     "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and team leads and senior managers must see every case to classify, assign and decide them.",
     "save": "Save changes",
     "undo": "Undo changes",
-    "saved": "Permissions saved",
+    "saved": "The role permissions have been saved successfully.",
     "permissions": {
       "VIEW_DASHBOARD": {
         "title": "View the dashboard",
@@ -1642,5 +1663,45 @@
   },
   "typing": {
     "geez": "Type in Ge'ez letters (selam → ሰላም)"
+  },
+  "hints": {
+    "status": {
+      "SUBMITTED": "New tip, not yet reviewed by a team lead.",
+      "REGISTERED": "Accepted with a priority; waiting to be assigned.",
+      "UNDER_REVIEW": "Being reviewed before it is assigned.",
+      "ASSIGNED": "Given to an officer or committee; the investigation has not started yet.",
+      "UNDER_INVESTIGATION": "The officer is investigating it.",
+      "AWAITING_INFORMATION": "Waiting for the reporter to answer a question. The target date clock is stopped.",
+      "RESOLUTION_PROPOSED": "The officer proposed a resolution; waiting for the team lead's review.",
+      "AWAITING_DECISION": "Waiting for the senior manager's final decision.",
+      "DECISION_MADE": "The final decision is made; the outcome is being carried out.",
+      "RESOLVED": "Resolved, and the reporter has been told the outcome.",
+      "CLOSED": "Finished. No more work is expected.",
+      "ESCALATED": "Past its target date and raised to senior staff.",
+      "REOPENED": "Opened again after it was resolved; it goes through the decision again.",
+      "REJECTED": "Not accepted as a tip the Ministry will handle.",
+      "WITHDRAWN": "Withdrawn by the reporter.",
+      "DUPLICATE": "Joined with another tip about the same matter.",
+      "REFERRED": "Sent to another office to handle.",
+      "APPEALED": "The reporter appealed the outcome; it is being looked at again."
+    },
+    "escalated": "Past its target date and raised to senior staff.",
+    "committee": "Handled by a committee, led by its chairman.",
+    "committeeMember": "You sit on the committee of this tip.",
+    "sensitive": "Sensitive category: access is restricted and every opening is logged.",
+    "anonymous": "The reporter did not give a name or phone number.",
+    "slaTarget": "When the tip should be resolved, worked out from its priority in working days.",
+    "dueOn": "Target date for resolving it.",
+    "overdue": "Past its target date of {{date}}.",
+    "paused": "The clock is stopped while waiting for the reporter to answer.",
+    "userActive": "Can sign in.",
+    "userDisabled": "Cannot sign in. Turn the account on again to give access back.",
+    "userLocked": "Locked after too many wrong passwords. It unlocks by itself after a short time.",
+    "userAwaitingPassword": "Must choose a new password at the next sign-in.",
+    "userResetRequested": "Asked for a new password. Reset it from this row.",
+    "unitShown": "Offered in the lists of departments.",
+    "unitHidden": "Not offered in the lists of departments.",
+    "unitHiddenAbove": "Not offered, because a unit above it is hidden.",
+    "about": "About {{name}}"
   }
 }

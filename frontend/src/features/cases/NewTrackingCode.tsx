@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNewTrackingCode, type StaffComplaintDetail } from '@/api/staff';
-import { Dialog } from '@/components/staff/Dialog';
+import { Dialog, DialogActions } from '@/components/staff/Dialog';
 import { SmallButton } from '@/components/staff/controls';
 import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { errorMessage } from '@/lib/errors';
@@ -63,14 +63,14 @@ export function NewTrackingCode({ complaint }: { complaint: StaffComplaintDetail
               <li>{t('trackingCode.once')}</li>
               <li>{t('trackingCode.privately')}</li>
             </ul>
-            <div className="flex flex-wrap items-center gap-3">
+            <DialogActions>
               <SmallButton icon="copy" onPress={() => void copy()}>
                 {copied ? t('users.copied') : t('users.copy')}
               </SmallButton>
               <SmallButton variant="primary" onPress={close}>
                 {t('users.tempDone')}
               </SmallButton>
-            </div>
+            </DialogActions>
             <p className="sr-only" aria-live="polite">
               {copied ? t('users.copied') : ''}
             </p>
@@ -89,7 +89,8 @@ export function NewTrackingCode({ complaint }: { complaint: StaffComplaintDetail
               <li>{t('trackingCode.oldStops')}</li>
               <li>{t('trackingCode.audited')}</li>
             </ul>
-            <div className="flex flex-wrap items-center gap-3">
+            <DialogActions>
+              <SmallButton onPress={close}>{t('common.cancel')}</SmallButton>
               <SmallButton
                 variant="primary"
                 isDisabled={issue.isPending}
@@ -99,8 +100,7 @@ export function NewTrackingCode({ complaint }: { complaint: StaffComplaintDetail
               >
                 {t('trackingCode.confirm')}
               </SmallButton>
-              <SmallButton onPress={close}>{t('common.cancel')}</SmallButton>
-            </div>
+            </DialogActions>
           </div>
         )}
       </Dialog>

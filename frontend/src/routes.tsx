@@ -17,32 +17,39 @@ export const routes: RouteObject[] = [
     // Shown for a moment when the first page opened is a lazy-loaded one.
     HydrateFallback: PageLoading,
     children: [
-      // The start page draws its own full-width bands, so the layout leaves its width alone.
-      { index: true, element: <HomePage />, handle: { fullBleed: true } },
-      // The start page offers both kinds; old links to the choice page land there.
-      { path: 'complaints/new', element: <Navigate to="/" replace /> },
       {
-        path: 'complaints/new/:kind',
-        // The form draws its own header band and cards.
-        handle: { fullBleed: true },
-        lazy: async () => ({
-          Component: (await import('@/pages/SubmitComplaintPage')).SubmitComplaintPage,
-        }),
+        // A page that fails keeps the header and footer; only the page area shows the problem.
+        errorElement: <RouteErrorPage nested />,
+        children: [
+          // The start page draws its own full-width bands, so the layout leaves its width alone.
+          { index: true, element: <HomePage />, handle: { fullBleed: true } },
+          // The start page offers both kinds; old links to the choice page land there.
+          { path: 'complaints/new', element: <Navigate to="/" replace /> },
+          {
+            path: 'complaints/new/:kind',
+            // The form draws its own header band and cards.
+            handle: { fullBleed: true },
+            lazy: async () => ({
+              Component: (await import('@/pages/SubmitComplaintPage')).SubmitComplaintPage,
+            }),
+          },
+          {
+            path: 'complaints/submitted',
+            handle: { fullBleed: true },
+            lazy: async () => ({
+              Component: (await import('@/pages/ComplaintSubmittedPage')).ComplaintSubmittedPage,
+            }),
+          },
+          {
+            path: 'complaints/track',
+            handle: { fullBleed: true },
+            lazy: async () => ({
+              Component: (await import('@/pages/TrackComplaintPage')).TrackComplaintPage,
+            }),
+          },
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
-      {
-        path: 'complaints/submitted',
-        lazy: async () => ({
-          Component: (await import('@/pages/ComplaintSubmittedPage')).ComplaintSubmittedPage,
-        }),
-      },
-      {
-        path: 'complaints/track',
-        handle: { fullBleed: true },
-        lazy: async () => ({
-          Component: (await import('@/pages/TrackComplaintPage')).TrackComplaintPage,
-        }),
-      },
-      { path: '*', element: <NotFoundPage /> },
     ],
   },
   {
@@ -80,109 +87,120 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).StaffLayout }),
         children: [
           {
-            path: 'dashboard',
-            lazy: async () => ({
-              Component: (await import('@/pages/staff/DashboardPage')).DashboardPage,
-            }),
-          },
-          // Each group is limited to the roles that may use it. The API enforces this too;
-          // these just explain it.
-          {
-            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).CaseAccess }),
+            // A page that fails keeps the menu; only the page area shows the problem.
+            errorElement: <RouteErrorPage nested home="/dashboard" />,
             children: [
               {
-                path: 'complaints',
+                path: 'dashboard',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/ComplaintsPage')).ComplaintsPage,
+                  Component: (await import('@/pages/staff/DashboardPage')).DashboardPage,
                 }),
               },
+              // Each group is limited to the roles that may use it. The API enforces this too;
+              // these just explain it.
               {
-                path: 'complaints/:id',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/ComplaintDetailPage'))
-                    .ComplaintDetailPage,
+                  Component: (await import('@/layouts/StaffLayout')).CaseAccess,
                 }),
-              },
-            ],
-          },
-          {
-            lazy: async () => ({
-              Component: (await import('@/layouts/StaffLayout')).DecisionResponseAccess,
-            }),
-            children: [
-              {
-                path: 'decision-response',
-                lazy: async () => ({
-                  Component: (await import('@/pages/staff/DecisionResponsePage'))
-                    .DecisionResponsePage,
-                }),
-              },
-            ],
-          },
-          {
-            lazy: async () => ({
-              Component: (await import('@/layouts/StaffLayout')).ReportsAccess,
-            }),
-            children: [
-              {
-                path: 'reports',
-                lazy: async () => ({
-                  Component: (await import('@/pages/staff/ReportsPage')).ReportsPage,
-                }),
-              },
-            ],
-          },
-          {
-            lazy: async () => ({
-              Component: (await import('@/layouts/StaffLayout')).AuditLogAccess,
-            }),
-            children: [
-              {
-                path: 'audit',
-                lazy: async () => ({
-                  Component: (await import('@/pages/staff/AuditLogPage')).AuditLogPage,
-                }),
-              },
-            ],
-          },
-          {
-            lazy: async () => ({ Component: (await import('@/layouts/StaffLayout')).AdminOnly }),
-            children: [
-              {
-                path: 'settings',
-                lazy: async () => ({
-                  Component: (await import('@/pages/staff/SettingsPage')).SettingsPage,
-                }),
+                children: [
+                  {
+                    path: 'complaints',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/ComplaintsPage')).ComplaintsPage,
+                    }),
+                  },
+                  {
+                    path: 'complaints/:id',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/ComplaintDetailPage'))
+                        .ComplaintDetailPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: 'settings/users',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/UsersPage')).UsersPage,
+                  Component: (await import('@/layouts/StaffLayout')).DecisionResponseAccess,
                 }),
+                children: [
+                  {
+                    path: 'decision-response',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/DecisionResponsePage'))
+                        .DecisionResponsePage,
+                    }),
+                  },
+                ],
               },
               {
-                path: 'settings/service-levels',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/ServiceLevelsPage')).ServiceLevelsPage,
+                  Component: (await import('@/layouts/StaffLayout')).ReportsAccess,
                 }),
+                children: [
+                  {
+                    path: 'reports',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/ReportsPage')).ReportsPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: 'settings/roles',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/RolesPage')).RolesPage,
+                  Component: (await import('@/layouts/StaffLayout')).AuditLogAccess,
                 }),
+                children: [
+                  {
+                    path: 'audit',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/AuditLogPage')).AuditLogPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: 'settings/work-units',
                 lazy: async () => ({
-                  Component: (await import('@/pages/staff/WorkUnitsPage')).WorkUnitsPage,
+                  Component: (await import('@/layouts/StaffLayout')).AdminOnly,
                 }),
-              },
-              {
-                path: 'settings/categories',
-                lazy: async () => ({
-                  Component: (await import('@/pages/staff/CategoriesPage')).CategoriesPage,
-                }),
+                children: [
+                  {
+                    path: 'settings',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/SettingsPage')).SettingsPage,
+                    }),
+                  },
+                  {
+                    path: 'settings/users',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/UsersPage')).UsersPage,
+                    }),
+                  },
+                  {
+                    path: 'settings/service-levels',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/ServiceLevelsPage'))
+                        .ServiceLevelsPage,
+                    }),
+                  },
+                  {
+                    path: 'settings/roles',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/RolesPage')).RolesPage,
+                    }),
+                  },
+                  {
+                    path: 'settings/work-units',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/WorkUnitsPage')).WorkUnitsPage,
+                    }),
+                  },
+                  {
+                    path: 'settings/categories',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/staff/CategoriesPage')).CategoriesPage,
+                    }),
+                  },
+                ],
               },
             ],
           },

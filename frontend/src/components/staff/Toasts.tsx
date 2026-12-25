@@ -84,7 +84,7 @@ export function ToastRegion() {
           // would be mistaken for one by assistive technology and tests.
           aria-live={region === 'error' ? 'assertive' : 'polite'}
           aria-atomic="false"
-          className="flex w-full flex-col items-end gap-2 sm:w-96"
+          className="flex w-full flex-col items-end gap-2 sm:w-[26rem]"
         >
           {items
             .filter((item) => (region === 'error') === (item.tone === 'error'))
@@ -92,16 +92,16 @@ export function ToastRegion() {
               <div
                 key={item.id}
                 className={
-                  'pointer-events-auto flex w-full items-start gap-3 rounded-[var(--radius-control)] border-l-4 bg-white py-2 pr-2 pl-4 shadow-lg ring-1 ring-black/5 ' +
+                  'pointer-events-auto flex min-h-[4.5rem] w-full items-center gap-3 rounded-[var(--radius-control)] border-l-4 bg-white py-3 pr-2 pl-4 shadow-lg ring-1 ring-black/5 ' +
                   toneStyle[item.tone].border
                 }
               >
                 <Icon
                   name={toneStyle[item.tone].icon}
-                  className={`mt-2.5 size-5 shrink-0 ${toneStyle[item.tone].color}`}
+                  className={`size-6 shrink-0 ${toneStyle[item.tone].color}`}
                 />
                 <div className="min-w-0 flex-1 py-2">
-                  <p className="break-words">{item.message}</p>
+                  <p className="leading-snug break-words">{item.message}</p>
                   {item.link && (
                     <Link
                       to={item.link.to}

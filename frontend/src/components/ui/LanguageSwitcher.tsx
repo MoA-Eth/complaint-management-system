@@ -8,7 +8,7 @@ import { chooseLanguage, LANGUAGES } from '@/i18n';
  * text, no border, a soft green tint on hover. Kept quiet so the page's own button stands out.
  */
 export const headerControlClass =
-  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-2 sm:px-3 ' +
+  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-1 min-[360px]:px-2 sm:px-3 ' +
   'text-[0.9375rem] font-semibold whitespace-nowrap !text-[#33413a] !no-underline transition-colors ' +
   'hover:bg-[#f2f8f4] hover:!text-brand ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';

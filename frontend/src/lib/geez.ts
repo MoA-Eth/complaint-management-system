@@ -41,7 +41,30 @@ const CONSONANTS: Record<string, number> = {
 };
 
 /** Rows that have a "wa" form in the eighth place. */
-const HAS_WA = new Set(['l', 'H', 'm', 'r', 's', 'x', 'b', 'v', 't', 'c', 'n', 'N', 'z', 'Z', 'd', 'j', 'T', 'C', 'P', 'S', 'f', 'p']);
+const HAS_WA = new Set([
+  'l',
+  'H',
+  'm',
+  'r',
+  's',
+  'x',
+  'b',
+  'v',
+  't',
+  'c',
+  'n',
+  'N',
+  'z',
+  'Z',
+  'd',
+  'j',
+  'T',
+  'C',
+  'P',
+  'S',
+  'f',
+  'p',
+]);
 
 /** Two keys that make one consonant: the first key's sixth form, then the second key. */
 const DIGRAPHS: Record<string, string> = { sh: 'x', ch: 'c', ny: 'N', zh: 'Z', ts: 'S' };
@@ -60,7 +83,8 @@ for (const [key, base] of Object.entries(CONSONANTS)) {
   }
 }
 const GLOTTALS = new Map<string, number>();
-for (let order = 0; order < 8; order += 1) GLOTTALS.set(String.fromCodePoint(GLOTTAL + order), order);
+for (let order = 0; order < 8; order += 1)
+  GLOTTALS.set(String.fromCodePoint(GLOTTAL + order), order);
 
 const form = (key: string, order: number) => String.fromCodePoint(CONSONANTS[key] + order);
 

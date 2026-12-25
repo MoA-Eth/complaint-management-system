@@ -77,9 +77,10 @@ export const ACTION_RULES: Record<CaseAction, ActionRule> = {
     by: ['manager'],
     noteRequired: true,
   },
-  // Assigning again (to someone else) is allowed until a resolution is proposed.
+  // Assigning again (to someone else) is allowed until a resolution is proposed. A new case can
+  // be assigned straight away: it is classified on the way, with the priority given here.
   assign: {
-    from: OPEN_FOR_ASSIGNMENT,
+    from: ['SUBMITTED', ...OPEN_FOR_ASSIGNMENT],
     to: 'ASSIGNED',
     by: ['manager'],
     noteRequired: false,

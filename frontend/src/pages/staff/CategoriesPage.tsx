@@ -7,7 +7,7 @@ import {
   useToggleCategory,
   type AdminCategory,
 } from '@/api/staff';
-import { Dialog } from '@/components/staff/Dialog';
+import { Dialog, DialogActions } from '@/components/staff/Dialog';
 import { ResultBar } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
@@ -189,9 +189,11 @@ function CategoryForm({ mode, onSaved }: { mode: Mode; onSaved: () => void }) {
           {t('categories.code', { code: existing.code })}
         </p>
       )}
-      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
-        {mode.kind === 'create' ? t('categories.add') : t('categories.save')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+          {mode.kind === 'create' ? t('categories.add') : t('categories.save')}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }

@@ -67,7 +67,7 @@ function StepHeading({
     <h2
       ref={ref}
       tabIndex={-1}
-      className={`${compact ? 'mb-4 text-lg leading-tight font-bold sm:text-xl' : 'heading-m mb-6'} outline-none`}
+      className={`${compact ? 'mb-4 text-lg leading-tight font-bold sm:text-xl' : 'heading-m mb-4'} outline-none`}
     >
       {children}
     </h2>
@@ -744,7 +744,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
           {ready && <Stepper steps={steps} index={index} compact={complaint} />}
         </PublicPageBand>
 
-        <div className="wide-width mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="wide-width mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className={`${publicCard} ${complaint ? 'text-sm' : ''}`}>
             {!ready && (
               <div className="p-5 sm:p-8">
@@ -774,9 +774,9 @@ function ReportForm({ kind }: { kind: ReportKind }) {
 
             {ready && (
               <form noValidate onSubmit={onSend}>
-                <div className="px-5 pt-6 pb-2 sm:px-8 sm:pt-8">
+                <div className="px-5 pt-5 pb-2 sm:px-8 sm:pt-6">
                   <ErrorSummary errors={summary} message={formMessage} />
-                  <p className="text-ink-muted mb-1 text-sm font-semibold">
+                  <p className="sr-only">
                     {t('submit.stepOf', { current: index + 1, total: steps.length })}
                   </p>
                   <StepHeading key={step} focus={focusHeading} compact={complaint}>
@@ -834,7 +834,7 @@ function ReportForm({ kind }: { kind: ReportKind }) {
 function Stepper({ steps, index, compact }: { steps: StepId[]; index: number; compact: boolean }) {
   const { t } = useTranslation();
   return (
-    <ol aria-hidden className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
+    <ol aria-hidden className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3">
       {steps.map((id, i) => {
         const done = i < index;
         const current = i === index;

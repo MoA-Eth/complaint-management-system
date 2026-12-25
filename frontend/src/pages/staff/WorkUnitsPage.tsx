@@ -8,7 +8,7 @@ import {
   type AdminWorkUnit,
   type WorkUnitLevel,
 } from '@/api/staff';
-import { Dialog } from '@/components/staff/Dialog';
+import { Dialog, DialogActions } from '@/components/staff/Dialog';
 import { ResultBar } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
@@ -247,9 +247,11 @@ function UnitForm({
           {t('workUnits.code', { code: existing.code })}
         </p>
       )}
-      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
-        {mode.kind === 'create' ? t('workUnits.add') : t('workUnits.save')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+          {mode.kind === 'create' ? t('workUnits.add') : t('workUnits.save')}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }
@@ -284,21 +286,29 @@ function Row({
         },
       },
     );
+  const indent = `${depth * 1.5}rem`;
   return (
     <tr className={`${rowClass} ${unit.isActive && !hiddenAbove ? '' : 'text-ink-muted'}`}>
+      {/* The indent shows the unit's place in the tree; it sits on each line, not on a wrapper,
+          so the cell's text stays close enough for the accessibility check to find. */}
       <td className={tdClass}>
-        <span className="block" style={{ paddingInlineStart: `${depth * 1.5}rem` }}>
-          <span className={`block ${depth === 0 ? 'font-semibold' : ''}`}>
-            {depth > 0 && (
-              <span aria-hidden className="text-ink-muted mr-1">
-                └
-              </span>
-            )}
-            {unit.name.en}
-          </span>
-          <span className="text-ink-muted block text-sm" lang="am">
-            {unit.name.am ?? t('workUnits.noAmharic')}
-          </span>
+        <span
+          className={`block ${depth === 0 ? 'font-semibold' : ''}`}
+          style={{ paddingInlineStart: indent }}
+        >
+          {depth > 0 && (
+            <span aria-hidden className="text-ink-muted mr-1">
+              └
+            </span>
+          )}
+          {unit.name.en}
+        </span>
+        <span
+          className="text-ink-muted block text-sm"
+          lang="am"
+          style={{ paddingInlineStart: indent }}
+        >
+          {unit.name.am ?? t('workUnits.noAmharic')}
         </span>
       </td>
       <td className={tdClass}>
@@ -307,11 +317,15 @@ function Row({
       <td className={tdClass}>
         <span className="flex flex-wrap gap-1">
           {unit.isActive ? (
-            <Tag tone="success">{t('workUnits.shown')}</Tag>
+            <Tag tone="success" hint={t('hints.unitShown')}>
+              {t('workUnits.shown')}
+            </Tag>
           ) : (
-            <Tag>{t('workUnits.hidden')}</Tag>
+            <Tag hint={t('hints.unitHidden')}>{t('workUnits.hidden')}</Tag>
           )}
-          {hiddenAbove && unit.isActive && <Tag>{t('workUnits.hiddenAbove')}</Tag>}
+          {hiddenAbove && unit.isActive && (
+            <Tag hint={t('hints.unitHiddenAbove')}>{t('workUnits.hiddenAbove')}</Tag>
+          )}
         </span>
       </td>
       <td className={`${tdClass} text-right tabular-nums`}>

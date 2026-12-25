@@ -24,7 +24,7 @@ export function PublicPageBand({
   const { t } = useTranslation();
   return (
     <div className="border-line-soft border-b bg-[linear-gradient(180deg,#eaf4ee,#f6faf7)]">
-      <div className={`wide-width ${compact ? 'py-6 sm:py-8' : 'py-8 sm:py-10'}`}>
+      <div className={`wide-width ${compact ? 'py-5 sm:py-6' : 'py-5 sm:py-7'}`}>
         <nav aria-label={t('submit.breadcrumb')}>
           <ol className="text-ink-muted flex flex-wrap items-center gap-2 text-sm">
             <li>
@@ -39,13 +39,13 @@ export function PublicPageBand({
           </ol>
         </nav>
         <h1
-          className={`text-ink mt-3 leading-tight font-bold ${compact ? 'text-[1.5rem] sm:text-[1.75rem]' : 'text-[1.875rem] tracking-tight sm:text-4xl'}`}
+          className={`text-ink mt-2 leading-tight font-bold ${compact ? 'text-[1.5rem] sm:text-[1.75rem]' : 'text-[1.75rem] tracking-tight sm:text-[2rem]'}`}
         >
           {title}
         </h1>
         {lead && (
           <p
-            className={`text-ink-muted mt-3 max-w-3xl leading-relaxed ${compact ? 'text-sm' : 'text-[1.0625rem]'}`}
+            className={`text-ink-muted mt-2 max-w-3xl leading-relaxed ${compact ? 'text-sm' : 'text-base'}`}
           >
             {lead}
           </p>

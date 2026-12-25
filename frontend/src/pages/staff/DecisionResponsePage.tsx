@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/api/auth';
-import {
-  useRecordDecisionResponse,
-  useStaffComplaint,
-  useStaffComplaints,
-} from '@/api/staff';
+import { useRecordDecisionResponse, useStaffComplaint, useStaffComplaints } from '@/api/staff';
 import { KindTag } from '@/features/cases/KindTag';
 import { PriorityTag } from '@/features/cases/Priority';
 import { StatusTag } from '@/components/ui/StatusTag';
@@ -159,7 +155,10 @@ export function DecisionResponsePage() {
           ) : selectedComplaint.isPending ? (
             <p className="text-ink-muted">{t('common.loading')}</p>
           ) : selectedComplaint.isError ? (
-            <QueryError error={selectedComplaint.error} onRetry={() => void selectedComplaint.refetch()} />
+            <QueryError
+              error={selectedComplaint.error}
+              onRetry={() => void selectedComplaint.refetch()}
+            />
           ) : detail ? (
             <div className="space-y-5">
               <div>
@@ -186,9 +185,7 @@ export function DecisionResponsePage() {
                   <h3 id="decision-case-recommendation" className="mb-1 font-semibold">
                     {t('decisionResponse.recommendation')}
                   </h3>
-                  <p className="break-words whitespace-pre-wrap">
-                    {detail.decisionRecommendation}
-                  </p>
+                  <p className="break-words whitespace-pre-wrap">{detail.decisionRecommendation}</p>
                 </section>
               )}
               <SummaryList

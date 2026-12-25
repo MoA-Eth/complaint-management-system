@@ -25,6 +25,7 @@ import { PageToolbar, useFilterChips, type ToolbarFilter } from '@/features/list
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import { StatusTag } from '@/components/ui/StatusTag';
+import { Hint } from '@/components/ui/Hint';
 import { useListParams } from '@/features/lists/useListParams';
 import { can, hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
 import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
@@ -65,14 +66,24 @@ function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       <KindTag kind={complaint.kind} />
-      {complaint.escalatedAt && <Tag tone="danger">{t('complaints.escalated')}</Tag>}
-      {complaint.isCommitteeMember ? (
-        <Tag tone="info">{t('committee.memberTag')}</Tag>
-      ) : (
-        complaint.committeeSize > 0 && <Tag>{t('committee.tag')}</Tag>
+      {complaint.escalatedAt && (
+        <Tag tone="danger" hint={t('hints.escalated')}>
+          {t('complaints.escalated')}
+        </Tag>
       )}
-      {sensitive && <Tag tone="danger">{t('complaints.sensitive')}</Tag>}
-      {complaint.isAnonymous && <Tag>{t('complaints.anonymous')}</Tag>}
+      {complaint.isCommitteeMember ? (
+        <Tag tone="info" hint={t('hints.committeeMember')}>
+          {t('committee.memberTag')}
+        </Tag>
+      ) : (
+        complaint.committeeSize > 0 && <Tag hint={t('hints.committee')}>{t('committee.tag')}</Tag>
+      )}
+      {sensitive && (
+        <Tag tone="danger" hint={t('hints.sensitive')}>
+          {t('complaints.sensitive')}
+        </Tag>
+      )}
+      {complaint.isAnonymous && <Tag hint={t('hints.anonymous')}>{t('complaints.anonymous')}</Tag>}
     </span>
   );
 }
@@ -84,14 +95,26 @@ function SlaTarget({ complaint }: { complaint: StaffComplaintListItem }) {
     return <span className="text-ink-muted">—</span>;
   }
   if (complaint.overdue) {
-    return <span className="text-error font-semibold">{t('priority.overdue')}</span>;
+    return (
+      <Hint text={t('hints.overdue', { date: formatMediumDate(complaint.dueAt, i18n.language) })}>
+        <span className="text-error font-semibold">{t('priority.overdue')}</span>
+      </Hint>
+    );
   }
-  if (complaint.slaPaused) return <span className="text-ink-muted">{t('priority.paused')}</span>;
+  if (complaint.slaPaused) {
+    return (
+      <Hint text={t('hints.paused')}>
+        <span className="text-ink-muted">{t('priority.paused')}</span>
+      </Hint>
+    );
+  }
   return (
-    <span className="block whitespace-nowrap">
-      {formatMediumDate(complaint.dueAt, i18n.language)}
-      <span className="text-ink-muted block">{formatTime(complaint.dueAt, i18n.language)}</span>
-    </span>
+    <Hint text={t('hints.dueOn')}>
+      <span className="block whitespace-nowrap">
+        {formatMediumDate(complaint.dueAt, i18n.language)}
+        <span className="text-ink-muted block">{formatTime(complaint.dueAt, i18n.language)}</span>
+      </span>
+    </Hint>
   );
 }
 
@@ -357,9 +380,18 @@ export function ComplaintsPage() {
                   <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
                   <TypeLine complaint={complaint} />
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <StatusTag status={complaint.status} />
+                    <StatusTag status={complaint.status} hint />
                     <PriorityTag priority={complaint.priority} />
-                    {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
+                    {complaint.overdue && (
+                      <Tag
+                        tone="danger"
+                        hint={t('hints.overdue', {
+                          date: formatMediumDate(complaint.dueAt ?? '', i18n.language),
+                        })}
+                      >
+                        {t('priority.overdue')}
+                      </Tag>
+                    )}
                     {complaint.workUnit && (
                       <span>{localized(complaint.workUnit.name, i18n.language)}</span>
                     )}
@@ -384,7 +416,15 @@ export function ComplaintsPage() {
                     <th className={head}>{t('complaints.workUnit')}</th>
                     <th className={head}>{t('priority.label')}</th>
                     <th className={head}>{t('complaints.status')}</th>
-                    <th className={head}>{t('complaints.slaTarget')}</th>
+                    <th className={head}>
+                      {t('complaints.slaTarget')}{' '}
+                      <Hint
+                        text={t('hints.slaTarget')}
+                        label={t('hints.about', { name: t('complaints.slaTarget') })}
+                      >
+                        <Icon name="info" className="size-3.5 align-[-2px]" />
+                      </Hint>
+                    </th>
                     <th className={head}>{t('complaints.open')}</th>
                   </tr>
                 </thead>
@@ -428,22 +468,30 @@ export function ComplaintsPage() {
                           )}
                         </td>
                         <td className={cell}>
-                          <StatusTag status={complaint.status} wrap />
+                          <StatusTag status={complaint.status} wrap hint />
                         </td>
                         <td className={`${cell} text-sm`}>
                           <SlaTarget complaint={complaint} />
                         </td>
                         <td className={cell}>
-                          <Link
-                            to={`/complaints/${complaint.id}`}
-                            aria-label={t(
+                          <Hint
+                            focusable="native"
+                            text={t(
                               restricted ? 'complaints.openRestricted' : 'complaints.openCase',
                               { reference: complaint.referenceNumber },
                             )}
-                            className="!text-ink hover:bg-ghost-hover inline-flex size-8 items-center justify-center rounded-[var(--radius-control)]"
                           >
-                            <Icon name={restricted ? 'lock' : 'arrowRight'} className="size-4" />
-                          </Link>
+                            <Link
+                              to={`/complaints/${complaint.id}`}
+                              aria-label={t(
+                                restricted ? 'complaints.openRestricted' : 'complaints.openCase',
+                                { reference: complaint.referenceNumber },
+                              )}
+                              className="!text-ink hover:bg-ghost-hover inline-flex size-8 items-center justify-center rounded-[var(--radius-control)]"
+                            >
+                              <Icon name={restricted ? 'lock' : 'arrowRight'} className="size-4" />
+                            </Link>
+                          </Hint>
                         </td>
                       </tr>
                     );

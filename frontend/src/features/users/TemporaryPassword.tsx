@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DialogActions } from '@/components/staff/Dialog';
 import { useTranslation } from 'react-i18next';
 import { SmallButton } from '@/components/staff/controls';
 
@@ -41,14 +42,14 @@ export function TemporaryPassword({
         <li>{t('users.tempChange')}</li>
         <li>{t('users.tempPrivately')}</li>
       </ul>
-      <div className="flex flex-wrap items-center gap-3">
+      <DialogActions>
         <SmallButton icon="copy" onPress={() => void copy()}>
           {copied ? t('users.copied') : t('users.copy')}
         </SmallButton>
         <SmallButton variant="primary" onPress={onDone}>
           {t('users.tempDone')}
         </SmallButton>
-      </div>
+      </DialogActions>
       <p className="sr-only" aria-live="polite">
         {copied ? t('users.copied') : ''}
       </p>

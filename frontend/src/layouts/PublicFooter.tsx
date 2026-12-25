@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 const YEAR = new Date().getFullYear();
 
 const footerLink =
-  '!text-white !no-underline hover:!underline underline-offset-4 ' +
+  'inline-block py-1 !text-white !no-underline hover:!underline underline-offset-4 ' +
   'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none';
 
 /** Dark green: the Ministry and the service, the promise to reporters, the links and the copyright. */
@@ -54,11 +54,11 @@ export function PublicFooter() {
         </p>
         <div className="flex flex-col gap-2 text-[0.875rem] lg:shrink-0 lg:pl-6 xl:pl-10">
           <nav aria-label={t('footer.quickLinks')}>
-            <ul className="flex flex-wrap items-center gap-y-1">
+            <ul className="flex flex-wrap items-center gap-x-5 sm:gap-x-0">
               {links.map((link, index) => (
                 <li key={link.to} className="flex items-center">
                   {index > 0 && (
-                    <span aria-hidden className="px-2.5 text-white/40">
+                    <span aria-hidden className="hidden px-2.5 text-white/40 sm:inline">
                       |
                     </span>
                   )}

@@ -284,10 +284,7 @@ export function HomePage() {
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3">
             {TRUST.map((item) => (
-              <li
-                key={item.key}
-                className="flex items-center gap-2.5"
-              >
+              <li key={item.key} className="flex items-center gap-2.5">
                 <span className="text-brand inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/90">
                   <LineIcon className="size-4" strokeWidth={2.4}>
                     {item.icon}

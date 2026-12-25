@@ -18,6 +18,15 @@ const FRESH_MS = 60 * 60_000;
 /** Most notifications handled in one round. */
 const BATCH = 200;
 
+/**
+ * A refusal the mail server will give again (a 5xx reply, such as 550 "Unable to relay"), as
+ * opposed to a passing problem (no connection, a 4xx reply) worth trying again.
+ */
+function isPermanent(error: unknown): boolean {
+  const code = (error as { responseCode?: unknown } | null)?.responseCode;
+  return typeof code === 'number' && code >= 500 && code < 600;
+}
+
 interface Pending {
   id: string;
   kind: NotificationKind;
@@ -42,6 +51,8 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
   private timer: NodeJS.Timeout | null = null;
   private currentRound: Promise<void> | null = null;
   private runAgain = false;
+  /** Notifications the mail server refused for good, with when: not tried again. */
+  private readonly refused = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -111,6 +122,7 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
         where: {
           emailedAt: null,
           createdAt: { gte: new Date(Date.now() - FRESH_MS) },
+          ...(this.refused.size > 0 ? { id: { notIn: [...this.refused.keys()] } } : {}),
           recipient: { isActive: true },
         },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -162,6 +174,21 @@ export class NotificationEmailer implements OnApplicationBootstrap, OnModuleDest
         html,
       });
     } catch (error) {
+      if (isPermanent(error)) {
+        // The server will refuse it again: say so once and stop trying. Kept in memory only, so
+        // emailedAt still means "sent", and the list forgets entries once they are too old to send.
+        const now = Date.now();
+        for (const item of person.items) this.refused.set(item.id, now);
+        for (const [id, at] of this.refused) if (now - at > FRESH_MS) this.refused.delete(id);
+        this.logger.warn(
+          {
+            reason: error instanceof Error ? error.message : String(error),
+            count: person.items.length,
+          },
+          'Notification email refused by the mail server; not trying again',
+        );
+        return;
+      }
       // Left unmarked, so the next round tries again (until it is an hour old).
       this.logger.warn(
         {

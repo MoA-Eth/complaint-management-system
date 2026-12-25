@@ -86,9 +86,7 @@ export function LoginPage() {
         <Icon name="team" className="size-6" />
         {t('login.eyebrow')}
       </p>
-      {/* Shown only to screen readers: the card's label already says where you are. */}
-      <h1 className="sr-only">{t('login.title')}</h1>
-      <div className="mb-6" />
+      <h1 className="mt-5 mb-5 text-2xl leading-tight font-bold">{t('login.title')}</h1>
       <ErrorSummary errors={errors} message={errors.length === 0 ? failure : undefined} />
       <form noValidate onSubmit={onSubmit}>
         <TextField
@@ -101,6 +99,7 @@ export function LoginPage() {
           autoComplete="username"
           spellCheck={false}
           error={fieldError('email')}
+          className="!mb-5"
         />
         <TextField
           id="password"
@@ -126,13 +125,13 @@ export function LoginPage() {
           </span>
         </Button>
       </form>
-      <div className="bg-brand/5 border-brand/20 text-ink mt-6 flex justify-center gap-3 rounded-[var(--radius-control)] border p-3 text-sm">
+      <div className="bg-brand/5 border-brand/20 text-ink mt-5 flex justify-center gap-3 rounded-[var(--radius-control)] border p-3 text-sm">
         <Icon name="key" className="text-brand mt-0.5 size-4" />
         <p>
           {t('login.forgot')} <Link to="/forgot-password">{t('login.forgotLink')}</Link>
         </p>
       </div>
-      <p className="mt-6 text-center text-sm">
+      <p className="mt-4 text-center text-sm">
         <Link to="/" className="inline-flex items-center gap-1">
           <Icon name="chevronLeft" className="size-4" />
           {t('login.publicLink')}

@@ -12,6 +12,7 @@ import {
   type ButtonProps as AriaButtonProps,
 } from 'react-aria-components';
 import { fieldStates } from '@/components/ui/fieldStyles';
+import { Hint } from '@/components/ui/Hint';
 import { useCompactFields } from '@/components/ui/fieldSize';
 import { Icon, type IconName } from './Icon';
 
@@ -207,18 +208,21 @@ export function IconButton({
   label: string;
   className?: string;
 }) {
+  // The label is also shown on hover, so the icon's meaning is never a guess.
   return (
-    <AriaButton
-      {...props}
-      aria-label={label}
-      className={
-        'text-ink inline-flex size-10 shrink-0 cursor-default items-center justify-center rounded-[var(--radius-control)] ' +
-        'data-[hovered]:bg-ghost-hover data-[pressed]:bg-ghost-active transition-colors data-[disabled]:opacity-50 ' +
-        `${focusRing} ${className}`
-      }
-    >
-      <Icon name={icon} className="size-5" />
-    </AriaButton>
+    <Hint text={label} focusable>
+      <AriaButton
+        {...props}
+        aria-label={label}
+        className={
+          'text-ink inline-flex size-10 shrink-0 cursor-default items-center justify-center rounded-[var(--radius-control)] ' +
+          'data-[hovered]:bg-ghost-hover data-[pressed]:bg-ghost-active transition-colors data-[disabled]:opacity-50 ' +
+          `${focusRing} ${className}`
+        }
+      >
+        <Icon name={icon} className="size-5" />
+      </AriaButton>
+    </Hint>
   );
 }
 
@@ -261,13 +265,15 @@ export function Panel({ label, children }: { label?: string; children: ReactNode
   );
 }
 
-/** A small tag, e.g. "Sensitive" or "Inactive". */
+/** A small tag, e.g. "Sensitive" or "Inactive"; `hint` explains it on hover or focus. */
 export function Tag({
   tone = 'neutral',
   children,
+  hint,
 }: {
   tone?: 'neutral' | 'warning' | 'danger' | 'success' | 'info';
   children: ReactNode;
+  hint?: ReactNode;
 }) {
   const tones = {
     neutral: 'bg-surface-muted text-ink',
@@ -276,13 +282,14 @@ export function Tag({
     success: 'bg-[#cce2d8] text-[#005a30]',
     info: 'bg-[#d2e2f1] text-[#0c2d4a]',
   };
-  return (
+  const tag = (
     <span
       className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${tones[tone]}`}
     >
       {children}
     </span>
   );
+  return hint ? <Hint text={hint}>{tag}</Hint> : tag;
 }
 
 /**

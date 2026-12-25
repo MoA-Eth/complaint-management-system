@@ -11,6 +11,18 @@ import {
 import { IconButton } from './controls';
 
 /**
+ * A dialog's buttons. They stay pinned to the bottom of the dialog while its content scrolls, so
+ * the main action is always in view. Put it last in the dialog's content (or last in its form).
+ */
+export function DialogActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="dialog-actions bg-surface border-rule sticky bottom-0 z-10 -mx-[var(--dlg-pad)] mt-2 flex flex-wrap items-center justify-end gap-2 border-t px-[var(--dlg-pad)] pt-3 pb-[var(--dlg-pad)]">
+      {children}
+    </div>
+  );
+}
+
+/**
  * A modal dialog: traps focus, closes with Escape, and returns focus to whatever opened it.
  * `isDismissable` is off for dialogs that show a one-time secret, so a stray click cannot lose it;
  * those also have no close (✕) button, only the dialog's own actions.
@@ -45,7 +57,7 @@ export function Dialog({
     >
       {/* Never taller than the window: the title bar stays put and the content scrolls. */}
       <Modal
-        className={`bg-surface flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-[var(--radius-card)] shadow-[0_12px_40px_rgba(25,33,43,0.28)] ${size === 'wide' ? 'max-w-2xl' : 'max-w-lg'}`}
+        className={`bg-surface flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-[var(--radius-card)] shadow-[0_12px_40px_rgba(25,33,43,0.28)] ${size === 'wide' ? 'max-w-3xl' : 'max-w-xl'}`}
       >
         <AriaDialog role={role} className="flex min-h-0 flex-1 flex-col outline-none">
           {({ close }) => (
@@ -66,7 +78,7 @@ export function Dialog({
                 )}
               </div>
               <div
-                className={`min-h-0 overflow-y-auto ${compact ? 'p-4 text-sm sm:p-5' : 'p-5 sm:p-6'}`}
+                className={`min-h-0 overflow-y-auto p-[var(--dlg-pad)] has-[.dialog-actions]:pb-0 ${compact ? 'text-sm [--dlg-pad:1rem] sm:[--dlg-pad:1.25rem]' : '[--dlg-pad:1.25rem] sm:[--dlg-pad:1.5rem]'}`}
               >
                 <CompactFieldsContext value={compact}>
                   {typeof children === 'function' ? children(close) : children}

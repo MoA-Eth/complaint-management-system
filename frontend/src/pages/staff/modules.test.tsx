@@ -254,8 +254,9 @@ describe('complaints inbox', () => {
       `/api/staff/complaints/${complaint.id}/attachments/att-1`,
     );
     expect(screen.getByText('Tip submitted')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Classify' }));
-    expect(await screen.findByRole('dialog', { name: 'Classify this report' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Classify' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(await screen.findByRole('dialog', { name: 'Reject this tip' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText(/Member of the public/)).toBeInTheDocument();
 

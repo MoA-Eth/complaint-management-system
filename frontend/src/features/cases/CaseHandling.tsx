@@ -25,7 +25,7 @@ import {
   type Priority,
   type StaffComplaintDetail,
 } from '@/api/staff';
-import { Dialog } from '@/components/staff/Dialog';
+import { Dialog, DialogActions } from '@/components/staff/Dialog';
 import { Icon } from '@/components/staff/Icon';
 import { SmallButton, Tag } from '@/components/staff/controls';
 import { toast } from '@/components/staff/Toasts';
@@ -132,6 +132,9 @@ function ActionForm({
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
   // Reassigning needs a reason (US-017).
   const reassigning = action === 'assign' && Boolean(complaint.assignee);
+  // Assigning a new case classifies it on the way, so it asks for the priority too.
+  const classifying =
+    action === 'register' || (action === 'assign' && complaint.status === 'SUBMITTED');
   const noteNeeded = needsNote(action) || reassigning;
 
   const onSubmit = (event: FormEvent) => {
@@ -153,7 +156,7 @@ function ActionForm({
       }
       if (memberIds.length > 10) found.memberIds = t('committee.tooMany');
     }
-    if (action === 'register' && !priority) found.priority = t('priority.error');
+    if (classifying && !priority) found.priority = t('priority.error');
     if (action === 'propose') {
       if (!values.summary.trim()) found.summary = t('caseActions.summaryError');
       if (!values.response.trim()) found.response = t('caseActions.responseError');
@@ -185,7 +188,7 @@ function ActionForm({
               memberIds: members,
             }
           : {}),
-        ...(action === 'register' ? { priority } : {}),
+        ...(classifying ? { priority } : {}),
         ...(action === 'propose' ? { summary: values.summary.trim() } : {}),
         ...([
           'propose',
@@ -207,7 +210,7 @@ function ActionForm({
       },
       {
         onSuccess: () => {
-          toast.success(t(`caseActions.${action}.done`));
+          toast.success(t(`caseActions.${action}.toast`));
           onDone();
         },
         onError: (error) => setErrors(fieldErrorsFor(error, FIELDS).byField),
@@ -240,10 +243,12 @@ function ActionForm({
       <p className="mb-4">
         {action === 'resolve' && complaint.decision?.actions.includes('EXTERNAL_REFERRAL')
           ? t('caseActions.resolve.referBody')
-          : t(`caseActions.${action}.body`)}
+          : classifying && action === 'assign'
+            ? t('caseActions.assign.newBody')
+            : t(`caseActions.${action}.body`)}
       </p>
 
-      {action === 'register' && (
+      {classifying && (
         <PriorityField
           id="case-priority"
           value={priority}
@@ -495,13 +500,15 @@ function ActionForm({
         />
       )}
 
-      <SmallButton
-        type="submit"
-        variant={action === 'reject' || action === 'mark_duplicate' ? 'danger' : 'primary'}
-        isDisabled={step.isPending}
-      >
-        {t(`caseActions.${action}.confirm`)}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton
+          type="submit"
+          variant={action === 'reject' || action === 'mark_duplicate' ? 'danger' : 'primary'}
+          isDisabled={step.isPending}
+        >
+          {t(`caseActions.${action}.confirm`)}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }
@@ -544,19 +551,25 @@ function PriorityForm({
       />
       <p className="mb-4">{t('priority.changeBody')}</p>
       <PriorityField id="change-priority" value={priority} onChange={setPriority} error={error} />
-      <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
-        {t('priority.save')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton type="submit" variant="primary" isDisabled={save.isPending}>
+          {t('priority.save')}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }
 
-/** Where the case stands, who has it, and the steps this user can take now. */
-export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail }) {
-  const { t, i18n } = useTranslation();
+/** The steps this user can take on the case now, with their dialogs; shown beside the title. */
+export function CaseSteps({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<CaseAction | null>(null);
   const [changingPriority, setChangingPriority] = useState(false);
-  const actions = CASE_ACTIONS.filter((action) => complaint.allowedActions.includes(action));
+  // A new case is classified by assigning it (with its priority), so there is no separate
+  // Classify button; the API still accepts that step on its own.
+  const actions = CASE_ACTIONS.filter(
+    (action) => action !== 'register' && complaint.allowedActions.includes(action),
+  );
   const main = actions.filter(
     (action) => !SECONDARY.includes(action) && action !== 'submit_for_decision',
   );
@@ -566,51 +579,76 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
       ? t('caseActions.reassign')
       : t(`caseActions.${action}.label`);
 
+  if (actions.length === 0 && !complaint.canSetPriority) return null;
+
+  return (
+    <div className="flex flex-wrap gap-2 lg:justify-end">
+      {main.map((action, index) => (
+        <SmallButton
+          key={action}
+          variant={index === 0 ? 'primary' : 'secondary'}
+          onPress={() => setOpen(action)}
+          className="shrink-0"
+        >
+          {label(action)}
+        </SmallButton>
+      ))}
+      {other.map((action) => (
+        <SmallButton
+          key={action}
+          variant="neutral"
+          onPress={() => setOpen(action)}
+          className="shrink-0"
+        >
+          {label(action)}
+        </SmallButton>
+      ))}
+      {complaint.canSetPriority && (
+        <SmallButton
+          variant="neutral"
+          onPress={() => setChangingPriority(true)}
+          className="shrink-0"
+        >
+          {t('priority.change')}
+        </SmallButton>
+      )}
+      <Dialog
+        title={t('priority.changeTitle')}
+        isOpen={changingPriority}
+        onOpenChange={(isOpen) => !isOpen && setChangingPriority(false)}
+      >
+        {changingPriority && (
+          <PriorityForm complaint={complaint} onDone={() => setChangingPriority(false)} />
+        )}
+      </Dialog>
+
+      <Dialog
+        title={open ? t(`caseActions.${open}.title`) : ''}
+        isOpen={open !== null}
+        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+        compact
+        size="wide"
+      >
+        {open && <ActionForm complaint={complaint} action={open} onDone={() => setOpen(null)} />}
+      </Dialog>
+    </div>
+  );
+}
+
+/** Where the case stands and who has it. */
+export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail }) {
+  const { t, i18n } = useTranslation();
+  const hasSteps =
+    CASE_ACTIONS.some(
+      (action) => action !== 'register' && complaint.allowedActions.includes(action),
+    ) || complaint.canSetPriority;
+
   return (
     <section
       aria-labelledby="case-handling"
       className="bg-surface border-line-soft rounded-[var(--radius-card)] border p-4"
     >
-      {actions.length > 0 ? (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {main.map((action, index) => (
-            <SmallButton
-              key={action}
-              variant={index === 0 ? 'primary' : 'secondary'}
-              onPress={() => setOpen(action)}
-              className="shrink-0"
-            >
-              {label(action)}
-            </SmallButton>
-          ))}
-          {other.map((action) => (
-            <SmallButton
-              key={action}
-              variant="neutral"
-              onPress={() => setOpen(action)}
-              className="shrink-0"
-            >
-              {label(action)}
-            </SmallButton>
-          ))}
-          {complaint.canSetPriority && (
-            <SmallButton
-              variant="neutral"
-              onPress={() => setChangingPriority(true)}
-              className="shrink-0"
-            >
-              {t('priority.change')}
-            </SmallButton>
-          )}
-        </div>
-      ) : complaint.canSetPriority ? (
-        <div className="mb-4">
-          <SmallButton variant="neutral" onPress={() => setChangingPriority(true)}>
-            {t('priority.change')}
-          </SmallButton>
-        </div>
-      ) : (
-        // Nothing to do here: say what the case is waiting for, so the page never looks stuck.
+      {!hasSteps && (
         <p className="border-line-soft bg-surface-muted text-ink mb-4 flex items-start gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-sm">
           <Icon name="info" className="text-ink-muted mt-0.5 size-4 shrink-0" />
           {t(`caseView.waiting.${complaint.status}`, { defaultValue: t('caseView.noSteps') })}
@@ -692,26 +730,6 @@ export function CaseHandling({ complaint }: { complaint: StaffComplaintDetail })
           </div>
         )}
       </dl>
-
-      <Dialog
-        title={t('priority.changeTitle')}
-        isOpen={changingPriority}
-        onOpenChange={(isOpen) => !isOpen && setChangingPriority(false)}
-      >
-        {changingPriority && (
-          <PriorityForm complaint={complaint} onDone={() => setChangingPriority(false)} />
-        )}
-      </Dialog>
-
-      <Dialog
-        title={open ? t(`caseActions.${open}.title`) : ''}
-        isOpen={open !== null}
-        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
-        compact
-        size="wide"
-      >
-        {open && <ActionForm complaint={complaint} action={open} onDone={() => setOpen(null)} />}
-      </Dialog>
     </section>
   );
 }
@@ -798,7 +816,8 @@ const REWORK_STATUSES = new Set<string>([
 export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail }) {
   const { t } = useTranslation();
   const { summary, response } = complaint.resolution;
-  if (!summary && !response && !complaint.decisionRecommendation && !complaint.decision) return null;
+  if (!summary && !response && !complaint.decisionRecommendation && !complaint.decision)
+    return null;
   const earlier = REWORK_STATUSES.has(complaint.status);
   return (
     <section aria-labelledby="case-resolution" className="mb-8">
@@ -825,9 +844,7 @@ export function CaseResolution({ complaint }: { complaint: StaffComplaintDetail 
           <p className="text-ink-muted text-sm font-semibold">
             {t('caseView.decisionRecommendation')}
           </p>
-          <p className="mb-4 break-words whitespace-pre-wrap">
-            {complaint.decisionRecommendation}
-          </p>
+          <p className="mb-4 break-words whitespace-pre-wrap">{complaint.decisionRecommendation}</p>
         </>
       )}
       {response && (
@@ -1028,7 +1045,9 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
   const [body, setBody] = useState('');
   const [recommendation, setRecommendation] = useState(complaint.decisionRecommendation ?? '');
   const [confirmingSave, setConfirmingSave] = useState(false);
-  const [informationSaved, setInformationSaved] = useState(Boolean(complaint.decisionRecommendation));
+  const [informationSaved, setInformationSaved] = useState(
+    Boolean(complaint.decisionRecommendation),
+  );
   const [errors, setErrors] = useState<{
     files?: string;
     body?: string;
@@ -1085,7 +1104,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
       toast.success(
         t(
           submittingForDecision
-            ? 'caseActions.submit_for_decision.done'
+            ? 'caseActions.submit_for_decision.toast'
             : complaint.assignee?.id === meId
               ? 'caseView.caseOfficerInformationSaved'
               : 'caseView.notesAndFilesSaved',
@@ -1105,7 +1124,12 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
     }
   };
 
-  if (!complaint.canAddFiles && !complaint.canAddNote && !canEditRecommendation && !canSubmitForDecision) {
+  if (
+    !complaint.canAddFiles &&
+    !complaint.canAddNote &&
+    !canEditRecommendation &&
+    !canSubmitForDecision
+  ) {
     return null;
   }
 
@@ -1231,7 +1255,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
                 : 'caseView.saveNotesAndFilesConfirm',
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <DialogActions>
           <SmallButton variant="secondary" onPress={() => setConfirmingSave(false)}>
             {t('common.cancel')}
           </SmallButton>
@@ -1248,7 +1272,7 @@ export function CaseOfficerInformation({ complaint }: { complaint: StaffComplain
                   ? t('caseView.saveCaseOfficerInformation')
                   : t('caseView.saveNotesAndFiles')}
           </SmallButton>
-        </div>
+        </DialogActions>
       </Dialog>
     </section>
   );

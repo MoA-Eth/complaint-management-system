@@ -16,10 +16,19 @@ const TONES = {
   LOW: 'neutral',
 } as const satisfies Record<Priority, string>;
 
+/** The priority; on hover it says how long it allows. */
 export function PriorityTag({ priority }: { priority: Priority | null }) {
   const { t } = useTranslation();
+  const days = useServiceLevels().data?.[priority ?? 'MEDIUM'];
   if (!priority) return null;
-  return <Tag tone={TONES[priority]}>{t(`priority.${priority}`)}</Tag>;
+  return (
+    <Tag
+      tone={TONES[priority]}
+      hint={days === undefined ? undefined : t('priority.within', { count: days })}
+    >
+      {t(`priority.${priority}`)}
+    </Tag>
+  );
 }
 
 /** Sensitive categories (corruption, abuse...) start at High; everything else at Medium. */

@@ -13,7 +13,7 @@ import {
   useResetRequestCount,
   useAdminWorkUnits,
 } from '@/api/staff';
-import { Dialog } from '@/components/staff/Dialog';
+import { Dialog, DialogActions } from '@/components/staff/Dialog';
 import { Pagination, ResultBar, useShowing } from '@/components/staff/Pagination';
 import { QueryError } from '@/components/staff/QueryError';
 import {
@@ -126,13 +126,27 @@ function WorkUnitPicker({
 
 function UserStatus({ user }: { user: UserListItem }) {
   const { t } = useTranslation();
-  if (!user.isActive) return <Tag>{t('users.disabled')}</Tag>;
+  if (!user.isActive) return <Tag hint={t('hints.userDisabled')}>{t('users.disabled')}</Tag>;
   return (
     <span className="flex flex-wrap gap-1">
-      <Tag tone="success">{t('users.active')}</Tag>
-      {user.lockedUntil && <Tag tone="danger">{t('users.locked')}</Tag>}
-      {user.mustChangePassword && <Tag tone="warning">{t('users.awaitingPassword')}</Tag>}
-      {user.resetRequestedAt && <Tag tone="info">{t('users.resetRequested')}</Tag>}
+      <Tag tone="success" hint={t('hints.userActive')}>
+        {t('users.active')}
+      </Tag>
+      {user.lockedUntil && (
+        <Tag tone="danger" hint={t('hints.userLocked')}>
+          {t('users.locked')}
+        </Tag>
+      )}
+      {user.mustChangePassword && (
+        <Tag tone="warning" hint={t('hints.userAwaitingPassword')}>
+          {t('users.awaitingPassword')}
+        </Tag>
+      )}
+      {user.resetRequestedAt && (
+        <Tag tone="info" hint={t('hints.userResetRequested')}>
+          {t('users.resetRequested')}
+        </Tag>
+      )}
     </span>
   );
 }
@@ -263,9 +277,11 @@ function CreateUserForm({ onCreated }: { onCreated: (result: UserWithTemporaryPa
         onChange={setWorkUnitId}
         error={fieldError('user-unit')}
       />
-      <SmallButton type="submit" variant="primary" isDisabled={create.isPending}>
-        {create.isPending ? t('users.creating') : t('users.create')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton type="submit" variant="primary" isDisabled={create.isPending}>
+          {create.isPending ? t('users.creating') : t('users.create')}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }
@@ -368,9 +384,11 @@ function EditUserForm({
           )}
         </>
       )}
-      <SmallButton type="submit" variant="primary" isDisabled={update.isPending}>
-        {t('users.save')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton type="submit" variant="primary" isDisabled={update.isPending}>
+          {t('users.save')}
+        </SmallButton>
+      </DialogActions>
     </form>
   );
 }
@@ -408,13 +426,15 @@ function ResetConfirm({
           {failure}
         </p>
       )}
-      <SmallButton
-        variant="danger"
-        isDisabled={reset.isPending}
-        onPress={() => reset.mutate(user.id, { onSuccess: onIssued })}
-      >
-        {t('users.resetConfirm')}
-      </SmallButton>
+      <DialogActions>
+        <SmallButton
+          variant="danger"
+          isDisabled={reset.isPending}
+          onPress={() => reset.mutate(user.id, { onSuccess: onIssued })}
+        >
+          {t('users.resetConfirm')}
+        </SmallButton>
+      </DialogActions>
     </>
   );
 }
