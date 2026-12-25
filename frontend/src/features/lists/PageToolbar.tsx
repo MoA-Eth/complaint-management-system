@@ -110,7 +110,7 @@ export function PageToolbar({
           value={search.value}
           onChange={search.onChange}
           onSubmit={() => search.onSubmit?.()}
-          className="min-w-0 flex-[1_1_16rem]"
+          className="min-w-0 flex-[1_1_10rem] sm:flex-[1_1_16rem]"
         >
           <Label className="sr-only">{search.label}</Label>
           <div className="relative">
@@ -125,15 +125,23 @@ export function PageToolbar({
           </div>
         </SearchField>
       )}
-      {shown.map((filter) => (
-        <FilterMenu key={filter.id} filter={filter} />
-      ))}
-      {rest.length > 0 && (
-        <FilterButton
-          filters={rest}
-          label={shown.length > 0 ? t('lists.moreFilters') : t('lists.filters')}
-        />
+      {/* Phones: every filter behind one button, beside the search. */}
+      {filters.length > 0 && shown.length > 0 && (
+        <span className="contents sm:hidden">
+          <FilterButton filters={filters} label={t('lists.filters')} showLabel />
+        </span>
       )}
+      <span className={shown.length > 0 ? 'hidden sm:contents' : 'contents'}>
+        {shown.map((filter) => (
+          <FilterMenu key={filter.id} filter={filter} />
+        ))}
+        {rest.length > 0 && (
+          <FilterButton
+            filters={rest}
+            label={shown.length > 0 ? t('lists.moreFilters') : t('lists.filters')}
+          />
+        )}
+      </span>
     </>
   );
   return <div className="mb-4 flex flex-wrap items-center gap-2">{content}</div>;
@@ -183,7 +191,16 @@ function FilterMenu({ filter }: { filter: SelectFilter }) {
   );
 }
 
-function FilterButton({ filters, label }: { filters: ToolbarFilter[]; label: string }) {
+function FilterButton({
+  filters,
+  label,
+  showLabel = false,
+}: {
+  filters: ToolbarFilter[];
+  label: string;
+  /** Show the word on phones too (the phone button that holds every filter). */
+  showLabel?: boolean;
+}) {
   const { t } = useTranslation();
   const active = filters.filter((f) => f.value).length;
   return (
@@ -193,7 +210,7 @@ function FilterButton({ filters, label }: { filters: ToolbarFilter[]; label: str
         className={pillClass(active > 0)}
       >
         <Icon name="filter" className="size-5" />
-        <span aria-hidden className="hidden sm:inline">
+        <span aria-hidden className={showLabel ? 'inline' : 'hidden sm:inline'}>
           {label}
         </span>
         {active > 0 && (

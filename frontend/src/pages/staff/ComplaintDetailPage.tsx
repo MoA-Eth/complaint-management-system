@@ -225,7 +225,7 @@ export function ComplaintDetailPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="bg-surface border-line-soft min-w-0 space-y-6 rounded-[var(--radius-card)] border p-4 sm:p-6">
+        <div className="bg-surface border-line-soft min-w-0 space-y-5 rounded-[var(--radius-card)] border p-3 sm:space-y-6 sm:p-6">
           {/* What was reported comes first; the work on it follows. */}
           <section aria-labelledby="case-summary" className={card}>
             <h2 id="case-summary" className="mb-2 text-lg font-bold">
@@ -289,6 +289,7 @@ export function ComplaintDetailPage() {
               <CaseFeedback complaint={c} />
               <h2 className="mb-2 text-lg font-bold">{t('caseView.wrongdoing')}</h2>
               <SummaryList
+                inline
                 rows={[
                   {
                     key: 'workUnit',
@@ -336,6 +337,7 @@ export function ComplaintDetailPage() {
 
               <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.evidenceTitle')}</h2>
               <SummaryList
+                inline
                 rows={[
                   {
                     key: 'evidence',
@@ -361,6 +363,7 @@ export function ComplaintDetailPage() {
 
               <h2 className="mt-8 mb-2 text-lg font-bold">{t('caseView.otherDetails')}</h2>
               <SummaryList
+                inline
                 rows={[
                   {
                     key: 'reportedElsewhere',

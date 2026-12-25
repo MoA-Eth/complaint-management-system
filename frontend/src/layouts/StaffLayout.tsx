@@ -385,7 +385,17 @@ const menuItemClass =
  * The signed-in person at the foot of the menu: initials, name and role on one row. Pressing it
  * opens a menu with the email address and the account actions.
  */
-function UserMenu({ user }: { user: StaffUser }) {
+/** "AB" from "Abebe Bekele", for the account button on phones. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+/** The account menu: the name on wider screens, initials in a circle on phones (`compact`). */
+function UserMenu({ user, compact = false }: { user: StaffUser; compact?: boolean }) {
   const { t } = useTranslation();
   const logout = useLogout();
   const navigate = useNavigate();
@@ -396,8 +406,19 @@ function UserMenu({ user }: { user: StaffUser }) {
         aria-label={t('staffNav.accountMenu', { name: user.fullName })}
         className="data-[hovered]:bg-ghost-hover data-[pressed]:bg-ghost-active data-[focus-visible]:outline-focus-ring flex h-10 max-w-60 cursor-default items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left outline-none data-[focus-visible]:outline-2"
       >
-        <span className="text-ink truncate text-sm font-semibold">{user.fullName}</span>
-        <Icon name="chevronDown" className="text-ink-muted size-4 shrink-0" />
+        {compact ? (
+          <span
+            aria-hidden
+            className="bg-brand/10 text-brand inline-flex size-8 items-center justify-center rounded-full text-sm font-bold"
+          >
+            {initials(user.fullName)}
+          </span>
+        ) : (
+          <>
+            <span className="text-ink truncate text-sm font-semibold">{user.fullName}</span>
+            <Icon name="chevronDown" className="text-ink-muted size-4 shrink-0" />
+          </>
+        )}
       </Button>
       <Popover
         placement="bottom end"
@@ -516,16 +537,30 @@ export function StaffLayout() {
       {/* Phones and tablets: top bar with a menu drawer */}
       <header className="border-rule bg-surface sticky top-0 z-30 border-b lg:hidden print:hidden">
         <BrandStripe />
-        <div className="flex items-center justify-between gap-3 px-4 py-2">
+        <div className="flex items-center justify-between gap-2 px-4 py-2">
           <Brand role={user.role} />
-          <SmallButton
-            variant="neutral"
-            icon="menu"
-            onPress={() => setMenuOpen(true)}
-            aria-label={t('staffNav.openMenu')}
-          >
-            {t('staffNav.menu')}
-          </SmallButton>
+          <div className="flex items-center gap-1">
+            {/* Phones: one bar, so notifications and the account move up here. */}
+            <div className="flex items-center gap-1 sm:hidden">
+              <NotificationBell />
+              <UserMenu user={user} compact />
+            </div>
+            <IconButton
+              icon="menu"
+              label={t('staffNav.openMenu')}
+              onPress={() => setMenuOpen(true)}
+              className="sm:!hidden"
+            />
+            <SmallButton
+              variant="neutral"
+              icon="menu"
+              onPress={() => setMenuOpen(true)}
+              aria-label={t('staffNav.openMenu')}
+              className="max-sm:!hidden"
+            >
+              {t('staffNav.menu')}
+            </SmallButton>
+          </div>
         </div>
       </header>
       <ModalOverlay
@@ -552,7 +587,7 @@ export function StaffLayout() {
       </ModalOverlay>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        <div className="lg:sticky lg:top-0 lg:z-20 print:hidden">
+        <div className="hidden sm:block lg:sticky lg:top-0 lg:z-20 print:hidden">
           <TopBar user={user} />
         </div>
         {/* The page sits on the background, as in the design; its cards carry the white. */}

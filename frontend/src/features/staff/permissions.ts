@@ -29,6 +29,15 @@ export const ownCasesOnly = (user: Pick<StaffUser, 'permissions'>) => !can(user,
 export const hasCommitteeMenu = (user: Pick<StaffUser, 'permissions'>) =>
   can(user, 'JOIN_COMMITTEE') && !ownCasesOnly(user);
 
-/** Where someone lands after signing in: the dashboard, or else their cases. */
+/** A phone-sized screen, where the case list is the start page until there is a mobile app. */
+export const isPhone = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(max-width: 767px)').matches;
+
+/** Where staff land after signing in: the case list on a phone, otherwise the dashboard. */
+export const landingPath = () => (isPhone() ? '/complaints' : '/dashboard');
+
+/** The start page: the dashboard (not on a phone), or else their cases. */
 export const homeFor = (user: Pick<StaffUser, 'permissions'>) =>
-  can(user, 'VIEW_DASHBOARD') ? '/dashboard' : '/complaints';
+  can(user, 'VIEW_DASHBOARD') && !isPhone() ? '/dashboard' : '/complaints';

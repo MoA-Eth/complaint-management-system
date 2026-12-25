@@ -28,7 +28,7 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { Hint } from '@/components/ui/Hint';
 import { useListParams } from '@/features/lists/useListParams';
 import { can, hasCommitteeMenu, ownCasesOnly } from '@/features/staff/permissions';
-import { formatDateTime, formatMediumDate, formatTime, localized } from '@/lib/format';
+import { formatMediumDate, formatTime, localized } from '@/lib/format';
 import { FINISHED, PriorityTag } from '@/features/cases/Priority';
 
 /** Table cells, centred on the row as in the design. */
@@ -48,39 +48,41 @@ const FILTERS = [
   'to',
 ] as const;
 
-/** The kinds of wrongdoing the report names. */
-function TypeLine({ complaint }: { complaint: StaffComplaintListItem }) {
-  const { i18n } = useTranslation();
-  const types = [
-    ...complaint.tipTypes.map((type) => localized(type.name, i18n.language)),
-    ...(complaint.otherTipType ? [complaint.otherTipType] : []),
-  ];
-  return <span className="text-ink-muted block text-sm break-words">{types.join(', ')}</span>;
-}
-
-function Flags({ complaint }: { complaint: StaffComplaintListItem }) {
+function Flags({
+  complaint,
+  plain = false,
+}: {
+  complaint: StaffComplaintListItem;
+  /** No hover hints: for the phone card, which is one link (and phones do not hover). */
+  plain?: boolean;
+}) {
   const { t } = useTranslation();
+  const hint = (text: string) => (plain ? undefined : text);
   const sensitive = complaint.tipTypes.some((type) => type.isSensitive);
   return (
-    <span className="mt-1 flex flex-wrap gap-1">
+    <span className={plain ? 'contents' : 'mt-1 flex flex-wrap gap-1'}>
       {complaint.escalatedAt && (
-        <Tag tone="danger" hint={t('hints.escalated')}>
+        <Tag tone="danger" hint={hint(t('hints.escalated'))}>
           {t('complaints.escalated')}
         </Tag>
       )}
       {complaint.isCommitteeMember ? (
-        <Tag tone="info" hint={t('hints.committeeMember')}>
+        <Tag tone="info" hint={hint(t('hints.committeeMember'))}>
           {t('committee.memberTag')}
         </Tag>
       ) : (
-        complaint.committeeSize > 0 && <Tag hint={t('hints.committee')}>{t('committee.tag')}</Tag>
+        complaint.committeeSize > 0 && (
+          <Tag hint={hint(t('hints.committee'))}>{t('committee.tag')}</Tag>
+        )
       )}
       {sensitive && (
-        <Tag tone="danger" hint={t('hints.sensitive')}>
+        <Tag tone="danger" hint={hint(t('hints.sensitive'))}>
           {t('complaints.sensitive')}
         </Tag>
       )}
-      {complaint.isAnonymous && <Tag hint={t('hints.anonymous')}>{t('complaints.anonymous')}</Tag>}
+      {complaint.isAnonymous && (
+        <Tag hint={hint(t('hints.anonymous'))}>{t('complaints.anonymous')}</Tag>
+      )}
     </span>
   );
 }
@@ -137,7 +139,7 @@ function QuickViews({
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="mb-4 flex min-w-0 flex-wrap gap-1">
+    <fieldset className="-mx-3 mb-3 flex min-w-0 [scrollbar-width:none] gap-1 overflow-x-auto px-3 sm:mx-0 sm:mb-4 sm:flex-wrap sm:overflow-visible sm:px-0">
       <legend className="sr-only">{t('complaints.views.label')}</legend>
       {views.map((view) => (
         <AriaButton
@@ -360,38 +362,56 @@ export function ComplaintsPage() {
           <div className={complaints.isPlaceholderData ? 'opacity-60' : ''}>
             {/* Phones: one block per complaint */}
             <ul className="border-line-soft border-t xl:hidden">
-              {data.items.map((complaint) => (
-                <li key={complaint.id} className="border-line-soft border-b py-3">
-                  <Link to={`/complaints/${complaint.id}`} className="font-bold">
-                    {complaint.referenceNumber}
-                  </Link>
-                  <p className="mt-0.5 line-clamp-3 break-words">{complaint.summary}</p>
-                  <TypeLine complaint={complaint} />
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <StatusTag status={complaint.status} hint />
-                    <PriorityTag priority={complaint.priority} />
-                    {complaint.overdue && (
-                      <Tag
-                        tone="danger"
-                        hint={t('hints.overdue', {
-                          date: formatMediumDate(complaint.dueAt ?? '', i18n.language),
-                        })}
-                      >
-                        {t('priority.overdue')}
-                      </Tag>
-                    )}
-                    {complaint.workUnit && (
-                      <span>{localized(complaint.workUnit.name, i18n.language)}</span>
-                    )}
-                    {complaint.assignee && <span>· {complaint.assignee.name}</span>}
-                    <span>· {t(`channels.${complaint.channel}`)}</span>
-                    <span className="text-ink-muted">
-                      {formatDateTime(complaint.receivedAt, i18n.language)}
-                    </span>
-                  </div>
-                  <Flags complaint={complaint} />
-                </li>
-              ))}
+              {data.items.map((complaint) => {
+                const types = [
+                  ...complaint.tipTypes.map((type) => localized(type.name, i18n.language)),
+                  ...(complaint.otherTipType ? [complaint.otherTipType] : []),
+                ];
+                const meta = [
+                  complaint.workUnit && localized(complaint.workUnit.name, i18n.language),
+                  complaint.assignee?.name,
+                  t(`channels.${complaint.channel}`),
+                ].filter(Boolean);
+                return (
+                  <li key={complaint.id} className="border-line-soft border-b">
+                    {/* The whole card opens the case: an easy target for a thumb. */}
+                    <Link
+                      to={`/complaints/${complaint.id}`}
+                      className="hover:bg-row-hover !text-ink -mx-1 flex items-start gap-2 rounded-[var(--radius-control)] px-1 py-3 !no-underline"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="text-brand font-bold">{complaint.referenceNumber}</span>
+                          <span className="text-ink-muted shrink-0 text-xs">
+                            {formatMediumDate(complaint.receivedAt, i18n.language)},{' '}
+                            {formatTime(complaint.receivedAt, i18n.language)}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block font-semibold break-words">
+                          {complaint.summary}
+                        </span>
+                        {types.length > 0 && (
+                          <span className="text-ink-muted mt-0.5 block truncate text-sm">
+                            {types.join(', ')}
+                          </span>
+                        )}
+                        <span className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+                          <StatusTag status={complaint.status} />
+                          <PriorityTag priority={complaint.priority} plain />
+                          {complaint.overdue && <Tag tone="danger">{t('priority.overdue')}</Tag>}
+                          <Flags complaint={complaint} plain />
+                        </span>
+                        {meta.length > 0 && (
+                          <span className="text-ink-muted mt-1.5 block truncate text-sm">
+                            {meta.join(' · ')}
+                          </span>
+                        )}
+                      </span>
+                      <Icon name="chevronRight" className="text-ink-muted mt-1 size-4" />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
 
             {/* Wide screens: a table, one short row per case */}

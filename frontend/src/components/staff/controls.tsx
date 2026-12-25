@@ -240,13 +240,17 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-brand text-xs font-bold tracking-[0.12em] uppercase">{eyebrow}</p>
+          <p className="text-brand hidden text-xs font-bold tracking-[0.12em] uppercase sm:block">
+            {eyebrow}
+          </p>
         )}
-        <h1 className="mt-1 text-3xl leading-tight font-bold">{title}</h1>
-        {description && <p className="text-ink-muted mt-1 max-w-3xl text-base">{description}</p>}
+        <h1 className="text-2xl leading-tight font-bold sm:mt-1 sm:text-3xl">{title}</h1>
+        {description && (
+          <p className="text-ink-muted mt-1 max-w-3xl text-sm sm:text-base">{description}</p>
+        )}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -258,7 +262,7 @@ export function Panel({ label, children }: { label?: string; children: ReactNode
   return (
     <section
       aria-label={label}
-      className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-4 sm:p-5"
+      className="bg-surface border-line-soft mb-6 rounded-[var(--radius-card)] border p-3 sm:p-5"
     >
       {children}
     </section>

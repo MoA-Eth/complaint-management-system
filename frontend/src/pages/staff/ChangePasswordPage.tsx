@@ -1,3 +1,4 @@
+import { landingPath } from '@/features/staff/permissions';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router';
@@ -50,7 +51,7 @@ export function ChangePasswordPage() {
       { currentPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: () =>
-          void navigate('/dashboard', {
+          void navigate(landingPath(), {
             replace: true,
             state: { flash: forced ? 'passwordSet' : 'passwordChanged' },
           }),

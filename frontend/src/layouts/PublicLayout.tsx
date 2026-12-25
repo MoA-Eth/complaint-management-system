@@ -1,3 +1,4 @@
+import { landingPath } from '@/features/staff/permissions';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,10 +72,11 @@ function SignInLink() {
   const me = useQueryClient().getQueryData<Me | null>(ME_KEY);
   return (
     <Link
-      to={me ? '/dashboard' : '/login'}
+      to={me ? landingPath() : '/login'}
       className={
-        'bg-brand hover:bg-brand-dark inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] ' +
-        'px-3 text-[0.9375rem] font-semibold whitespace-nowrap !text-white !no-underline transition-colors sm:px-5 ' +
+        // Phones: a quiet outline, so the reporter's own buttons stand out; the full green button from sm.
+        'border-line hover:border-brand !text-brand-dark inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border ' +
+        'sm:bg-brand sm:hover:bg-brand-dark px-3 text-[0.9375rem] font-semibold whitespace-nowrap !no-underline transition-colors sm:border-transparent sm:px-5 sm:!text-white ' +
         'focus-visible:!bg-focus focus-visible:!text-ink focus-visible:outline-none'
       }
     >

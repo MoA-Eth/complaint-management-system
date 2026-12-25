@@ -1,3 +1,4 @@
+import { landingPath } from '@/features/staff/permissions';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -19,7 +20,7 @@ const PUBLIC_COMPLAINT_PAGES = /^\/complaints\/(new|submitted|track)(?=[/?#]|$)/
 export function safeNext(next: string | null): string {
   const section = next?.match(/^\/([a-z-]+)(?=[/?#]|$)/)?.[1];
   if (!next || !section || !STAFF_SECTIONS.includes(section) || PUBLIC_COMPLAINT_PAGES.test(next)) {
-    return '/dashboard';
+    return landingPath();
   }
   return next;
 }

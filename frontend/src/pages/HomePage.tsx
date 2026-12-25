@@ -328,14 +328,14 @@ export function HomePage() {
             </h2>
             <span aria-hidden className="bg-brand/40 hidden h-px flex-1 sm:block" />
           </div>
-          <ol className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <ol className="mt-5 flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             {STEPS.map((step, index) => (
               <li key={step.key} className="flex items-center gap-4 lg:flex-1">
                 <span
                   aria-hidden
-                  className="text-brand-dark bg-brand/10 inline-flex size-[4.5rem] shrink-0 items-center justify-center rounded-full"
+                  className="text-brand-dark bg-brand/10 inline-flex size-14 shrink-0 items-center justify-center rounded-full sm:size-[4.5rem]"
                 >
-                  <LineIcon className="size-9" strokeWidth={1.7}>
+                  <LineIcon className="size-7 sm:size-9" strokeWidth={1.7}>
                     {step.icon}
                   </LineIcon>
                 </span>

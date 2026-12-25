@@ -17,14 +17,21 @@ const TONES = {
 } as const satisfies Record<Priority, string>;
 
 /** The priority; on hover it says how long it allows. */
-export function PriorityTag({ priority }: { priority: Priority | null }) {
+export function PriorityTag({
+  priority,
+  plain = false,
+}: {
+  priority: Priority | null;
+  /** No hover hint, e.g. inside a link. */
+  plain?: boolean;
+}) {
   const { t } = useTranslation();
   const days = useServiceLevels().data?.[priority ?? 'MEDIUM'];
   if (!priority) return null;
   return (
     <Tag
       tone={TONES[priority]}
-      hint={days === undefined ? undefined : t('priority.within', { count: days })}
+      hint={plain || days === undefined ? undefined : t('priority.within', { count: days })}
     >
       {t(`priority.${priority}`)}
     </Tag>
