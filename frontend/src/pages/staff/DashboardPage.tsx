@@ -303,12 +303,6 @@ export function DashboardPage() {
             ? ` ${t('dashboard.asOf', { time: formatTime(dashboard.data.generatedAt, i18n.language) })}`
             : '')
         }
-        actions={
-          <p className="border-line bg-surface inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-semibold">
-            <Icon name="calendar" className="size-4" />
-            {period}
-          </p>
-        }
       />
 
       <PageToolbar filters={toolbarFilters} />
