@@ -43,6 +43,8 @@ const paths = {
   signIn: 'M10 7l5 5-5 5M15 12H3M14 4h5v16h-5',
   team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 13.8c2.4.7 4 2.9 4 6.2',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  alert: 'M12 4L2.5 20h19zM12 10v4M12 17v.5',
 } as const;
 
 export type IconName = keyof typeof paths;

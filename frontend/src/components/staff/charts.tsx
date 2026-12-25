@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Icon, type IconName } from '@/components/staff/Icon';
 import { formatCompact, formatLongDate, formatNumber, formatShortDate } from '@/lib/format';
 
 /*
@@ -14,6 +15,8 @@ export function StatTile({
   note,
   display,
   tone,
+  icon,
+  share,
 }: {
   label: string;
   value: number;
@@ -22,17 +25,43 @@ export function StatTile({
   tone?: 'danger';
   /** Shown instead of the formatted value, e.g. a unit or "Not yet". */
   display?: string;
+  icon?: IconName;
+  /** 0 to 1: drawn as a thin bar under the figure (the note says what it is a share of). */
+  share?: number;
 }) {
   const { i18n } = useTranslation();
+  const danger = tone === 'danger' && value > 0;
   return (
-    <div className="border-line-soft bg-surface rounded-[var(--radius-card)] border px-4 py-3">
-      <p className="text-ink-muted text-sm font-semibold">{label}</p>
+    <div className="border-line-soft bg-surface relative overflow-hidden rounded-[var(--radius-card)] border px-5 pt-5 pb-4 shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
+      <span
+        aria-hidden
+        className={`absolute inset-x-0 top-0 h-1 ${danger ? 'bg-error' : 'bg-brand'}`}
+      />
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-ink-muted text-sm font-semibold">{label}</p>
+        {icon && (
+          <span
+            aria-hidden
+            className={`grid size-9 shrink-0 place-items-center rounded-full sm:size-10 ${danger ? 'bg-error/10 text-error' : 'bg-brand/10 text-brand'}`}
+          >
+            <Icon name={icon} />
+          </span>
+        )}
+      </div>
       <p
-        className={`mt-1 text-3xl leading-tight font-semibold ${tone === 'danger' && value > 0 ? 'text-error' : ''}`}
+        className={`mt-1 text-4xl leading-tight font-bold tabular-nums ${danger ? 'text-error' : ''}`}
       >
         {display ?? formatCompact(value, i18n.language)}
       </p>
-      {note && <p className="text-ink-muted mt-1 text-sm">{note}</p>}
+      {share !== undefined && (
+        <span aria-hidden className="bg-surface-muted mt-3 block h-1.5 rounded-full">
+          <span
+            className={`block h-1.5 rounded-full ${danger ? 'bg-error' : 'bg-brand'}`}
+            style={{ width: `${Math.min(1, Math.max(0, share)) * 100}%` }}
+          />
+        </span>
+      )}
+      {note && <p className="text-ink-muted mt-2 text-sm">{note}</p>}
     </div>
   );
 }

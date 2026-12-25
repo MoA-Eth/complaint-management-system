@@ -333,6 +333,7 @@ export function DashboardPage() {
             <StatTile
               label={t('dashboard.totalReceived')}
               value={totals.all}
+              icon="inbox"
               note={
                 dashboard.data.byChannel
                   .map(
@@ -345,11 +346,14 @@ export function DashboardPage() {
             <StatTile
               label={t('dashboard.openCases')}
               value={totals.open}
+              icon="clock"
               note={t('dashboard.dueSoonNote', { count: totals.dueSoon })}
             />
             <StatTile
               label={t('dashboard.closedCases')}
               value={totals.closed}
+              icon="check"
+              share={totals.all > 0 ? totals.closed / totals.all : undefined}
               note={
                 totals.all > 0
                   ? t('dashboard.closedShare', {
@@ -363,6 +367,8 @@ export function DashboardPage() {
               value={totals.overdue}
               note={t('dashboard.overdueShare', { overdue: totals.overdue, count: totals.open })}
               tone="danger"
+              icon="alert"
+              share={totals.open > 0 ? totals.overdue / totals.open : undefined}
             />
           </div>
 
