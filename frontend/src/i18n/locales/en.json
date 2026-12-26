@@ -406,7 +406,7 @@
     "LAWYER": "Legal officer"
   },
   "roleHints": {
-    "TEAM_LEAD": "Sees every tip: classifies, rejects and assigns them, approves or returns resolutions, and closes and reopens them.",
+    "TEAM_LEAD": "Sees every tip: assigns or rejects new tips, approves or returns resolutions, and closes and reopens them.",
     "CASE_OFFICER": "Sees only the tips assigned to them: investigates, adds notes and proposes a resolution.",
     "ADMIN": "Everything a team lead can do, plus users, settings and the audit log.",
     "AUDITOR": "Reads every tip, without who reported it, and the audit log. Changes nothing.",
@@ -631,7 +631,7 @@
       "label": "Assign",
       "title": "Assign the investigation",
       "body": "Choose the officer. They will see it under My cases.",
-      "newBody": "Set the priority and choose the officer. This also classifies the tip. The officer will see it under My cases.",
+      "newBody": "Set the priority and choose the officer. The officer will see it under My cases.",
       "confirm": "Assign",
       "done": "Assigned",
       "toast": "The tip has been assigned successfully. The officer will see it under My cases."
@@ -810,7 +810,7 @@
     "ofTotal_one": "of {{count}} tip received",
     "ofTotal_other": "of {{count}} tips received",
     "byPriority": "Open cases by priority",
-    "notRegistered": "Not classified yet",
+    "notRegistered": "Not assigned yet",
     "byKind": "Tips and earlier reports",
     "receivedNote": "{{today}} today · {{week}} in the last 7 days",
     "attentionTitle": "Cases needing attention",
@@ -1009,7 +1009,7 @@
     "notesAndFilesSaved": "Your notes and files have been saved successfully.",
     "saveNotesAndFiles": "Save",
     "waiting": {
-      "SUBMITTED": "Waiting for a team lead to classify it.",
+      "SUBMITTED": "Waiting for a team lead to assign it.",
       "REGISTERED": "Waiting for a team lead to assign it.",
       "UNDER_REVIEW": "A team lead is reviewing it.",
       "ASSIGNED": "Waiting for the officer to start the investigation.",
@@ -1438,7 +1438,7 @@
     "title": "Service levels",
     "lead": "Target times for resolving tips (BRD section 11). Counted in working days: Saturdays, Sundays and the holidays below do not count.",
     "targetsTitle": "Target resolution time",
-    "targetsLead": "Changes apply to cases classified, reopened or given a new priority afterwards. Cases already running keep their date.",
+    "targetsLead": "Changes apply to cases assigned, reopened or given a new priority afterwards. Cases already running keep their date.",
     "daysFor": "{{priority}}: working days to resolve",
     "daysError": "Enter a whole number of working days from 1 to 365",
     "save": "Save targets",
@@ -1518,7 +1518,7 @@
     "caption": "Permissions for each role",
     "permission": "Permission",
     "cellLabel": "{{role}}: {{permission}}",
-    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and team leads and senior managers must see every case to classify, assign and decide them.",
+    "lockedNote": "Greyed boxes cannot be changed: administrators keep every permission, and team leads and senior managers must see every case to assign and decide them.",
     "save": "Save changes",
     "undo": "Undo changes",
     "saved": "The role permissions have been saved successfully.",
@@ -1562,7 +1562,7 @@
     },
     "fixedTitle": "Case steps that stay with their role",
     "fixed": {
-      "teamLead": "Team leads (and administrators) classify, reject, assign, close and reopen cases.",
+      "teamLead": "Team leads (and administrators) assign, reject, close and reopen cases.",
       "caseOfficer": "Officers lead the cases assigned to them and propose a resolution.",
       "seniorManager": "Senior managers make the final decision on each case.",
       "admin": "Administrators manage users, categories, service levels and these permissions."
@@ -1667,7 +1667,7 @@
     "onTrack": "On track",
     "met": "Met",
     "missed": "Missed",
-    "notSet": "Set when the case is classified.",
+    "notSet": "Set when the case is assigned.",
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",
     "overdueBy_one": "Overdue by {{count}} day",
